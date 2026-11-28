@@ -8,5 +8,5 @@ meta:
     cmd: njsp update_pqts --s3
     git_deps:
       /data/FAUQStats2024.xml: e6ece47084bc6d58e8d8aa5a40d0d85f028c1ac3
-      /data/FAUQStats2025.xml: b594afa28d836c900d57bf9b0318cf43dc9be700
-      /data/FAUQStats2026.xml: 9755f4978a573cce8f98d9046bb20fc85d3cde1c
+      /data/FAUQStats2025.xml: c3466c775993d71c80d1b37c4f2362040a818777
+      /data/FAUQStats2026.xml: 8158a0d809beacc098ea5a0807f894504ef67a54
