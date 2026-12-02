@@ -3,26 +3,26 @@ outs:
   size: 7451
   hash: md5
   path: crash-homicide.parquet
-- md5: c4c827480d5727bd30c0ec5e3e587c1b
-  size: 35149
+- md5: b146d58eee730b72b1a4dd326ae19313
+  size: 35210
   hash: md5
   path: month-year.parquet
-- md5: 909f04ac81d4f242de07ee7d859f20fc
-  size: 101235
+- md5: d4164fd6dfaf3963649e775ef905ee19
+  size: 101311
   hash: md5
   path: monthly.parquet
-- md5: 725c46dbd58113ca66ee2c87e7d2ac5c
+- md5: 3681d22c0b173062da537e67384c39a4
   size: 7334
   hash: md5
   path: year-type-county.parquet
-- md5: 51e7651342ef3f6be17596db518b616b
-  size: 265338
+- md5: 2b951140a02f148b4532a0c94666042a
+  size: 281181
   hash: md5
   path: ytd.parquet
 meta:
   computation:
     cmd: njsp update_www_data -f
     deps:
-      /njsp/data/crashes.parquet: aeeb7d7635fe21a01926cdc1d6e94e40
+      /njsp/data/crashes.parquet: 599fff9eb4bdf7402607fdc729004604
     git_deps:
       /njsp/cli/update_www_data.py: 150b52689e45b5e2f4af5e1f7b60399ddb0a111a
