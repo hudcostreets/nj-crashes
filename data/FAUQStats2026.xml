@@ -5,7 +5,7 @@
  associated case is completed by the NJSP Fatal Accident
  Investigation Unit.-->
 <FAUQSTATS>
-  <RUNDATE>Mon Nov 30 10:00:02 EST 2026</RUNDATE>
+  <RUNDATE>Tue Dec 01 10:00:01 EST 2026</RUNDATE>
   <STATSYEAR>2026</STATSYEAR>
   <COUNTY CCODE="01" CNAME="Atlantic">
   </COUNTY>
@@ -49,11 +49,46 @@
   </COUNTY>
   <COUNTY CCODE="21" CNAME="Warren">
   </COUNTY>
+  <COUNTY CCODE="13" CNAME="Monmouth">
+    <MUNICIPALITY MCODE="1328" MNAME="Marlboro Twsp">
+      <ACCIDENT ACCID="14951" DATE="11/30/2026" TIME="1736">
+        <HIGHWAY>9</HIGHWAY>
+        <LOCATION>State Highway 9 (Truck (Rt. 1 and 9 Only)) MP 119.9</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>0</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>1</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
   <COUNTY CCODE="07" CNAME="Essex">
     <MUNICIPALITY MCODE="0714" MNAME="Newark City">
+      <ACCIDENT ACCID="14947" DATE="11/30/2026" TIME="0325">
+        <HIGHWAY>78</HIGHWAY>
+        <LOCATION>Interstate 78</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>0</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>1</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
       <ACCIDENT ACCID="14946" DATE="11/29/2026" TIME="2040">
         <HIGHWAY>27</HIGHWAY>
         <LOCATION>State Highway 27</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>0</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>1</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
+  <COUNTY CCODE="12" CNAME="Middlesex">
+    <MUNICIPALITY MCODE="1213" MNAME="Monroe Twsp">
+      <ACCIDENT ACCID="14948" DATE="11/29/2026" TIME="1852">
+        <STREET>Avenue K</STREET>
+        <LOCATION>Avenue K</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -101,6 +136,19 @@
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
+  <COUNTY CCODE="09" CNAME="Hudson">
+    <MUNICIPALITY MCODE="0907" MNAME="Kearny Town">
+      <ACCIDENT ACCID="14949" DATE="11/28/2026" TIME="1443">
+        <HIGHWAY>7</HIGHWAY>
+        <LOCATION>State Highway 7</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
   <COUNTY CCODE="07" CNAME="Essex">
     <MUNICIPALITY MCODE="0714" MNAME="Newark City">
       <ACCIDENT ACCID="14943" DATE="11/27/2026" TIME="2225">
@@ -117,12 +165,25 @@
   <COUNTY CCODE="16" CNAME="Passaic">
     <MUNICIPALITY MCODE="1611" MNAME="Ringwood Boro">
       <ACCIDENT ACCID="14942" DATE="11/27/2026" TIME="1703">
-        <STREET>Cupsaw Dr</STREET>
-        <LOCATION>Cupsaw Dr</LOCATION>
+        <STREET>Carletondale Rd</STREET>
+        <LOCATION>Carletondale Rd</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
+  <COUNTY CCODE="09" CNAME="Hudson">
+    <MUNICIPALITY MCODE="0912" MNAME="West New York Town">
+      <ACCIDENT ACCID="14950" DATE="11/26/2026" TIME="0026">
+        <STREET>60th Street</STREET>
+        <LOCATION>60th Street</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>0</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
       </ACCIDENT>
     </MUNICIPALITY>
@@ -3083,6 +3144,7 @@
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -4257,6 +4319,7 @@
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6300,7 +6363,7 @@
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
-  <TOTACCIDENTS>478</TOTACCIDENTS>
-  <TOTFATALITIES>497</TOTFATALITIES>
+  <TOTACCIDENTS>483</TOTACCIDENTS>
+  <TOTFATALITIES>502</TOTFATALITIES>
   <TOTINJURIES>77</TOTINJURIES>
 </FAUQSTATS>
