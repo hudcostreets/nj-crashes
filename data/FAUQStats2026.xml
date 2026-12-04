@@ -5,7 +5,7 @@
  associated case is completed by the NJSP Fatal Accident
  Investigation Unit.-->
 <FAUQSTATS>
-  <RUNDATE>Thu Dec 03 10:00:01 EST 2026</RUNDATE>
+  <RUNDATE>Fri Dec 04 10:00:03 EST 2026</RUNDATE>
   <STATSYEAR>2026</STATSYEAR>
   <COUNTY CCODE="01" CNAME="Atlantic">
   </COUNTY>
@@ -49,11 +49,24 @@
   </COUNTY>
   <COUNTY CCODE="21" CNAME="Warren">
   </COUNTY>
+  <COUNTY CCODE="03" CNAME="Burlington">
+    <MUNICIPALITY MCODE="0319" MNAME="Mansfield Twsp">
+      <ACCIDENT ACCID="14957" DATE="12/03/2026" TIME="1257">
+        <HIGHWAY>206</HIGHWAY>
+        <LOCATION>State Highway 206 MP 32</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
   <COUNTY CCODE="08" CNAME="Gloucester">
     <MUNICIPALITY MCODE="0811" MNAME="Monroe Twsp">
       <ACCIDENT ACCID="14955" DATE="12/02/2026" TIME="0722">
         <HIGHWAY>322</HIGHWAY>
-        <LOCATION>State Highway 322 (Freeway) MP 31.61</LOCATION>
+        <LOCATION>State Highway 322 MP 31.61</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -78,8 +91,8 @@
   <COUNTY CCODE="12" CNAME="Middlesex">
     <MUNICIPALITY MCODE="1205" MNAME="Edison Twsp">
       <ACCIDENT ACCID="14954" DATE="11/30/2026" TIME="0653">
-        <STREET>GROVE AVE</STREET>
-        <LOCATION>GROVE AVE</LOCATION>
+        <STREET>Grove Ave</STREET>
+        <LOCATION>Grove Ave</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -154,19 +167,6 @@
       <ACCIDENT ACCID="14941" DATE="11/29/2026" TIME="0000">
         <HIGHWAY>18</HIGHWAY>
         <LOCATION>State Highway 18</LOCATION>
-        <FATALITIES>1</FATALITIES>
-        <FATAL_D>1</FATAL_D>
-        <FATAL_P>0</FATAL_P>
-        <FATAL_T>0</FATAL_T>
-        <FATAL_B>0</FATAL_B>
-      </ACCIDENT>
-    </MUNICIPALITY>
-  </COUNTY>
-  <COUNTY CCODE="09" CNAME="Hudson">
-    <MUNICIPALITY MCODE="0907" MNAME="Kearny Town">
-      <ACCIDENT ACCID="14949" DATE="11/28/2026" TIME="1443">
-        <HIGHWAY>7</HIGHWAY>
-        <LOCATION>State Highway 7</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -2831,6 +2831,7 @@
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6301,12 +6302,13 @@
     <MUNICIPALITY MCODE="1529" MNAME="South Toms River Bo">
       <ACCIDENT ACCID="14389" DATE="01/05/2026" TIME="1740">
         <HIGHWAY>166</HIGHWAY>
-        <LOCATION>State Highway 166</LOCATION>
+        <LOCATION>State Highway 166 MP .97</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
