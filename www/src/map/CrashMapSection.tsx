@@ -29,7 +29,8 @@ import { RoadPanel } from "@/src/map/roads/RoadPanel"
 import { HoverDrawer } from "@/src/map/roads/HoverDrawer"
 import { bboxFromViewport, loadManifestV2 } from "@/src/map/v2"
 import {
-    areaFillScale, bboxesIntersect, featureAt, featureBbox, fetchCounties, fetchCounty, fetchMunis, outlineLabel, viewCoverage,
+    AREA_FILL_NONE_ABOVE, areaFillScale, bboxesIntersect, featureAt, featureBbox, fetchCounties, fetchCounty, fetchMunis,
+    outlineLabel, viewCoverage,
 } from "@/src/map/boundaries"
 import type { Bbox, MapManifestV2 } from "@/src/map/v2"
 import { fitBoundsToView, lerpView, metersPerPixel, HEAT_C_SIGMA_PX, HEAT_C_PX_TARGET, HEAT_C_FLOOR, HEAT_C_OPACITY } from "@/src/map/CrashMap"
@@ -723,11 +724,26 @@ export function CrashMapSection({
         if (roadActive) roadHover(lngLat)
         setHoveredOutline(lngLat && pickOutline ? featureAt(pickOutline.features, lngLat) : null)
     }, [roadActive, roadHover, pickOutline])
+    // A tap on the map while the drawer is open only closes the drawer (the drawer effect below),
+    // and marks that gesture here, so deck.gl's click for it (on pointerup, or ~300 ms later once a
+    // double-tap is ruled out) doesn't also select a road or drill into an area. Cleared on every
+    // pointerdown.
+    const dismissTap = useRef(false)
+    useEffect(() => {
+        const clear = () => { dismissTap.current = false }
+        window.addEventListener("pointerdown", clear, true)
+        return () => window.removeEventListener("pointerdown", clear, true)
+    }, [])
     const onMapClick = useCallback((lngLat?: [number, number], mods?: { shiftKey: boolean; touch?: boolean }) => {
+        if (dismissTap.current) return
         if (roadClick(lngLat, mods)) return
         const f = lngLat && pickOutline ? featureAt(pickOutline.features, lngLat) : null
-        if (f && onOutlineClick) onOutlineClick(f)
-    }, [roadClick, pickOutline, onOutlineClick])
+        // Zoomed in inside the area (its hover fill faded out), every tap lands on it, and jumping
+        // out to the area-wide view is never what the tap meant.
+        if (!f || !onOutlineClick) return
+        if (viewBbox && viewCoverage(f, viewBbox) >= AREA_FILL_NONE_ABOVE) return
+        onOutlineClick(f)
+    }, [roadClick, pickOutline, onOutlineClick, viewBbox])
     const hoveredOutlineLabel = hoveredOutline ? outlineLabel(hoveredOutline, cc === null) : null
     // Drawn only when the area is a meaningful part of the view (not when zoomed in inside it).
     const hoverFill = useMemo(
@@ -844,6 +860,7 @@ export function CrashMapSection({
             const dy = e.clientY - downAt.y
             downAt = null
             if (dx * dx + dy * dy > 25) return  // moved >5px → pan, not click
+            dismissTap.current = true
             setDrawerOpen(false)
         }
         window.addEventListener("pointerdown", onDown, true)
