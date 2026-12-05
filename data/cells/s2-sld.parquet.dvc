@@ -1,6 +1,6 @@
 outs:
-- md5: 32021afc286441ae90b60236d98c7016
-  size: 36059549
+- md5: 9007f0a0edd5d6aaeec4bba834eb2408
+  size: 36057023
   hash: md5
   path: s2-sld.parquet
 meta:
@@ -13,4 +13,4 @@ meta:
       /www/public/Municipal_Boundaries_of_NJ.geojson: 54a252d859eea2207da0fb933661dca0
     git_deps:
       /njdot/cli/cells.py: 4642e91adefe12ff2381dce6ab53481fa3998e5f
-      /njdot/sld.py: 344bd7be2965e150f2b47a7cfc28f55ae587d971
+      /njdot/sld.py: aadf0ea4ecfd3b70ab4b9f07891f3490f4f191c8
