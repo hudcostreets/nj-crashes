@@ -9,6 +9,7 @@ whose columns get baked into every pyramid row and D1 rollup row so the
 worker never joins labels at request time.
 """
 import json
+import re
 import sys
 from functools import partial
 
@@ -27,31 +28,50 @@ distant unrelated roads for mid-block cells. Cells with no qualifying
 neighbor get null cross_sld_name (left blank in the tooltip)."""
 CROSS_DIST_THRESHOLD = 0.001
 
+ROMAN_SUFFIX = re.compile(r"\s+(?:I{1,3}|IV|VI{0,3}|IX|X)$")
+DOUBLED_LETTER = re.compile(r"([A-Z])\1+")
+
+
+def road_key(name: str) -> str:
+    """Comparison key for "same road?": upper-cased, a trailing Roman-numeral
+    segment suffix dropped (`BERGEN COUNTY 56 III` ≡ `BERGEN COUNTY 56 II`),
+    and doubled letters collapsed so NJDOT's misspelled SRIs match their
+    correctly-spelled twins (`TONNELE AVE` ≡ `TONNELLE AVE`). Digits are
+    untouched (`US 1` ≠ `US 11`)."""
+    key = ROMAN_SUFFIX.sub("", name.upper().strip())
+    return DOUBLED_LETTER.sub(r"\1", key)
+
 
 def nearest_mp(centroids: pd.DataFrame, mp: pd.DataFrame) -> pd.DataFrame:
     """For each centroid, find the nearest MP row by Euclidean distance on
     (lon, lat). Approximate but fine at NJ latitudes for the few-hundred-
     foot precision we need.
 
-    Also find the nearest MP on a *different* SRI within
+    Also find the nearest MP on a different *road* within
     `CROSS_DIST_THRESHOLD` — that's the cell's cross-street, used in the
-    tooltip as "PRIMARY @ CROSS". Null when no other-SRI MP exists
-    within threshold (typical for mid-block cells).
+    tooltip as "PRIMARY @ CROSS". A different SRI isn't enough: NJDOT
+    splits one road across several SRIs (a record per direction of a
+    divided highway, Roman-numeral county-route segments, misspelled
+    duplicates), so the candidate's `road_key` must differ from the
+    primary's too. Null when no such MP exists within threshold (typical
+    for mid-block cells).
 
     Returns centroids enriched with primary + cross MP fields."""
     mp = mp.dropna(subset=["lat", "lon"]).reset_index(drop=True)
     pts = mp[["lon", "lat"]].values
     sris = mp["SRI"].values
+    keys = mp["SLD_NAME"].fillna("").map(road_key).values
     tree = cKDTree(pts)
     _, idx = tree.query(centroids[["lon", "lat"]].values, k=1)
     nearest = mp.iloc[idx].reset_index(drop=True)
     # Find cross-street by querying k≥20 neighbors and picking the first
-    # with a different SRI inside the threshold. k=20 covers the dense
+    # on a different road inside the threshold. k=20 covers the dense
     # urban case where each road has many MP rows; we exit at the first
     # qualifying neighbor.
     K = 20
     dists, idxs = tree.query(centroids[["lon", "lat"]].values, k=K)
     primary_sri_arr = sris[idx]
+    primary_key_arr = keys[idx]
     cross_idx = pd.Series([-1] * len(centroids), dtype="int64")
     for i in range(len(centroids)):
         for j in range(K):
@@ -59,7 +79,7 @@ def nearest_mp(centroids: pd.DataFrame, mp: pd.DataFrame) -> pd.DataFrame:
             if d > CROSS_DIST_THRESHOLD:
                 break
             cand_idx = idxs[i, j]
-            if sris[cand_idx] != primary_sri_arr[i]:
+            if sris[cand_idx] != primary_sri_arr[i] and keys[cand_idx] != primary_key_arr[i]:
                 cross_idx.iloc[i] = cand_idx
                 break
     has_cross = cross_idx >= 0
