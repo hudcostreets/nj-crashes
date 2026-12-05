@@ -1176,9 +1176,11 @@ function CrashTooltip({ info }: { info: PickingInfo }) {
         // the worker (`pyramid_sld/` join). Absent on the client-binned
         // scatter-fallback path or when a cells-api shard's sidecar is
         // missing — the tooltip degrades gracefully to no label.
-        // Drop trailing "Borough"/"Township"/"City"/"Town"/"Village"
-        // suffix from MUN_LABEL — keeps the second line compact.
-        const munShort = h.mun?.replace(/\s+(Borough|Township|City|Town|Village)$/i, "") ?? ""
+        // Drop trailing "Borough"/"Township"/"Town"/"Village" suffix from
+        // MUN_LABEL — keeps the second line compact. Not "City": it's part
+        // of the name in Jersey City, Union City, Atlantic City, …, and
+        // stripping it collides e.g. Burlington City with Burlington Twp.
+        const munShort = h.mun?.replace(/\s+(Borough|Township|Town|Village)$/i, "") ?? ""
         const sldLabel = h.sld_name || h.topRoute
         return (
             <div style={tooltipStyle(info)}>
