@@ -5,8 +5,6 @@ import { pdsPlugin } from 'pnpm-dep-source/vite'
 import path from 'path'
 import fs from 'fs'
 
-const allowedHosts = process.env.VITE_ALLOWED_HOSTS?.split(',') ?? []
-
 /** Dev-only endpoint for the `/tune` page: POST a JSON body to
  *  `/__tune/write` and it's written to `src/map/tuning.json` (indented,
  *  trailing newline). The picker imports that file, so Vite HMR reloads
@@ -66,7 +64,8 @@ export default defineConfig({
   server: {
     port: 4006,
     host: true,
-    allowedHosts,
+    // Any Host: reached over the tailnet by MagicDNS short name (e.g. `m3:4006`).
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://localhost:51894',
