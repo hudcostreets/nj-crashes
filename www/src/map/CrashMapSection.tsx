@@ -16,12 +16,13 @@ import { MAP_BASE_URL } from "@/src/map/config"
 import type { MapMode, ViewState } from "@/src/map/CrashMap"
 import type { StackedCell } from "@/src/map/StackedCellLayer"
 import { useTheme } from "@/src/contexts/ThemeContext"
-import type { FeatureCollection } from "geojson"
+import type { Feature, FeatureCollection } from "geojson"
 import { FiMaximize2, FiMinimize2, FiHome } from "react-icons/fi"
 import useSessionStorageState from "use-session-storage-state"
 import { useToolboxOpen } from "@/src/map/useToolboxOpen"
 import { bboxFromViewport, loadManifestV2 } from "@/src/map/v2"
 import type { Bbox, MapManifestV2 } from "@/src/map/v2"
+import { viewCoverage } from "@/src/map/boundaries"
 import { fitBoundsToView, lerpView, metersPerPixel } from "@/src/map/CrashMap"
 
 import { circleRadiusPx, cellPxTargetFor, pickRes as pickerPick, BINS_BUDGET } from "@/src/map/picker"
@@ -59,6 +60,15 @@ function viewportDims(fullScreen: boolean): [number, number] {
         ? [window.innerWidth, window.innerHeight]
         : [Math.min(window.innerWidth, 1280), 480]
 }
+
+/** Below this width (phones), the open settings drawer covers most of a full-screen map, so it
+ *  starts closed there (the ⚙ button opens it). */
+const NARROW_MAP_PX = 640
+
+/** A tap drills into the county under it only while that county fills less than this fraction of
+ *  the view. Zoomed in inside a county, every tap lands on it, and jumping out to the county-wide
+ *  view is never what the tap meant. */
+const DRILL_MAX_COVERAGE = 0.75
 
 /** Extract a polygon's outer ring (`[lon, lat][]`) from the first
  *  Polygon/MultiPolygon feature in a FeatureCollection. For
@@ -229,9 +239,11 @@ export function CrashMapSection({
     const setHeightScale = (v: number) => setHeightScaleUrl(v === 0.2 ? null : v)
     const manualCellPx = cellPxTargetUrl ?? 1.7
     const setCellPxTarget = (v: number) => setCellPxTargetUrl(v === 1.7 ? null : v)
-    // Drawer defaults open on the full-screen route (room to spare) and
-    // closed in the embed (don't occlude the small panel on first paint).
-    const [drawerOpen, setDrawerOpen] = useToolboxOpen(fullScreen)
+    // Drawer defaults open on the full-screen route when there's room beside it, and closed in the
+    // embed (don't occlude the small panel on first paint) and on phone-width screens.
+    const [drawerOpen, setDrawerOpen] = useToolboxOpen(
+        fullScreen && (typeof window === "undefined" || window.innerWidth >= NARROW_MAP_PX),
+    )
     const [debugOpen, setDebugOpen] = useSessionStorageState<boolean>("hccs.crashmap.debugOpen", { defaultValue: false })
     // Picker-threshold knobs (debug section). SS-persisted so a debugging
     // session survives page reloads. Defaults match `pickFetchPlanV2`.
@@ -635,6 +647,15 @@ export function CrashMapSection({
         if (llz) setLlz(null)
         if (heightOverridden) setMapHeight(defaultHeight)
     }
+    // A tap on the map while the drawer is open only closes the drawer (the effect below), and
+    // marks that gesture here, so deck.gl's click for it (on pointerup, or ~300 ms later once a
+    // double-tap is ruled out) doesn't also act on what's under it. Cleared on every pointerdown.
+    const dismissTap = useRef(false)
+    useEffect(() => {
+        const clear = () => { dismissTap.current = false }
+        window.addEventListener("pointerdown", clear, true)
+        return () => window.removeEventListener("pointerdown", clear, true)
+    }, [])
     useEffect(() => {
         if (!drawerOpen) return
         let downAt: { x: number; y: number; target: Element | null } | null = null
@@ -654,6 +675,7 @@ export function CrashMapSection({
             const dy = e.clientY - downAt.y
             downAt = null
             if (dx * dx + dy * dy > 25) return  // moved >5px → pan, not click
+            dismissTap.current = true
             setDrawerOpen(false)
         }
         window.addEventListener("pointerdown", onDown, true)
@@ -663,6 +685,19 @@ export function CrashMapSection({
             window.removeEventListener("pointerup", onUp, true)
         }
     }, [drawerOpen, setDrawerOpen])
+    const outlineClick = useMemo(() => {
+        if (!onOutlineClick) return undefined
+        return (f: Feature) => {
+            if (dismissTap.current) return
+            if (effectiveView) {
+                const [w, h] = viewportDims(fullScreen)
+                const { latitude, longitude, zoom, pitch } = effectiveView
+                const view = bboxFromViewport(latitude, longitude, zoom, w, h, pitch)
+                if (viewCoverage(f, view) >= DRILL_MAX_COVERAGE) return
+            }
+            onOutlineClick(f)
+        }
+    }, [onOutlineClick, effectiveView, fullScreen])
 
     // Header content (severity phrase · scope · year selects). Rendered
     // above the panel in embed mode, or as a top-center overlay pill in
@@ -748,7 +783,7 @@ export function CrashMapSection({
                         initialView={initialView}
                         viewState={llz ?? undefined}
                         onViewStateChange={setLlz}
-                        onOutlineClick={onOutlineClick}
+                        onOutlineClick={outlineClick}
                         mode="bins"
                         theme={actualTheme}
                         height={fullScreen ? "100%" : mapHeight}
