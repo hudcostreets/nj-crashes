@@ -2,10 +2,10 @@ cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_3
 ,,Atlantic,,34,1,20,4,11,33,20,4,10,1
 ,,Bergen,,22,0,9,0,17,22,10,0,12,0
 ,,Burlington,,38,0,26,8,7,37,26,7,7,0
-,,Camden,,29,1,12,2,14,29,12,2,15,1
+,,Camden,,28,1,12,2,14,29,12,2,15,1
 ,,Cape May,,5,1,4,0,0,6,5,0,0,1
 ,,Cumberland,,19,3,9,2,5,19,9,2,5,3
-,,Essex,,40,1,11,3,28,41,12,3,28,1
+,,Essex,,41,1,11,4,28,42,12,4,28,1
 ,,Gloucester,,25,1,17,5,4,25,17,5,4,1
 ,,Hudson,,28,0,8,2,22,27,8,2,17,0
 ,,Hunterdon,,14,0,9,1,2,12,9,1,2,0
@@ -18,7 +18,7 @@ cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_3
 ,,Salem,,11,0,9,1,0,11,9,1,1,0
 ,,Somerset,,23,0,15,2,7,22,14,2,7,0
 ,,Sussex,,9,0,6,1,2,9,6,1,2,0
-,,Union,,33,1,15,4,13,32,15,3,14,1
+,,Union,,35,1,15,4,16,32,15,3,14,1
 ,,Warren,,9,0,7,1,1,9,7,1,1,0
 1,1,Atlantic,Absecon City,0,0,0,0,0,0,0,0,0,0
 1,2,Atlantic,Atlantic City,14,1,4,1,2,7,4,1,2,1
@@ -137,7 +137,7 @@ cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_3
 7,13,Essex,Montclair Town,0,0,0,0,0,0,0,0,0,0
 7,14,Essex,Newark City,32,1,9,3,23,32,9,3,22,1
 7,16,Essex,Nutley Town,1,0,0,0,1,1,0,0,1,0
-7,17,Essex,Orange City,0,0,0,0,0,0,0,0,0,0
+7,17,Essex,Orange City,1,0,0,1,0,1,0,1,0,0
 7,20,Essex,Verona Boro,0,0,0,0,0,0,0,0,0,0
 7,22,Essex,West Orange Town,0,0,0,0,0,0,0,0,0,0
 8,1,Gloucester,Clayton Boro,1,0,0,1,0,1,0,1,0,0
@@ -311,7 +311,7 @@ cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_3
 19,18,Sussex,Sparta Twsp,2,0,1,0,1,2,1,0,1,0
 19,24,Sussex,Wantage Twsp,1,0,1,0,0,1,1,0,0,0
 20,1,Union,Berkeley Heights Tw,0,0,0,0,0,1,0,0,1,0
-20,3,Union,Cranford Twsp,0,0,0,1,0,1,0,1,0,0
+20,3,Union,Cranford Twsp,1,0,0,1,0,1,0,1,0,0
 20,4,Union,Elizabeth City,9,0,2,0,7,8,2,0,6,0
 20,7,Union,Hillside Twsp,2,0,2,0,0,2,2,0,0,0
 20,9,Union,Linden City,4,0,2,0,2,4,2,0,2,0
