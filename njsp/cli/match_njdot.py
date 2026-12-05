@@ -27,7 +27,11 @@ def match_njdot(top_k, suggest, date_window, years, no_aashto, matches_out, resi
     actual coverage is the intersection of NJSP + NJDOT data ranges.
     """
     njsp = pd.read_parquet('njsp/data/crashes.parquet')
-    pertable = pd.read_parquet('njdot/data/crashes.parquet')
+    # Fatal rows only: `match` / `suggest_candidates` drop the rest first thing,
+    # and reading all ~6.5M rows' columns peaked near the CI runner's 16 GB
+    # (the runner died mid-load on 2026-12-04/05). Row order is preserved, so
+    # the greedy passes see the same sequence.
+    pertable = pd.read_parquet('njdot/data/crashes.parquet', filters=[('severity', '==', 'f')])
     njdot_parts = [pertable]
     aashto_path = Path('njdot/data/aashto_combined_crashes.parquet')
     if aashto_path.exists() and not no_aashto:
