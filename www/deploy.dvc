@@ -10,7 +10,7 @@ meta:
       wrangler.toml: df0bfaa9ba3c730f2e9aa4eb35e5d48c8c3033b3
       worker: db9cc02954cba1516ba97276ccf7d134199e0b71
       deploy.sh: ac36bd7084941cf7db0b57772dc6524aa40173ae
-      src: ef3691c888fe3957f5b1614e774f361b25eb937f
-      public: e1da5007ae4bec5f1c52f817c5ba7be088c776cc
+      src: dee5501a3a58a4b5a1e8ce8c0148d307d2f0618c
+      public: 5c7b26a1224e595afe72581249349496b542a057
       package.json: 27bb0375bb163ff2eabffec233ce3240d1a59b41
       functions: 48171a2aa21c60fcf33347a3e0b7c04a798e8f4d
