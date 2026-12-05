@@ -10,11 +10,9 @@ Stacks: `hccs` (HCCS AWS; data via R2, creds injected from Secrets Manager) and
 specs/rac-to-hccs.md.
 """
 import json
-from pathlib import Path
 
 import pulumi
 import pulumi_aws as aws
-import pulumi_docker_build as docker_build
 
 cfg = pulumi.Config()
 REGION = aws.config.region or "us-east-1"
@@ -34,15 +32,16 @@ ENV: dict[str, str] = cfg.get_object("env") or {}
 SECRETS: dict[str, dict] = cfg.get_object("secrets") or {}
 # One Batch job definition per entry, keyed by name (= the `prefix` that
 # `batch/submit -d` passes to `dvx.batch.submit`). Each has an `arch` and
-# either a `ref` (git SHA on GitHub: Pulumi builds + pushes the image from
-# `batch/Dockerfile`) or a prebuilt `image` URI; `secrets: true` injects
-# `SECRETS`. All share the `nj-crashes` queue and roles.
+# either a `ref` (git SHA on GitHub, whose image `.github/workflows/batch-image.yml`
+# built and pushed to ECR as `<ref[:11]>-<arch>`; looked up here, never built
+# locally) or a prebuilt `image` URI; `secrets: true` injects `SECRETS`. All
+# share the `nj-crashes` queue and roles.
 JOBDEFS: dict[str, dict] = cfg.require_object("jobdefs")
-BATCH_DIR = Path(__file__).resolve().parent.parent
-PLATFORMS = {
-    "ARM64": (docker_build.Platform.LINUX_ARM64, "arm64"),
-    "X86_64": (docker_build.Platform.LINUX_AMD64, "amd64"),
-}
+ARCH_TAGS = {"ARM64": "arm64", "X86_64": "amd64"}
+# GitHub repo whose `main`-branch workflows may push images to the ECR repo
+# (`.github/workflows/batch-image.yml`, via OIDC). Unset: no push role (legacy
+# RAC stack, whose images were built locally).
+GHA_IMAGE_REPO = cfg.get("gha_image_repo")
 
 # --- Default-VPC networking (matches dvx.batch; dedicated VPC is a later hardening) ---
 default_vpc = aws.ec2.get_vpc(default=True)
@@ -130,7 +129,50 @@ repo = aws.ecr.Repository(
     encryption_configurations=[aws.ecr.RepositoryEncryptionConfigurationArgs(encryption_type="AES256")],
     opts=pulumi.ResourceOptions(import_="nj-crashes-reproc" if IMPORT_ECR else None, protect=True),
 )
-ecr_auth = aws.ecr.get_authorization_token_output(registry_id=repo.registry_id)
+
+# --- Image builds run on GitHub Actions (`batch-image.yml`), not on whatever
+#     machine runs `pulumi up`. The workflow assumes this role via GitHub's OIDC
+#     provider (account-wide, so looked up, not owned here); trust is limited to
+#     the repo's `main` branch, and the grant to pushing into this ECR repo. ---
+if GHA_IMAGE_REPO:
+    gh_oidc = aws.iam.get_open_id_connect_provider(url="https://token.actions.githubusercontent.com")
+    image_push_role = aws.iam.Role(
+        "gha-image-push-role",
+        name="nj-crashes-gha-image-push",
+        assume_role_policy=json.dumps({
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Principal": {"Federated": gh_oidc.arn},
+                "Action": "sts:AssumeRoleWithWebIdentity",
+                "Condition": {"StringEquals": {
+                    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                    "token.actions.githubusercontent.com:sub": f"repo:{GHA_IMAGE_REPO}:ref:refs/heads/main",
+                }},
+            }],
+        }),
+    )
+    aws.iam.RolePolicy(
+        "gha-image-push-policy",
+        role=image_push_role.id,
+        policy=repo.arn.apply(lambda arn: json.dumps({
+            "Version": "2012-10-17",
+            "Statement": [
+                {"Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*"},
+                {"Effect": "Allow", "Resource": arn, "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:BatchGetImage",
+                    "ecr:CompleteLayerUpload",
+                    "ecr:DescribeImages",
+                    "ecr:GetDownloadUrlForLayer",
+                    "ecr:InitiateLayerUpload",
+                    "ecr:PutImage",
+                    "ecr:UploadLayerPart",
+                ]},
+            ],
+        })),
+    )
+    pulumi.export("image_push_role_arn", image_push_role.arn)
 
 # --- Compute environment (Fargate Spot). Service-linked role AWSServiceRoleForBatch
 #     is auto-used; no instance role for Fargate. ---
@@ -187,28 +229,17 @@ def _container_props(args: dict) -> str:
 
 
 def _image(name: str, spec: dict, arch: str) -> pulumi.Input[str]:
-    """The jobdef's image URI: a prebuilt `image`, or one built from `ref`."""
+    """The jobdef's image URI: a prebuilt `image`, or `ref`'s image in ECR,
+    pinned to its digest (`<repo>:<tag>@sha256:…`). A `ref` whose image isn't
+    pushed yet fails the lookup: run `gh workflow run batch-image.yml -r main
+    -f ref=<sha>` first."""
     if ("ref" in spec) == ("image" in spec):
         raise ValueError(f"jobdef {name}: set exactly one of `ref` / `image`")
     if "image" in spec:
         return spec["image"]
-    ref = spec["ref"]
-    platform, arch_tag = PLATFORMS[arch]
-    image = docker_build.Image(
-        f"image-{name}",
-        context=docker_build.BuildContextArgs(location=str(BATCH_DIR)),
-        platforms=[platform],
-        build_args={"REF": ref},
-        tags=[repo.repository_url.apply(lambda url: f"{url}:{ref[:11]}-{arch_tag}")],
-        push=True,
-        registries=[docker_build.RegistryArgs(
-            address=repo.repository_url,
-            username=ecr_auth.user_name,
-            password=ecr_auth.password,
-        )],
-    )
-    # `ref` is `<repo>:<tag>@sha256:…`: pins the job def to the exact digest.
-    return image.ref
+    tag = f"{spec['ref'][:11]}-{ARCH_TAGS[arch]}"
+    image = aws.ecr.get_image_output(repository_name=repo.name, image_tag=tag)
+    return pulumi.Output.concat(repo.repository_url, ":", tag, "@", image.image_digest)
 
 
 # --- Job definitions: one per `jobdefs` entry; name == the submit `prefix`, and

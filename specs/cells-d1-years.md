@@ -171,7 +171,7 @@ One-time infra (after this branch is pushed to GitHub):
 # bump `nj-crashes-reproc`'s `ref` in batch/infra/Pulumi.hccs.yaml to the pushed SHA, commit, then:
 cd batch/infra
 AWS_PROFILE=h pulumi preview --stack hccs   # new secret + policy, jobdef (env, secrets, image)
-AWS_PROFILE=h pulumi up --stack hccs        # builds + pushes the image from `ref`
+AWS_PROFILE=h pulumi up --stack hccs        # pins `ref`'s image, built first by `gh workflow run batch-image.yml -r main -f ref=<sha>`
 AWS_PROFILE=h ./put-secrets                 # fills nj-crashes/cf-api-token (and re-checks the others)
 ```
 

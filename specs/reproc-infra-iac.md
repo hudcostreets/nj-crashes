@@ -68,7 +68,7 @@ logs from `/<prefix>/batch`). Each entry has an `arch` and either:
 - **`hccs`** (live, HCCS AWS `688066488567`, `AWS_PROFILE=h`): state committed under `batch/infra/state/` (like `infra/`), encrypted with `.envrc`'s `PULUMI_CONFIG_PASSPHRASE`. The repo is public, so the passphrase must be real: the image's ECR login token is a state secret. Data is in HCCS R2: submit with `run -r r2 …` (DVX reads and pushes R2); injected R2 keys + `AWS_ENDPOINT_URL_S3` point boto/`aws` S3 calls at R2; `NJC_S3=s3://crashes/.batch-scratch`. No task-role S3 grants.
 - **`dev`** (legacy RAC AWS `006196295121`, `AWS_PROFILE=r`, empty passphrase): state in RAC S3; reach it with `PULUMI_BACKEND_URL=s3://nj-crashes/pulumi/batch`. Being destroyed per `specs/rac-to-hccs.md`.
 
-Each stack's `Pulumi.<stack>.yaml` is its live state (no `pulumi up -c` overrides). Running at a new commit = push it to GitHub, bump the jobdef's `ref`, commit, `pulumi up --stack hccs`. `batch/.dockerignore` keeps the build context to `Dockerfile` + `entrypoint.sh`.
+Each stack's `Pulumi.<stack>.yaml` is its live state (no `pulumi up -c` overrides). Running at a new commit = push it to GitHub, build its image on GitHub Actions (`gh workflow run batch-image.yml -r main -f ref=<sha>`: arm64 runner → ECR, via the `nj-crashes-gha-image-push` OIDC role), bump the jobdef's `ref`, commit, `pulumi up --stack hccs` (looks the image up by `<ref[:11]>-<arch>` tag and pins its digest; no local Docker). `batch/.dockerignore` keeps the build context to `Dockerfile` + `entrypoint.sh`.
 
 ## Submit path (replaces `tmp/*submit*.py` bootstrap calls)
 

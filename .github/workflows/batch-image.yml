@@ -1,0 +1,51 @@
+name: "Batch image: build + push"
+# Builds `batch/Dockerfile` at an nj-crashes commit and pushes it to ECR as
+# `nj-crashes-reproc:<sha[:11]>-<arch>`: the tag `batch/infra` looks up for a
+# jobdef's `ref`. Images are built here, never on whatever machine runs
+# `pulumi up`. Dispatch from `main` (the OIDC role trusts only `main`):
+#   gh workflow run batch-image.yml -r main -f ref=<sha>
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit (full SHA, or a branch) to bake into the image; must be on GitHub"
+        required: true
+        type: string
+      arch:
+        description: "Image architecture (`arm64` = the `nj-crashes-reproc` jobdef's)"
+        type: choice
+        options: [arm64, amd64]
+        default: arm64
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: batch-image-${{ inputs.ref }}-${{ inputs.arch }}
+jobs:
+  build:
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      # The build context (`Dockerfile`, `entrypoint.sh`) comes from the same
+      # commit the image clones, so a branch's Dockerfile changes apply.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          sparse-checkout: batch
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::688066488567:role/nj-crashes-gha-image-push
+          aws-region: us-east-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build + push
+        env:
+          ARCH: ${{ inputs.arch }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          tag="$REGISTRY/nj-crashes-reproc:${sha:0:11}-$ARCH"
+          # Single-platform manifest, no attestation index (as the old local builds).
+          docker buildx build --platform "linux/$ARCH" --provenance=false --sbom=false \
+            --build-arg "REF=$sha" -t "$tag" --push batch
+          digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "Pushed \`$tag@$digest\` (ref \`$sha\`)" | tee -a "$GITHUB_STEP_SUMMARY"

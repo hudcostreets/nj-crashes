@@ -23,9 +23,13 @@ config:
       name: nj-crashes/r2-secret-access-key
     CLOUDFLARE_API_TOKEN:
       name: nj-crashes/cf-api-token
+  # `main`-branch workflows here may push images to the ECR repo (OIDC role;
+  # `.github/workflows/batch-image.yml`), so no image is ever built locally.
+  nj-crashes-batch:gha_image_repo: hudcostreets/nj-crashes
   # One Batch job definition per entry (`batch/submit -d <name>`). This file is
-  # the live state: to run at a new commit, push it to GitHub, bump `ref` here,
-  # commit, and `pulumi up --stack hccs` (which builds + pushes the image).
+  # the live state: to run at a new commit, push it to GitHub, build its image
+  # remotely (`gh workflow run batch-image.yml -r main -f ref=<sha>`), bump `ref`
+  # here, commit, and `pulumi up --stack hccs` (which looks the image up in ECR).
   nj-crashes-batch:jobdefs:
     # DAG reproc / targeted rebuilds, with push-back to `reproc-results/*`.
     nj-crashes-reproc:
