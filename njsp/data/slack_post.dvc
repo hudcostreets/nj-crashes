@@ -3,6 +3,6 @@ meta:
     cmd: ./slack_post.sh
     side_effect: true
     deps:
-      crash-log.parquet: 3a507f2d7d19437afc809dabbd880b87
+      crash-log.parquet: 80a49053566abc9b15541dce68b9bc8a
     git_deps:
       slack_post.sh: 12d70b48c5fb83110444b3837ed6ab43613966da
