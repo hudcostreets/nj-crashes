@@ -23,6 +23,6 @@ meta:
   computation:
     cmd: njsp update_www_data -f
     deps:
-      /njsp/data/crashes.parquet: 61ee272077d5f8cb14707d4b777636b5
+      /njsp/data/crashes.parquet: 8869f9bfa35b3b42ff1f761135e6d9e0
     git_deps:
       /njsp/cli/update_www_data.py: 150b52689e45b5e2f4af5e1f7b60399ddb0a111a
