@@ -5,7 +5,7 @@
  associated case is completed by the NJSP Fatal Accident
  Investigation Unit.-->
 <FAUQSTATS>
-  <RUNDATE>Tue Dec 08 10:00:03 EST 2026</RUNDATE>
+  <RUNDATE>Wed Dec 09 10:00:03 EST 2026</RUNDATE>
   <STATSYEAR>2026</STATSYEAR>
   <COUNTY CCODE="01" CNAME="Atlantic">
   </COUNTY>
@@ -5445,7 +5445,7 @@
     <MUNICIPALITY MCODE="0804" MNAME="Elk Twsp">
       <ACCIDENT ACCID="14452" DATE="03/10/2026" TIME="1045">
         <HIGHWAY>609</HIGHWAY>
-        <LOCATION>County 609</LOCATION>
+        <LOCATION>County 609 MP 1.8</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
