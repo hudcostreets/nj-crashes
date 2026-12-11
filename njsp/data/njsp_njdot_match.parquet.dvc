@@ -1,6 +1,6 @@
 outs:
-- md5: 66954d2ade00ee4451b122b57ef517ef
-  size: 171514
+- md5: be67d9cb9e1ef2791caed3fe35116200
+  size: 171503
   hash: md5
   path: njsp_njdot_match.parquet
 meta:
@@ -9,6 +9,6 @@ meta:
     resources:
       mem_gb: 6
     deps:
-      crashes.parquet: 85b1e3366a94d79f5f74a907ee19719e
+      crashes.parquet: 2ccfac065ee6f3eeb88228dec8ecf24d
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
       /njdot/data/aashto_combined_crashes.parquet: 95ed2b9757071fb25ecdb9a46a15481a
