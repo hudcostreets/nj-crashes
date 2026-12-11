@@ -10,5 +10,5 @@ meta:
       /njdot/data/occupants.parquet: 9e9d8cf45f8bf3c9b6db6d30530534f8
       /njdot/data/pedestrians.parquet: 3c8b7ed90148844402a22e44053fe3d8
     git_deps:
-      /scripts/publish_processed.py: ace27defb29581701ff962b83a682ca6dc1e55af
+      /scripts/publish_processed.py: 58565860dede947f5fe60397852b765693f48396
       README.md: 1c2fd3e243d829905a03ff40b2206801968ff9dd
