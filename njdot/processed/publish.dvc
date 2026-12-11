@@ -4,11 +4,11 @@ meta:
     cmd: cd ../.. && scripts/publish_processed.py
     side_effect: true
     deps:
-      /njdot/data/crashes.parquet:
-      /njdot/data/vehicles.parquet:
-      /njdot/data/drivers.parquet:
-      /njdot/data/occupants.parquet:
-      /njdot/data/pedestrians.parquet:
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
+      /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
+      /njdot/data/drivers.parquet: de7bf91d2172c7cd069f5984a660e973
+      /njdot/data/occupants.parquet: 9e9d8cf45f8bf3c9b6db6d30530534f8
+      /njdot/data/pedestrians.parquet: 3c8b7ed90148844402a22e44053fe3d8
     git_deps:
-      /njdot/processed/README.md:
-      /scripts/publish_processed.py:
+      /scripts/publish_processed.py: ace27defb29581701ff962b83a682ca6dc1e55af
+      README.md: 1c2fd3e243d829905a03ff40b2206801968ff9dd
