@@ -15,51 +15,24 @@
  *    county must match.
  *
  *  Port Authority (`cc=99`) excluded throughout. */
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { CC2MC2MN, normalize, parseSlugFull, slugMatchesMuni, suggestMunisStatewide } from "@/src/county"
+import { CC2MC2MN, resolveMuniSlug, suggestMunisStatewide } from "@/src/county"
 import { loadCC2MC2MN } from "@/src/lib/data"
 import { Head } from "@/src/lib/head"
 import { url } from "@/src/site"
 import GeoHome from "./GeoHome"
 import css from "@/src/components/RegionNotFound.module.scss"
 
-type ExactMatch = { cc: number, cn: string, countySlug: string, mc: number, mn: string, muniSlug: string }
-
-/** Resolve a slug against `cc2mc2mn` via `parseSlugFull` + `slugMatchesMuni`.
- *  Also honors an optional trailing county-name in the slug (e.g.
- *  `washington-twp-bergen`). Filters out `cc=99` (Port Authority). */
-function resolveMatches(slug: string, cc2mc2mn: CC2MC2MN, countyNames: Set<string>): ExactMatch[] {
-    const input = parseSlugFull(slug, countyNames)
-    const out: ExactMatch[] = []
-    for (const [cc, county] of Object.entries(cc2mc2mn)) {
-        if (Number(cc) === 99) continue
-        if (input.county && input.county !== county.cn.toLowerCase()) continue
-        const countySlug = normalize(county.cn)
-        for (const [mc, mn] of Object.entries(county.mc2mn)) {
-            const candidate = parseSlugFull(mn, countyNames)
-            if (slugMatchesMuni(input, candidate)) {
-                out.push({ cc: Number(cc), cn: county.cn, countySlug, mc: Number(mc), mn, muniSlug: normalize(mn) })
-            }
-        }
-    }
-    return out
-}
-
 export default function MuniSlugRoute() {
     const { muniSlug } = useParams<{ muniSlug: string }>()
     const [cc2mc2mn, setCc2mc2mn] = useState<CC2MC2MN | null>(null)
     useEffect(() => { loadCC2MC2MN().then(setCc2mc2mn).catch(() => {}) }, [])
 
-    const countyNames = useMemo(
-        () => cc2mc2mn ? new Set(Object.values(cc2mc2mn).map(c => c.cn.toLowerCase())) : new Set<string>(),
-        [cc2mc2mn],
-    )
-
     if (!muniSlug) return null
     if (!cc2mc2mn) return <div style={{ padding: "1em" }}>Loading…</div>
 
-    const matches = resolveMatches(muniSlug, cc2mc2mn, countyNames)
+    const matches = resolveMuniSlug(muniSlug, cc2mc2mn)
 
     // Unique match → render the muni page INLINE. The short slug stays in
     // the URL bar (it's the canonical URL for this muni).

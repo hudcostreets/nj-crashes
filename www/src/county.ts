@@ -111,6 +111,31 @@ export function parseSlugFull(
     return { stem: words.join(' '), ...(type && { type }), ...(county && { county }) }
 }
 
+export type MuniMatch = { cc: number, cn: string, countySlug: string, mc: number, mn: string, muniSlug: string }
+
+/** The munis a bare `/{muni-slug}` URL names (`parseSlugFull` +
+ *  `slugMatchesMuni`): one for a canonical slug, several for an ambiguous
+ *  one. Honors a trailing county name (`washington-twp-bergen`). Port
+ *  Authority (`cc=99`) excluded. Shared by `MuniSlugRoute` and the FE
+ *  Worker's OG cards. */
+export function resolveMuniSlug(slug: string, cc2mc2mn: CC2MC2MN): MuniMatch[] {
+    const countyNames = new Set(Object.values(cc2mc2mn).map(c => c.cn.toLowerCase()))
+    const input = parseSlugFull(slug, countyNames)
+    const out: MuniMatch[] = []
+    for (const [cc, county] of Object.entries(cc2mc2mn)) {
+        if (Number(cc) === 99) continue
+        if (input.county && input.county !== county.cn.toLowerCase()) continue
+        const countySlug = normalize(county.cn)
+        for (const [mc, mn] of Object.entries(county.mc2mn)) {
+            const candidate = parseSlugFull(mn, countyNames)
+            if (slugMatchesMuni(input, candidate)) {
+                out.push({ cc: Number(cc), cn: county.cn, countySlug, mc: Number(mc), mn, muniSlug: normalize(mn) })
+            }
+        }
+    }
+    return out
+}
+
 /** Compute the shortest slug that uniquely resolves to `(cc, mc)` under
  *  `slugMatchesMuni`. If `(stem, type)` is unique state-wide (excluding
  *  `cc=99` Port Authority), returns `{stem}-{type}` (or `{stem}` when the

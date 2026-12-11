@@ -70,6 +70,21 @@ The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), 
 - `/og/review`: a page listing every card kind for a few scopes (statewide, a county, a muni), as hbt and disky have.
 - After deploying to dev: `curl -A Slackbot` the page URLs and check `og:image`, fetch each image, and check a real unfurl.
 
+**Done (phase 2)**, verified locally (`wrangler dev` with the live site's data files; deploy to dev pending). Deltas from the plan above:
+
+- **Modules** (`www/worker/og/`): `routes.ts` (page → scope, section, filters; card URLs, canonical and parsed back; meta), `data.ts` (loaders, with the parsing split out as pure functions), `svg.ts` (frame, stacked bars, legend, table), `cards.ts` (the three cards), `draw.ts` (view → SVG; no wasm, so Node tests import it), `render.ts` (resvg-wasm), `serve.ts` (`/og/<kind>.png`: cache, fallback), `review.ts` (`/og/review`).
+- **Card params**: `cc`, `mc`, `t`, `y` (canonical order); `pc` waits for a per-capita card. Defaults are dropped, so the unfiltered statewide card is `/og/summary.png`.
+- **Sections without a card yet** (`ytd`, `vs-homicides`, …) get the summary card; the page's `og:title` still names the section.
+- **`run_worker_first`**: everything (`/*`) except static data dirs (`/assets/*`, `/njdot/*`, `/njsp/*.*`, …), instead of the listed SPA routes. `/:muniSlug` can't be listed, and a request carrying `Sec-Fetch-Mode: navigate` for an unlisted path gets `index.html` without the Worker: `wrangler dev` treats every request that way, and some link-preview fetchers send it.
+- **Text measurement**: `inter-widths.ts`, Inter's advance widths generated from the TTFs (`inter-widths.py`); a test checks them against resvg's rendering (within 2%). Clipping and layout use them; the first cut (an average advance) overlapped columns.
+- **Tables** size columns to their content; when the widest don't fit, they're cut to a common width (`columnWidths`). A municipality's cards drop the place column (it would repeat the name); its summary shows locations instead.
+- **Per-year**: stack order, colors and legend as `FatalitiesPerYearPlot`; this year's projected remainder as lighter caps, and the bar labeled with the projected total starred (`14*`), as the page does. Deaths of unrecorded type stack as "Unknown" when no `?t=` filter is set.
+- **API**: `API_URL` var per tier (`crashes-api[-dev].hccs.dev`, both Workers Custom Domains, which a same-zone Worker may fetch). A service binding would skip the hop; not needed yet.
+- **`og:image:width` / `height`**: already 1200×630 in `index.html`, which every card and the mosaic are.
+- **Timing** (`wrangler dev`): first card ~365 ms (wasm init + data), others 70–100 ms, a cache hit ~5 ms. `caches.default` is a no-op on `*.workers.dev`; prod and dev are on custom domains.
+- **Tests**: `routes.test.ts` (scopes, page views, card URLs round-trip, meta), `cards.test.ts` (loaders, formatting, card text in order, widths vs resvg, fixture PNGs to `tmp/og/`), `live.test.ts` (off by default; `OG_LIVE=https://crashes.hccs.dev` renders real pages' cards from live data to `tmp/og/`). Worker tests run in vitest's `node` environment (per-file pragma; the SPA's `happy-dom` enforces CORS).
+- **Finding**: municipal projections in `projected.csv` are noisy at small counts (Jersey City pedestrians: 3 so far, 9 projected on Dec 11, from 1 reported by this date last year); the page shows the same. Not a card issue.
+
 ## Phases
 
 1. Client param-mode spy + `use-prms` bump; registry.

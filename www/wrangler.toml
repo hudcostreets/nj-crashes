@@ -16,24 +16,37 @@ binding = "ASSETS"
 # Unknown paths get `index.html` with a 200 (Pages served the `404.html` copy
 # of it with a 404).
 not_found_handling = "single-page-application"
-# Only SPA navigation routes hit the Worker (for OG-meta rewriting); hashed
-# `/assets/*` and data files are served by the asset server directly. Other
-# SPA paths (e.g. `/:muniSlug`) fall back to `index.html` as built, whose meta
-# already equals the Worker's default OG meta.
+# Everything but static files runs the Worker first: SPA pages (for OG-meta
+# rewriting; `/:muniSlug` can't be enumerated) and the OG cards
+# (`/og/<kind>.png`). Hashed `/assets/*` and data files go to the asset server
+# directly. (`/njsp/:county` is a page, `/njsp/*.parquet` etc. are data, hence
+# the extension pattern.) Anything else that isn't HTML passes through the
+# Worker untouched.
 run_worker_first = [
-    "/",
-    "/c",
-    "/c/*",
-    "/crash/*",
-    "/map",
-    "/map/*",
-    "/raw",
-    "/raw/*",
-    "/sql",
+    "/*",
+    "!/assets/*",
+    "!/_fonts/*",
+    "!/census/*",
+    "!/data/*",
+    "!/logos/*",
+    "!/njdot/*",
+    "!/njsp/*.*",
+    "!/plots/*",
+    "!/Congressional_Districts_of_NJ/*",
+    "!/Legislative_Districts_of_NJ/*",
 ]
 
-# Bindings carried over from the Pages project's middleware (currently unused
-# by the OG logic; reserved for per-county / per-crash / map OG images).
+# The crashes API the OG cards query (as this tier's pages do: `VITE_API_URL`
+# in `deploy-worker.sh`).
+[vars]
+API_URL = "https://crashes-api.hccs.dev"
+
+# Keys the OG card cache: a deploy ships new data, so cards are redrawn.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Bindings carried over from the Pages project's middleware (unused by the OG
+# cards so far, which read the static data files and the API).
 [[d1_databases]]
 binding = "NJSP_CRASHES_DB"
 database_name = "njsp-crashes"
@@ -48,6 +61,12 @@ bucket_name = "crashes"
 # the repetition.
 [env.dev]
 name = "crashes-www-dev"
+
+[env.dev.vars]
+API_URL = "https://crashes-api-dev.hccs.dev"
+
+[env.dev.version_metadata]
+binding = "CF_VERSION_METADATA"
 
 [[env.dev.d1_databases]]
 binding = "NJSP_CRASHES_DB"

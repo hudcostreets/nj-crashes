@@ -1,83 +1,74 @@
 /**
- * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`, and
- * rewrites OG meta tags on HTML responses based on route.
+ * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`,
+ * rewrites OG meta on HTML responses per page, and draws the OG cards those
+ * point at (`/og/<kind>.png`; `specs/section-dogi.md`).
  *
- * `run_worker_first` (see `wrangler.toml`) sends only SPA navigation routes
- * here; hashed `/assets/*` and other static files go straight to the asset
- * server. Anything that does reach the Worker and isn't HTML passes through.
+ * `run_worker_first` (see `wrangler.toml`) sends everything but static data
+ * here; hashed `/assets/*` and data files go straight to the asset server.
+ * Anything that isn't HTML passes through.
  */
+import type { CC2MC2MN } from '../src/county'
+import { ogMeta, pageView, SITE_NAME, type OgMeta } from './og/routes'
+import { loadCc2mc2mn } from './og/draw'
+import { reviewPage } from './og/review'
+import { type OgEnv, serveCard, source, STATIC_CARD } from './og/serve'
 
-interface Env {
-    ASSETS: Fetcher
+interface Env extends OgEnv {
     NJSP_CRASHES_DB?: D1Database
     OG_BUCKET?: R2Bucket
 }
 
-interface OgMeta {
-    title: string
-    description: string
-    image: string
-    url: string
-}
+const DESCRIPTION = 'Analysis & Visualization of car crash data published by NJ State Police and NJ DOT'
 
-const SITE_URL = 'https://crashes.hccs.dev'
-// Daily-regenerated homepage mosaic — see `www/og-image.dvc` (uploads
-// to `$NJC_S3/og.jpg` = HCCS R2 `crashes` after every daily CI run).
-const OG_IMAGE = 'https://crashes-data.hccs.dev/og.jpg'
-const DEFAULT_OG: OgMeta = {
-    title: 'NJ Car Crash Data',
-    description: 'Analysis & Visualization of car crash data published by NJ State Police and NJ DOT',
-    image: OG_IMAGE,
-    url: SITE_URL,
-}
-
-function denormalize(slug: string): string {
-    return slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-}
-
-function resolveOgMeta(pathname: string): OgMeta {
-    // /c/:county/:muni
-    const geoMatch = pathname.match(/^\/c\/([^/]+)(?:\/([^/]+))?\/?$/)
-    if (geoMatch) {
-        const [, countySlug, muniSlug] = geoMatch
-        const county = denormalize(countySlug)
-        const muni = muniSlug ? denormalize(muniSlug) : null
-        const region = muni ? `${muni}, ${county} County` : `${county} County`
-        return {
-            title: `${region} — NJ Car Crash Data`,
-            description: `Car crash data for ${region}, NJ`,
-            image: OG_IMAGE, // TODO: per-county OGI from R2
-            url: `${SITE_URL}${pathname}`,
-        }
+/** Pages without a card of their own: the site's static card. */
+function staticMeta(url: URL): OgMeta {
+    const crash = url.pathname.match(/^\/crash\/(\d+)\/?$/)
+    return {
+        title: crash ? `Fatal Crash — ${SITE_NAME}` : SITE_NAME,
+        description: crash ? 'Fatal crash details from NJ State Police data' : DESCRIPTION,
+        image: STATIC_CARD, // TODO: per-crash OGI
+        url: crash ? `${url.origin}${url.pathname}` : url.origin,
     }
+}
 
-    // /crash/:accid (future)
-    const crashMatch = pathname.match(/^\/crash\/(\d+)\/?$/)
-    if (crashMatch) {
-        return {
-            title: `Fatal Crash — NJ Car Crash Data`,
-            description: 'Fatal crash details from NJ State Police data',
-            image: OG_IMAGE, // TODO: per-crash OGI
-            url: `${SITE_URL}${pathname}`,
-        }
+/** Per isolate, i.e. per deployment, like the asset it's read from. */
+let cc2mc2mnP: Promise<CC2MC2MN> | null = null
+
+function cc2mc2mn(url: URL, env: Env): Promise<CC2MC2MN> {
+    cc2mc2mnP ??= loadCc2mc2mn(source(env, url.origin)).catch(e => {
+        cc2mc2mnP = null
+        throw e
+    })
+    return cc2mc2mnP
+}
+
+async function resolveOgMeta(url: URL, env: Env): Promise<OgMeta> {
+    try {
+        const pv = pageView(url, await cc2mc2mn(url, env), new Date().getFullYear())
+        if (pv) return ogMeta(pv, url.origin, url)
+    } catch (e) {
+        console.error(`og meta ${url.pathname}${url.search}:`, e)
     }
-
-    return DEFAULT_OG
+    return staticMeta(url)
 }
 
 export default {
-    async fetch(request, env): Promise<Response> {
-        const response = await env.ASSETS.fetch(request)
+    async fetch(request, env, ctx): Promise<Response> {
         const url = new URL(request.url)
+        if (url.pathname.startsWith('/og/') && url.pathname.endsWith('.png')) {
+            return serveCard(request, env, ctx)
+        }
+        if (url.pathname === '/og/review') {
+            return reviewPage(url, await cc2mc2mn(url, env), new Date().getFullYear())
+        }
 
-        // Only rewrite HTML responses (not assets)
+        const response = await env.ASSETS.fetch(request)
         const contentType = response.headers.get('content-type') || ''
         if (!contentType.includes('text/html')) {
             return response
         }
 
-        const og = resolveOgMeta(url.pathname)
-
+        const og = await resolveOgMeta(url, env)
         return new HTMLRewriter()
             .on('title', {
                 element(el) { el.setInnerContent(og.title) },
