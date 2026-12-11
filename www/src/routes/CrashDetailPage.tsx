@@ -7,6 +7,7 @@ import { apiUrl } from "@/src/api"
 import { CC2MC2MN, normalize } from "@/src/county"
 import { loadCC2MC2MN } from "@/src/lib/data"
 import { ConditionMap } from "@/src/use-njdot-crashes"
+import { codeLabel } from "@/src/njdot/codes"
 import css from "@/src/home.module.scss"
 
 type Crash = {
@@ -96,24 +97,6 @@ const SEVERITY_LABEL: Record<string, string> = { f: "Fatal", i: "Injury", p: "Pr
 
 // NJDOT code maps. Sourced from NJDOT 2017 user manual + visual inspection
 // of common values. Where unknown, fall back to "code N".
-const LIGHT_CONDITION: Record<number, string> = {
-    1: "Daylight", 2: "Dawn", 3: "Dusk",
-    4: "Dark (lit)", 5: "Dark (unlit)", 6: "Dark (unknown lighting)",
-    99: "Unknown",
-}
-const SURFACE_CONDITION: Record<number, string> = {
-    1: "Dry", 2: "Wet", 3: "Snowy", 4: "Icy", 5: "Slush", 6: "Water (standing/moving)",
-    7: "Sand", 8: "Oil", 9: "Mud, dirt, gravel", 99: "Unknown",
-}
-const ENV_CONDITION: Record<number, string> = {
-    1: "Clear", 2: "Rain", 3: "Snow", 4: "Fog/smog/smoke", 5: "Sleet/hail/freezing rain",
-    6: "Severe crosswinds", 7: "Blowing sand/dirt/snow", 99: "Unknown",
-}
-const VEHICLE_TYPE: Record<number, string> = {
-    1: "Passenger car", 2: "Light truck/van", 3: "Sport utility",
-    4: "Cargo van", 5: "Truck (heavy)", 6: "Bus", 7: "Motorcycle",
-    8: "Bicycle", 9: "Other", 99: "Unknown",
-}
 const DAMAGE: Record<number, string> = {
     0: "Unknown", 1: "None", 2: "Minor", 3: "Moderate", 4: "Disabled",
 }
@@ -237,9 +220,9 @@ export default function CrashDetailPage() {
 
             <h2 id="conditions">Conditions</h2>
             <ul>
-                <li><b>Light:</b> {fmtCode(crash.light_condition, LIGHT_CONDITION)}</li>
-                <li><b>Surface:</b> {fmtCode(crash.surface_condition, SURFACE_CONDITION)}</li>
-                <li><b>Environment:</b> {fmtCode(crash.env_condition, ENV_CONDITION)}</li>
+                <li><b>Light:</b> {codeLabel("light_condition", crash.light_condition, crash.year)}</li>
+                <li><b>Surface:</b> {codeLabel("surface_condition", crash.surface_condition, crash.year)}</li>
+                <li><b>Weather:</b> {codeLabel("env_condition", crash.env_condition, crash.year)}</li>
                 <li><b>Alcohol involved:</b> {fmtBool(crash.alcohol)}</li>
                 <li><b>Cell phone involved:</b> {fmtBool(crash.cell_phone)}</li>
                 {crash.hazmat ? <li><b>Hazmat:</b> Yes</li> : null}
@@ -264,7 +247,7 @@ export default function CrashDetailPage() {
                             <li key={v.id} style={{ marginBottom: "0.5em" }}>
                                 <b>#{v.vn ?? "?"}</b>: {fmtVehicleHeader(v)}
                                 {v.color ? <> ({v.color})</> : null}
-                                {" · "}{fmtCode(v.type, VEHICLE_TYPE)}
+                                {" · "}{codeLabel("vehicle_type", v.type, crash.year)}
                                 {" · "}damage {fmtCode(v.damage, DAMAGE)}
                                 {v.hit_run ? <> · <span style={{ color: "#d00" }}>hit-and-run</span></> : null}
                                 {occs.length > 0 && (
