@@ -23,3 +23,10 @@ aws ${PROFILE:+--profile "$PROFILE"} s3 sync \
   --endpoint-url "$ENDPOINT" \
   --exclude '*.tabula-template.json' \
   "$@"
+
+# Labels for the coded fields (shared with the site's crash pages).
+aws ${PROFILE:+--profile "$PROFILE"} s3 cp \
+  www/src/njdot/codes.json \
+  "s3://$BUCKET/${PREFIX}njdot/data/fields/codes.json" \
+  --endpoint-url "$ENDPOINT" \
+  "$@"

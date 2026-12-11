@@ -287,7 +287,13 @@ git commit -m "Add 2023 NJDOT crash data"
 dvc push
 ```
 
-### 9. Verify Web App
+### 9. Publish the Cleaned Tables
+Refresh the public copies in [`raw/njdot/processed/`](https://crashes.hccs.dev/raw/njdot/processed/) (runs on GitHub Actions; unchanged tables are skipped). Update the years in [`processed/README.md`](processed/README.md) first.
+```bash
+gh workflow run daily.yml -r main -f targets=njdot/processed/publish.dvc
+```
+
+### 10. Verify Web App
 ```bash
 # Start dev server
 cd www

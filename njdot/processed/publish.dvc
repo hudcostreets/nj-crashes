@@ -1,0 +1,14 @@
+meta:
+  computation:
+    # Run remotely: `gh workflow run daily.yml -r main -f targets=njdot/processed/publish.dvc`
+    cmd: cd ../.. && scripts/publish_processed.py
+    side_effect: true
+    deps:
+      /njdot/data/crashes.parquet:
+      /njdot/data/vehicles.parquet:
+      /njdot/data/drivers.parquet:
+      /njdot/data/occupants.parquet:
+      /njdot/data/pedestrians.parquet:
+    git_deps:
+      /njdot/processed/README.md:
+      /scripts/publish_processed.py:

@@ -7,6 +7,9 @@ crash data from two sources:
 - [NJDOT crash dashboard][aashto] (vendor: AASHTO BTDS / [Numetric][numetric])
   — `Crash.csv` exports for `2024/`–`2025/`.
 
+For cleaned versions of the 2001–2023 tables, with all years combined, see
+[`processed/`](../processed/).
+
 ## Format eras
 
 - **2001–2023 (per-table)**: Five tables — `Accidents` / `Drivers` /

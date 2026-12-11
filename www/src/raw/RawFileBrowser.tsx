@@ -257,6 +257,8 @@ function Footnote() {
                 {" "}<a href="/raw/njdot/data/2024/Crash.csv"><code>Crash.csv</code></a>{" "}
                 only — losing the natural Accidents / Drivers / Occupants /
                 Pedestrians / Vehicles tables that join on a crash case key).
+                {" "}Cleaned tables with 2001–2023 combined are in{" "}
+                <a href="/raw/njdot/processed/">processed</a>.
             </p>
         </div>
     )
