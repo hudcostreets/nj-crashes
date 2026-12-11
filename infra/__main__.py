@@ -182,6 +182,18 @@ if SAAS_HOSTNAMES:
             'verification_errors': ch.verification_errors,
         }
 
+# ── HTTP → HTTPS (zone-wide) ──
+# 301s plain-HTTP requests to every *proxied* hostname in `hccs.dev`, incl. the
+# SaaS hostname `crashes.hudcostreets.org`. `.dev` is HSTS-preloaded, so browsers
+# already upgrade `*.hccs.dev`; this covers `hudcostreets.org` and non-browser
+# clients (curl, DuckDB, …). DNS-only records (GitHub Pages sites) are unaffected.
+cf.ZoneSetting(
+    'always-use-https',
+    zone_id=zone_id,
+    setting_id='always_use_https',
+    value='on',
+)
+
 # ── Workers (documentation; wrangler-deployed, bindings reference the above) ──
 WORKERS = {
     'crashes-cells-api': 'cells-api/',   # R2 CELLS_BUCKET=crashes + D1 cells-s2,tune; serves /v1/cells,/v1/raw
