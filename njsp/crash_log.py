@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 import pandas as pd
-from git import Repo, Commit
+from git import Commit, GitCommandError, Repo
 from pandas import DataFrame, Series, to_datetime, Timestamp
 from utz import err
 
@@ -124,6 +124,41 @@ def _collect_fauqstats_blobs(repo_dir: str, head: str | None, root: str | None) 
     return blobs
 
 
+def get_local_parents(repo: Repo, head: str) -> dict[str, list[str]]:
+    """Parent SHAs of each commit reachable from `head`, or `{}` if `head` isn't in `repo`.
+
+    The oldest commits in a shallow clone come back with no parents.
+    """
+    try:
+        lines = repo.git.rev_list('--parents', head, '--').splitlines()
+    except GitCommandError:
+        return {}
+    return {sha: parents for sha, *parents in map(str.split, lines)}
+
+
+def get_history_parent(
+    commit: Commit | GithubCommit,
+    parents: list[Commit] | list[GithubCommit],
+) -> Commit | GithubCommit:
+    """The parent of `commit` whose history contains every update to the FAUQStats XMLs.
+
+    At a merge, that's one whose XMLs are the same as the merge's: the other side's
+    are out of date (or also the same, in which case either will do). This is how
+    `git log -- <path>` simplifies history.
+    """
+    if len(parents) == 1:
+        return parents[0]
+
+    def xml_shas(c):
+        return {year: blob.hexsha for year, blob in FAUQStats.blobs(c.tree).items()}
+
+    shas = xml_shas(commit)
+    for parent in parents:
+        if xml_shas(parent) == shas:
+            return parent
+    raise RuntimeError(f"Commit {commit.hexsha}: FAUQStats XMLs differ from all {len(parents)} of its parents'")
+
+
 def get_crash_log(
     repo: Repo | None = None,
     head: str | None = None,
@@ -146,35 +181,31 @@ def get_crash_log(
             FAUQStats.prewarm(_blobs, log=log)
     except Exception as e:
         log(f"FAUQStats prewarm skipped: {e}")
-    # TODO: pass CRASHES_RELPATH directly here?
-    commits = repo.iter_commits(head)
-    shas = []
-    using_gh_commits = False
-    try:
-        cur_commit = next(commits)
-    except StopIteration:
+    local_parents = get_local_parents(repo, head or 'HEAD')
+    if local_parents:
+        cur_commit = repo.commit(head or 'HEAD')
+    else:
         err(f"Initial commit {head} not found locally, switching to Github commit traversal")
         cur_commit = GithubCommit.from_sha(head)
-        using_gh_commits = True
+    shas = []
     cur_fauqstats_blobs = FAUQStats.blobs(cur_commit.tree)
     while True:
         if root and cur_commit.hexsha[:len(root)] == root:
             err(f"Reached root commit {root} after {len(shas)} commits; breaking")
             break
 
-        if using_gh_commits:
-            prv_commit = cur_commit.parent
-        else:
-            try:
-                prv_commit = next(commits)
-            except StopIteration:
+        parents = [repo.commit(sha) for sha in local_parents.get(cur_commit.hexsha, [])]
+        if not parents:
+            if isinstance(cur_commit, Commit):
                 if len(shas) > 10:
                     sha_strs = shas[:5] + ['...'] + shas[-5:]
                 else:
                     sha_strs = shas
                 err(f"Ran out of commits after {len(shas)} ({','.join(sha_strs)}), switching to Github commit traversal")
-                using_gh_commits = True
-                prv_commit = GithubCommit.from_sha(f'{cur_commit.hexsha}^')
+                parents = GithubCommit.from_sha(cur_commit.hexsha).parents
+            else:
+                parents = cur_commit.parents
+        prv_commit = get_history_parent(cur_commit, parents)
 
         authored_datetime = to_datetime(prv_commit.authored_datetime)
         if since and authored_datetime < since:
