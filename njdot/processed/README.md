@@ -1,6 +1,6 @@
 # `njdot/processed/` — cleaned NJDOT crash tables, 2001–2023
 
-The five [per-table files](../data/README.md) for every year, combined and cleaned: municipality codes made consistent across years, 2023's duplicate records merged, victim counts recomputed from the person-level records, and coordinates added from road + milepost. This is what [crashes.hccs.dev](https://crashes.hccs.dev) is built from.
+The five [per-table files](../data/README.md) for every year, combined and cleaned: municipality codes made consistent across years, 2023's duplicate records merged, victim counts recomputed from the person-level records, and coordinates added from road + milepost. [crashes.hccs.dev](https://crashes.hccs.dev) is built from these, plus a separate NJDOT export for 2024–2025 that isn't in these files yet ([2024](../data/2024/), [2025](../data/2025/)).
 
 | File | One row per | Rows | Joins on |
 |---|---|---|---|
