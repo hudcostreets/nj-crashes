@@ -6,5 +6,13 @@
 
 # W+A infers `Content-Type` from the extension and has no mapping for parquet
 # (Pages sent `application/octet-stream`); set it so clients/proxies don't sniff.
-/*.parquet
+# One rule per data dir: `/*.parquet` would also hit the SPA's `/raw/….parquet`
+# viewer pages, making browsers download `index.html` instead of rendering it.
+/census/*.parquet
+  Content-Type: application/octet-stream
+/data/*.parquet
+  Content-Type: application/octet-stream
+/njdot/*.parquet
+  Content-Type: application/octet-stream
+/njsp/*.parquet
   Content-Type: application/octet-stream
