@@ -1,17 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { CC2MC2MN } from '../../src/county'
 import { VICTIM_CHAR as PAGE_VICTIM_CHAR } from '../../src/njsp/victim-types'
+import { CC2MC2MN } from './fixtures'
 import { cardPath, type CardView, ogMeta, pageView, parseCardUrl, scopeOfPath, STATEWIDE, VICTIM_CHAR } from './routes'
 
-export const CC2MC2MN: CC2MC2MN = {
-    2: { cn: 'Bergen', mc2mn: { 66: 'Washington Twp' } },
-    3: { cn: 'Burlington', mc2mn: { 36: 'Washington Twp', 39: 'Woodland' } },
-    5: { cn: 'Cape May', mc2mn: { 1: 'Avalon' } },
-    9: { cn: 'Hudson', mc2mn: { 6: 'Jersey City' } },
-    19: { cn: 'Sussex', mc2mn: { 11: 'Hardyston', 22: 'Vernon' } },
-    99: { cn: 'Port Authority', mc2mn: { 1: 'Port Authority' } },
-}
 const CUR = 2026
 
 const sussex = { cc: 19, mc: null, county: 'Sussex', muni: null }
@@ -69,10 +61,10 @@ describe('pageView', () => {
     })
 
     it('a section without one yet: the summary card, titled for the section', () => {
-        expect(pv('/hardyston?s=ytd')).toEqual({
+        expect(pv('/hardyston?s=map')).toEqual({
             kind: 'summary',
             scope: hardyston,
-            section: { id: 'ytd', title: 'YTD Deaths' },
+            section: { id: 'map', title: 'Crash Map' },
             filters: { years: null, types: null },
         })
     })
@@ -84,6 +76,27 @@ describe('pageView', () => {
         expect(pv('/c/sussex?y=25-19')?.filters).toEqual({ years: [2019, 2025], types: null })
         expect(pv('/c/sussex?y=1990-2030')?.filters).toEqual({ years: null, types: null })
         expect(pv('/c/sussex?s=nonesuch')?.section).toBeNull()
+    })
+})
+
+describe('pageView: per-kind filters and scopes', () => {
+    const pv = (u: string) => pageView(new URL(u, 'https://crashes.hccs.dev'), CC2MC2MN, CUR)
+
+    it.each([
+        ['/c/sussex?s=ytd&y=19-25&t=e', 'ytd', { years: [2019, 2025], types: ['pedestrian'] }],
+        ['/c/sussex?s=by-month-bars&y=19-25&t=e', 'by-month-bars', { years: [2019, 2025], types: null }],
+        ['/c/sussex?s=vs-homicides&y=19-25&t=e', 'vs-homicides', { years: [2019, 2025], types: null }],
+        ['/c/sussex?s=njdot&y=19-25&t=e', 'njdot', { years: [2019, 2025], types: null }],
+        ['/c/sussex?s=stats&y=19-25&t=e', 'stats', { years: null, types: null }],
+        ['/c/sussex?s=map&y=19-25&t=e', 'summary', { years: [2019, 2025], types: ['pedestrian'] }],
+    ])('%s → %s', (u, kind, filters) => {
+        expect(pv(u)).toMatchObject({ kind, filters })
+    })
+
+    it('vs-homicides is county-level: a municipality gets its summary card', () => {
+        expect(pv('/hardyston?s=vs-homicides')).toMatchObject({ kind: 'summary', section: { id: 'vs-homicides' } })
+        expect(parseCardUrl(new URL('/og/vs-homicides.png?cc=19&mc=11', 'https://x'), CC2MC2MN, CUR)).toBeNull()
+        expect(parseCardUrl(new URL('/og/vs-homicides.png?cc=19&t=e', 'https://x'), CC2MC2MN, CUR)).toEqual({ kind: 'vs-homicides', scope: sussex, filters: { years: null, types: null } })
     })
 })
 

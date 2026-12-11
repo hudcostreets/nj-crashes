@@ -4,7 +4,8 @@
  */
 import type { CC2MC2MN } from '../../src/county'
 import type { Crash, TypeCounts, YearDeaths } from './data'
-import { type CardView, type Kind, scopeLabel, START_YEAR, VICTIM_TYPES, type VictimType } from './routes'
+import { SECTIONS } from '../../src/sections'
+import { type CardView, scopeLabel, START_YEAR, VICTIM_TYPES, type VictimType } from './routes'
 import { BODY, card, type Column, legend, MUTED, stackedBars, table, W, PAD, type Series } from './svg'
 
 /** As `FatalitiesPerYearPlot` stacks them, bottom to top. */
@@ -16,7 +17,7 @@ const UNKNOWN = '#6e7681'
 const PLURAL: Record<VictimType, string> = { driver: 'Drivers', passenger: 'Passengers', pedestrian: 'Pedestrians', cyclist: 'Cyclists' }
 const SINGULAR: Record<VictimType, string> = { driver: 'driver', passenger: 'passenger', pedestrian: 'pedestrian', cyclist: 'cyclist' }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** `2026-12-11` (or a longer timestamp) → `Dec 11, 2026`. */
 export function longDate(ymd: string): string {
@@ -52,28 +53,23 @@ export interface Recent {
     asOf: string
 }
 
-const SECTION_TITLE: Record<Kind, string | null> = {
-    'summary': null,
-    'per-year': 'Car Crash Deaths',
-    'njsp-crashes': 'Recent Fatal Crashes',
-}
-
-const title = (v: CardView) => {
+/** "Sussex County · YTD Deaths": the scope, and the section's title as the page heads it (none for the summary). */
+export const title = (v: CardView) => {
     const where = scopeLabel(v.scope)
-    const what = SECTION_TITLE[v.kind]
+    const what = v.kind === 'summary' ? null : SECTIONS.find(s => s.id === v.kind)?.title
     return what ? `${where} · ${what}` : where
 }
 
-const njspSource = (asOf: string) => `NJ State Police data through ${longDate(asOf)}`
+export const njspSource = (asOf: string) => `NJ State Police data through ${longDate(asOf)}`
 
-const yearSpan = (v: CardView, curYear: number): [number, number] => v.filters.years ?? [START_YEAR, curYear]
+export const yearSpan = (v: CardView, curYear: number): [number, number] => v.filters.years ?? [START_YEAR, curYear]
 
 const list = (conj: string) => (xs: string[]) => xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} ${conj} ${xs[xs.length - 1]}`
 const andList = list('and')
 const orList = list('or')
 
 /** "Deaths"; "Pedestrian and cyclist deaths". */
-function deathsNoun(v: CardView): string {
+export function deathsNoun(v: CardView): string {
     const ts = v.filters.types
     if (!ts) return 'Deaths'
     const s = andList(ts.map(t => SINGULAR[t]))

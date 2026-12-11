@@ -57,10 +57,10 @@ All 1200×630, dark (as the mosaic): a header with the scope ("Sussex County, NJ
 | `njsp-crashes` | Recent Fatal Crashes | table, ~8 rows: date, municipality, victims, location | API `/njsp/crashes` |
 | `ytd` | YTD Deaths | cumulative lines: this year bold, last year, earlier years faint; "N so far vs M by this date last year" | `njsp/ytd.parquet` |
 | `vs-homicides` | Deaths vs. Homicides | bars (deaths, homicides) per year + the ratio | `njsp/crash-homicide.parquet` |
-| `by-month-bars` | Fatalities by Month | this year's months vs the prior years' range | `njsp/month-year.parquet` |
+| `by-month-bars` | Fatalities by Month | per month, a bar per year, colored by year | `njsp/month-year.parquet` |
 | `njdot` | Reported Crashes | bars per year stacked by severity | `/data/njdot/{yms,ymccs}.parquet`, `ymccmcs/<cc>.parquet` |
 | `stats` | Annual Statistics | table of recent years | same |
-| `map`, `njdot-crashes` | | phase 3; until then, the summary card | |
+| `map`, `njdot-crashes` | | phase 4; until then, the summary card | |
 
 The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), so a card can't disagree with its page.
 
@@ -84,6 +84,19 @@ The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), 
 - **Timing** (`wrangler dev`): first card ~365 ms (wasm init + data), others 70–100 ms, a cache hit ~5 ms. `caches.default` is a no-op on `*.workers.dev`; prod and dev are on custom domains.
 - **Tests**: `routes.test.ts` (scopes, page views, card URLs round-trip, meta), `cards.test.ts` (loaders, formatting, card text in order, widths vs resvg, fixture PNGs to `tmp/og/`), `live.test.ts` (off by default; `OG_LIVE=https://crashes.hccs.dev` renders real pages' cards from live data to `tmp/og/`). Worker tests run in vitest's `node` environment (per-file pragma; the SPA's `happy-dom` enforces CORS).
 - **Finding**: municipal projections in `projected.csv` are noisy at small counts (Jersey City pedestrians: 3 so far, 9 projected on Dec 11, from 1 reported by this date last year); the page shows the same. Not a card issue.
+
+**Done (phase 3)**, verified locally as phase 2 (22 sample pages on `/og/review`, from the live site's data). Deltas:
+
+- **Kinds** `ytd`, `vs-homicides`, `by-month-bars`, `njdot`, `stats`, each named for its section (`section-cards.ts`); titles come from `src/sections.ts`.
+- **Per-kind filters** (`KIND_FILTERS` in `routes.ts`): a card URL keeps only the filters its card draws (`stats` none; `vs-homicides`, `by-month-bars` and `njdot` only `?y=`), so pages differing in the others share a card. The `njdot` card ignores `?t=` although the page's `CrashPlot` applies it (NJDOT's victim categories differ); a follow-up if it matters.
+- **County-only sections**: the page has no `vs-homicides` for municipalities (no municipal homicide counts), so a municipality's `?s=vs-homicides` gets its summary card, and `/og/vs-homicides.png?…&mc=` is invalid.
+- **`ytd`**: the page's default ("faded") view: every year's running total, the part past today's date at 0.3 opacity, this year bold, inferno colors as the page computes them; subtitle compares this year with last year by the same date.
+- **`by-month-bars`**: per month, a bar per year (not a range band, as first planned); subtitle compares the latest full month with its average over earlier years.
+- **`vs-homicides`**: NJSP rows of `crash-homicide.parquet` (years with both counts; statewide rows have a blank county), side-by-side bars; subtitle gives the latest year's ratio.
+- **`njdot`**: crashes per year stacked fatal / injury / other in the page's dark-mode colors, from `yms` / `ymccs` / `ymccmcs/<cc>.parquet`; the year span is the data's (2001–2025 now).
+- **`stats`**: the API's `/njdot/year-stats` (as `use-year-stats.ts`), the 8 latest years.
+- **Dates** (today's day of year, the latest full month) come from the NJSP run date, not the clock, so cards are deterministic.
+- Fixture `CC2MC2MN` moved to `fixtures.ts`: importing it from `routes.test.ts` had made vitest run that file's tests twice.
 
 ## Phases
 

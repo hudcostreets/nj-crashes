@@ -111,27 +111,43 @@ export interface Bars {
     barLabel?: (i: number) => string | null
 }
 
-const fmt = (n: number): string => n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US')
+export const fmt = (n: number): string => n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US')
+
+interface Axis {
+    plotX: number
+    plotW: number
+    plotH: number
+    /** Value → y pixel. */
+    yOf: (v: number) => number
+    svg: string
+}
+
+/** A left value axis with gridlines, for a chart in the box `(x, y, w, h)` whose values reach `max`; the bottom
+ * `labelSize + 14` px are left for x labels. */
+function yAxis(max: number, x: number, y: number, w: number, h: number, labelSize: number): Axis {
+    const ts = ticks(Math.max(max, 1))
+    const top = ts[ts.length - 1]
+    const axisW = textWidth(fmt(top), labelSize) + 12
+    const plotX = x + axisW
+    const plotW = w - axisW
+    const plotH = h - labelSize - 14
+    const yOf = (v: number) => y + plotH - (v / top) * plotH
+    const svg = ts.map(t =>
+        rect(plotX, yOf(t), plotW, 1, GRID)
+        + text(plotX - 10, yOf(t) + labelSize * 0.35, fmt(t), labelSize, { fill: MUTED, anchor: 'end' }),
+    ).join('')
+    return { plotX, plotW, plotH, yOf, svg }
+}
 
 /** A stacked bar chart in the box `(x, y, w, h)`, with a left axis, gridlines and labels under the bars. */
 export function stackedBars(b: Bars, x: number, y: number, w: number, h: number, labelSize = 16): string {
     const n = b.x.length
     const sum = (ss: Series[] | undefined, i: number) => (ss ?? []).reduce((s, v) => s + v.values[i], 0)
     const heights = b.x.map((_, i) => sum(b.series, i) + sum(b.caps, i))
-    const ts = ticks(Math.max(...heights, 1))
-    const top = ts[ts.length - 1]
-    const axisW = textWidth(fmt(top), labelSize) + 12
-    const plotX = x + axisW
-    const plotW = w - axisW
-    const plotH = h - labelSize - 14
+    const { plotX, plotW, yOf, svg } = yAxis(Math.max(...heights), x, y, w, h, labelSize)
     const slot = plotW / n
     const barW = slot * 0.74
-    const yOf = (v: number) => y + plotH - (v / top) * plotH
-    const out: string[] = []
-    for (const t of ts) {
-        out.push(rect(plotX, yOf(t), plotW, 1, GRID))
-        out.push(text(plotX - 10, yOf(t) + labelSize * 0.35, fmt(t), labelSize, { fill: MUTED, anchor: 'end' }))
-    }
+    const out: string[] = [svg]
     b.x.forEach((xv, i) => {
         const bx = plotX + i * slot + (slot - barW) / 2
         let base = 0
@@ -148,6 +164,104 @@ export function stackedBars(b: Bars, x: number, y: number, w: number, h: number,
         if (xl) out.push(text(bx + barW / 2, y + h, xl, labelSize, { fill: MUTED, anchor: 'middle' }))
     })
     return out.join('')
+}
+
+export interface GroupSeries {
+    label: string
+    color: string
+    /** One per group; null: no bar (e.g. not yet happened). */
+    values: (number | null)[]
+}
+
+export interface Grouped {
+    /** One label per group, printed under it; null: none. */
+    groups: (string | null)[]
+    /** Side by side within each group, in order. */
+    series: GroupSeries[]
+}
+
+/** Grouped bars in the box `(x, y, w, h)`: each group's series side by side, with a left axis and gridlines. */
+export function groupedBars(g: Grouped, x: number, y: number, w: number, h: number, labelSize = 16): string {
+    const max = Math.max(...g.series.flatMap(s => s.values.map(v => v ?? 0)))
+    const { plotX, plotW, yOf, svg } = yAxis(max, x, y, w, h, labelSize)
+    const slot = plotW / g.groups.length
+    const inner = slot * (g.series.length > 4 ? 0.9 : 0.78)
+    const barW = inner / g.series.length
+    const out: string[] = [svg]
+    g.groups.forEach((label, i) => {
+        const gx = plotX + i * slot + (slot - inner) / 2
+        g.series.forEach((s, j) => {
+            const v = s.values[i]
+            if (v) out.push(rect(gx + j * barW, yOf(v), Math.max(barW - (barW > 4 ? 1 : 0), 1), yOf(0) - yOf(v), s.color))
+        })
+        if (label) out.push(text(plotX + (i + 0.5) * slot, y + h, label, labelSize, { fill: MUTED, anchor: 'middle' }))
+    })
+    return out.join('')
+}
+
+export interface Line {
+    /** `[x, y]`, in order of x. */
+    points: [number, number][]
+    color: string
+    width: number
+    opacity?: number
+}
+
+export interface Lines {
+    lines: Line[]
+    /** x runs from 0 to `xMax`. */
+    xMax: number
+    /** Labels under the x axis, at their x. */
+    xLabels: { at: number; label: string }[]
+    /** Vertical guides (e.g. today), dashed. */
+    guides?: number[]
+}
+
+/** A line chart in the box `(x, y, w, h)`, with a left axis and gridlines; lines drawn in order (last on top). */
+export function lineChart(c: Lines, x: number, y: number, w: number, h: number, labelSize = 16): string {
+    const max = Math.max(...c.lines.flatMap(l => l.points.map(p => p[1])))
+    const { plotX, plotW, yOf, svg } = yAxis(max, x, y, w, h, labelSize)
+    const xOf = (v: number) => plotX + (v / c.xMax) * plotW
+    const out: string[] = [svg]
+    for (const g of c.guides ?? []) {
+        out.push(`<line x1="${r1(xOf(g))}" y1="${r1(yOf(0))}" x2="${r1(xOf(g))}" y2="${r1(y)}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="4 4"/>`)
+    }
+    for (const l of c.lines) {
+        if (l.points.length < 2) continue
+        const pts = l.points.map(([px, py]) => `${r1(xOf(px))},${r1(yOf(py))}`).join(' ')
+        const op = l.opacity !== undefined && l.opacity < 1 ? ` stroke-opacity="${l.opacity}"` : ''
+        out.push(`<polyline points="${pts}" fill="none" stroke="${l.color}" stroke-width="${l.width}" stroke-linejoin="round"${op}/>`)
+    }
+    for (const { at, label } of c.xLabels) out.push(text(xOf(at), y + h, label, labelSize, { fill: MUTED, anchor: 'middle' }))
+    return out.join('')
+}
+
+/** A color scale: `[t, '#rrggbb']` stops, `t` from 0 to 1 (as `src/lib/colorscales.ts`). */
+export type ColorScale = [number, string][]
+
+/** The color at `t` (clamped to [0, 1]), interpolated in RGB between `scale`'s stops (as pltly's `getColorAt`). */
+export function colorAt(scale: ColorScale, t: number): string {
+    const u = Math.min(1, Math.max(0, t))
+    const i = Math.max(1, scale.findIndex(([s]) => s >= u))
+    const [t0, c0] = scale[i - 1], [t1, c1] = scale[i]
+    const f = t1 > t0 ? (u - t0) / (t1 - t0) : 0
+    const rgb = (c: string) => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16))
+    const a = rgb(c0), b = rgb(c1)
+    return `#${a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** A color ramp (`scale`) between two labels, right-aligned to `right`, on baseline `y`: e.g. years `'01` → `'26`. */
+export function rampLegend(scale: ColorScale, left: string, right_: string, right: number, y: number, size = 18): string {
+    const rampW = 140
+    const sw = size * 0.8
+    const rw = textWidth(right_, size)
+    const rampX = right - rw - 10 - rampW
+    const id = `ramp${Math.round(right)}${Math.round(y)}`
+    const stops = scale.map(([t, c]) => `<stop offset="${t}" stop-color="${c}"/>`).join('')
+    return `<defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient></defs>`
+        + text(rampX - 10, y, left, size, { fill: MUTED, anchor: 'end' })
+        + `<rect x="${r1(rampX)}" y="${r1(y - sw)}" width="${rampW}" height="${r1(sw)}" fill="url(#${id})"/>`
+        + text(right, y, right_, size, { fill: MUTED, anchor: 'end' })
 }
 
 /** Legend swatches, right-aligned to `right`, on baseline `y`. */

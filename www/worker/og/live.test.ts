@@ -5,29 +5,20 @@
  *
  *     OG_LIVE=https://crashes.hccs.dev pnpm exec vitest run worker/og/live
  *
- * `OG_PAGES` (space-separated page paths) overrides the default list.
+ * `OG_PAGES` (space-separated page paths) overrides the default list (`/og/review`'s).
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ensureWasm, svgToPng } from './render'
+import { REVIEW_PAGES } from './review'
 import { pageView } from './routes'
 import { cardSvg, loadCc2mc2mn } from './draw'
 import type { Source } from './data'
 
 const SITE = process.env.OG_LIVE
 const API = process.env.OG_API ?? 'https://crashes-api.hccs.dev'
-const PAGES = process.env.OG_PAGES?.split(/\s+/).filter(Boolean) ?? [
-    '/',
-    '/?s=per-year',
-    '/?s=njsp-crashes',
-    '/c/sussex',
-    '/c/sussex?s=per-year',
-    '/c/hudson?s=njsp-crashes',
-    '/jersey-city',
-    '/jersey-city?s=per-year&t=ec',
-    '/hardyston?s=per-year&y=15-26',
-]
+const PAGES = process.env.OG_PAGES?.split(/\s+/).filter(Boolean) ?? REVIEW_PAGES
 
 describe.skipIf(!SITE)('live cards', () => {
     it('renders', async () => {

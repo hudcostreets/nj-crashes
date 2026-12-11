@@ -8,7 +8,7 @@ import { Resvg } from '@resvg/resvg-wasm'
 import { ensureWasm, svgToPng } from './render'
 import type { CardView } from './routes'
 import { clip, columnWidths, textWidth, ticks } from './svg'
-import { CC2MC2MN } from './routes.test'
+import { CC2MC2MN } from './fixtures'
 
 const sussex = { cc: 19, mc: null, county: 'Sussex', muni: null }
 const ALL = { years: null, types: null }

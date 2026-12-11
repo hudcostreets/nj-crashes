@@ -7,14 +7,32 @@
 import { type CC2MC2MN, normalize, resolveMuniSlug } from '../../src/county'
 import { SECTION_KEY, sectionOf, type Section } from '../../src/sections'
 
-export const KINDS = ['summary', 'per-year', 'njsp-crashes'] as const
+export const KINDS = ['summary', 'per-year', 'njsp-crashes', 'ytd', 'vs-homicides', 'by-month-bars', 'njdot', 'stats'] as const
 export type Kind = typeof KINDS[number]
 
-/** The sections with a card of their own; the rest get the scope's summary card. */
-const SECTION_KIND: Record<string, Kind> = {
-    'per-year': 'per-year',
-    'njsp-crashes': 'njsp-crashes',
+/** The sections with a card of their own (each a kind of the same name); the rest get the scope's summary card. */
+const SECTION_KINDS = new Set<string>(KINDS.filter(k => k !== 'summary'))
+
+/** The page filters each kind draws; the others are dropped from its card URL (so pages differing only in those
+ * share a card). The NJDOT cards ignore `?t=`: its types don't map onto NJDOT's yet. */
+const KIND_FILTERS: Record<Kind, { years: boolean; types: boolean }> = {
+    'summary': { years: true, types: true },
+    'per-year': { years: true, types: true },
+    'njsp-crashes': { years: true, types: true },
+    'ytd': { years: true, types: true },
+    'vs-homicides': { years: true, types: false },
+    'by-month-bars': { years: true, types: false },
+    'njdot': { years: true, types: false },
+    'stats': { years: false, types: false },
 }
+
+/** Sections the page shows only down to county level (municipal homicide counts aren't published). */
+const COUNTY_ONLY = new Set<Kind>(['vs-homicides'])
+
+const forKind = (kind: Kind, f: Filters): Filters => ({
+    years: KIND_FILTERS[kind].years ? f.years : null,
+    types: KIND_FILTERS[kind].types ? f.types : null,
+})
 
 export interface Scope {
     /** Both null: statewide. */
@@ -110,8 +128,9 @@ export function pageView(url: URL, cc2mc2mn: CC2MC2MN, curYear: number): PageVie
     const scope = scopeOfPath(url.pathname, cc2mc2mn)
     if (!scope) return null
     const section = sectionOf(url.searchParams)
-    const kind = (section && SECTION_KIND[section.id]) ?? 'summary'
-    return { kind, scope, section, filters: parseFilters(url.searchParams, curYear) }
+    let kind: Kind = section && SECTION_KINDS.has(section.id) ? section.id as Kind : 'summary'
+    if (COUNTY_ONLY.has(kind) && scope.mc !== null) kind = 'summary'
+    return { kind, scope, section, filters: forKind(kind, parseFilters(url.searchParams, curYear)) }
 }
 
 /** The card's own query: only what it draws, in a fixed order, so links to one view share one image. */
@@ -151,7 +170,8 @@ export function parseCardUrl(url: URL, cc2mc2mn: CC2MC2MN, curYear: number): Car
             scope = { cc, mc, county: c.cn, muni: mn }
         }
     }
-    return { kind, scope, filters: parseFilters(sp, curYear) }
+    if (COUNTY_ONLY.has(kind) && scope.mc !== null) return null
+    return { kind, scope, filters: forKind(kind, parseFilters(sp, curYear)) }
 }
 
 /** "Jersey City, Hudson County"; "Sussex County"; "New Jersey". */

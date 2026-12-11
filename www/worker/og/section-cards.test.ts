@@ -1,0 +1,190 @@
+// @vitest-environment node
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+    homicidesFromRows, monthYearFromRows, severityFromRows, type YtdYear, yearStatsFromApi, ytdFromRows,
+} from './data'
+import { ensureWasm, svgToPng } from './render'
+import type { CardView } from './routes'
+import { byMonthCard, cumAt, dayOfYear, homicidesCard, njdotCard, ratioText, statsCard, ytdCard } from './section-cards'
+import { colorAt } from './svg'
+
+const STATE = { cc: null, mc: null, county: null, muni: null }
+const sussex = { cc: 19, mc: null, county: 'Sussex', muni: null }
+const hardyston = { cc: 19, mc: 11, county: 'Sussex', muni: 'Hardyston' }
+const ALL = { years: null, types: null }
+const view = (kind: CardView['kind'], scope = sussex, filters: CardView['filters'] = ALL): CardView => ({ kind, scope, filters })
+
+/** The card's text, in drawing order. */
+const texts = (svg: string): string[] =>
+    [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1].replace(/&amp;/g, '&'))
+
+describe('dates and colors', () => {
+    it('dayOfYear', () => {
+        expect(['2026-01-01', '2026-12-11', '2024-12-31', '2026-12-11 10:00:01-05:00'].map(dayOfYear)).toEqual([1, 345, 366, 345])
+    })
+
+    it('colorAt interpolates between stops', () => {
+        const scale: [number, string][] = [[0, '#000000'], [0.5, '#ff0000'], [1, '#ffffff']]
+        expect([0, 0.25, 0.5, 0.75, 1, 2].map(t => colorAt(scale, t))).toEqual(['#000000', '#800000', '#ff0000', '#ff8080', '#ffffff', '#ffffff'])
+    })
+})
+
+describe('loaders', () => {
+    it('ytdFromRows: per year, of the selected types', () => {
+        const row = (county: string | null, cc: number | null, year: number, day: number, cum: number, ped: number) =>
+            ({ county, cc, mc: null, year, day_of_year: day, cumulative: cum, driver_cumulative: cum - ped, passenger_cumulative: 0, pedestrian_cumulative: ped, cyclist_cumulative: 0 })
+        const rows = [
+            row('Sussex', 19, 2026, 40, 2, 1),
+            row('Sussex', 19, 2026, 10, 1, 0),
+            row('Sussex', 19, 2025, 5, 1, 1),
+            row(null, null, 2026, 1, 50, 10),
+        ]
+        expect(ytdFromRows(rows, sussex, null)).toEqual([
+            { year: 2025, days: [5], cum: [1] },
+            { year: 2026, days: [10, 40], cum: [1, 2] },
+        ])
+        expect(ytdFromRows(rows, sussex, ['pedestrian'])).toEqual([
+            { year: 2025, days: [5], cum: [1] },
+            { year: 2026, days: [10, 40], cum: [0, 1] },
+        ])
+        const y: YtdYear = { year: 2026, days: [10, 40], cum: [1, 2] }
+        expect([0, 9, 10, 39, 40, 365].map(d => cumAt(y, d))).toEqual([0, 0, 1, 1, 2, 2])
+    })
+
+    it('monthYearFromRows: missing months are 0, except this year\'s still to come', () => {
+        const rows = [
+            { county: 'Sussex', cc: 19, mc: null, year: 2025, month: 3, fatalities: 2 },
+            { county: 'Sussex', cc: 19, mc: null, year: 2026, month: 1, fatalities: 1 },
+            { county: 'Sussex', cc: 19, mc: null, year: 2026, month: 11, fatalities: 4 },
+            { county: 'Sussex', cc: 19, mc: 11, year: 2026, month: 2, fatalities: 9 },
+        ]
+        expect(monthYearFromRows(rows, sussex, 2026, 11)).toEqual([
+            { year: 2025, months: [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+            { year: 2026, months: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, null] },
+        ])
+    })
+
+    it('homicidesFromRows: NJSP rows; statewide has a blank county', () => {
+        const rows = [
+            { source: 'njsp', county: '', year: 2024, traffic_deaths: 600, homicides: 250 },
+            { source: 'njsp', county: 'Sussex', year: 2024, traffic_deaths: 12, homicides: 0 },
+            { source: 'njsp', county: 'Sussex', year: 2025, traffic_deaths: 11, homicides: null },
+            { source: 'njdot', county: '', year: 2024, traffic_deaths: 610, homicides: 250 },
+        ]
+        expect(homicidesFromRows(rows, STATE)).toEqual([{ year: 2024, deaths: 600, homicides: 250 }])
+        expect(homicidesFromRows(rows, sussex)).toEqual([{ year: 2024, deaths: 12, homicides: 0 }])
+    })
+
+    it('severityFromRows: per year, of the scope\'s rows', () => {
+        const rows = [
+            { y: 2025, m: 1, cc: 19, s: 'f', n: 1 },
+            { y: 2025, m: 2, cc: 19, s: 'i', n: 10 },
+            { y: 2025, m: 2, cc: 19, s: 'p', n: 30 },
+            { y: 2025, m: 3, cc: 19, s: 'p', n: 5 },
+            { y: 2025, m: 3, cc: 9, s: 'p', n: 500 },
+        ]
+        expect(severityFromRows(rows, sussex)).toEqual([{ year: 2025, f: 1, i: 10, p: 35 }])
+        expect(severityFromRows([{ y: 2024, m: 1, mc: 11, s: 'i', n: 2 }, { y: 2024, m: 1, mc: 22, s: 'i', n: 7 }], hardyston))
+            .toEqual([{ year: 2024, f: 0, i: 2, p: 0 }])
+    })
+
+    it('yearStatsFromApi: crashes over all conditions, people by condition; latest first', () => {
+        const api = [1, 2, 3, 4, 5].flatMap(c => [
+            { y: 2024, condition: c, total: c * 10, num_crashes: c },
+            { y: 2025, condition: c, total: c * 100, num_crashes: c * 2 },
+        ])
+        expect(yearStatsFromApi(api)).toEqual([
+            { year: 2025, crashes: 30, killed: 100, serious: 200, minor: 300, other: 400 },
+            { year: 2024, crashes: 15, killed: 10, serious: 20, minor: 30, other: 40 },
+        ])
+    })
+})
+
+const YTD: YtdYear[] = [
+    { year: 2025, days: [20, 200, 340, 360], cum: [1, 2, 3, 4] },
+    { year: 2026, days: [30, 300], cum: [1, 2] },
+]
+
+const cards = {
+    ytd: ytdCard(view('ytd', sussex, { years: [2025, 2026], types: null }), { years: YTD, curYear: 2026, asOf: '2026-12-11' }),
+    'by-month-bars': byMonthCard(view('by-month-bars', sussex, { years: [2025, 2026], types: null }), {
+        years: [
+            { year: 2025, months: [1, 0, 2, 0, 1, 1, 0, 3, 0, 1, 2, 1] },
+            { year: 2026, months: [0, 1, 1, 2, 0, 0, 1, 0, 2, 1, 4, 0] },
+        ],
+        curYear: 2026,
+        asOf: '2026-12-11',
+    }),
+    'vs-homicides': homicidesCard(view('vs-homicides', STATE, { years: [2023, 2024], types: null }), {
+        years: [{ year: 2023, deaths: 606, homicides: 270 }, { year: 2024, deaths: 684, homicides: 250 }],
+        curYear: 2026,
+        asOf: '2026-12-11',
+    }),
+    njdot: njdotCard(view('njdot', STATE, { years: [2024, 2025], types: null }), {
+        years: [{ year: 2024, f: 560, i: 60000, p: 205000 }, { year: 2025, f: 554, i: 58000, p: 202343 }],
+        curYear: 2026,
+    }),
+    stats: statsCard(view('stats', hardyston), {
+        years: [
+            { year: 2025, crashes: 214, killed: 2, serious: 5, minor: 20, other: 40 },
+            { year: 2024, crashes: 149, killed: 0, serious: 3, minor: 15, other: 33 },
+        ],
+    }),
+}
+
+describe('cards', () => {
+    const header = (svg: string) => texts(svg).slice(1, 3)
+
+    it('ytd: this year vs. last, by today\'s date', () => {
+        expect(header(cards.ytd)).toEqual(['Sussex County · YTD Deaths', 'Deaths through Dec 11, 2025–2026 · 2 in 2026, 3 by this date in 2025'])
+        expect(texts(cards.ytd).slice(3, 5)).toEqual(['2025', '2026'])
+    })
+
+    it('by month: the latest full month vs. its average', () => {
+        expect(header(cards['by-month-bars'])).toEqual(['Sussex County · Fatalities by Month', 'Deaths per month, 2025–2026 · Nov 2026: 4, vs. 2 avg.'])
+    })
+
+    it('vs. homicides', () => {
+        expect(header(cards['vs-homicides'])).toEqual(['New Jersey · Car Crash Deaths vs. Homicides', '2023–2024 · 2.7× as many traffic deaths as homicides in 2024'])
+        expect(texts(cards['vs-homicides']).slice(-1)).toEqual(['NJ State Police data, 2023–2024'])
+        expect([
+            { year: 2024, deaths: 12, homicides: 0 },
+            { year: 2024, deaths: 10, homicides: 25 },
+        ].map(ratioText)).toEqual([
+            '12 traffic deaths, no homicides in 2024',
+            '2.5× as many homicides as traffic deaths in 2024',
+        ])
+    })
+
+    it('njdot: stacked by severity', () => {
+        expect(header(cards.njdot)).toEqual(['New Jersey · Reported Crashes', 'Crashes reported to police, by severity, 2024–2025 · 2025: 260,897, 554 fatal'])
+        expect(texts(cards.njdot).slice(3, 6)).toEqual(['Fatal', 'Injury', 'Other'])
+        expect(texts(cards.njdot).slice(-1)).toEqual(['NJ DOT crash data, 2024–2025'])
+    })
+
+    it('stats: a row per year, latest first', () => {
+        expect(texts(cards.stats).slice(1, -2)).toEqual([
+            'Hardyston, Sussex County · Annual Statistics',
+            'Crashes reported to police, and the people killed or injured in them',
+            'Year', 'Crashes', 'Deaths', 'Serious injuries', 'Minor injuries', 'Other injuries',
+            '2025', '214', '2', '5', '20', '40',
+            '2024', '149', '0', '3', '15', '33',
+        ])
+    })
+})
+
+it('renders 1200×630 PNGs (written to `tmp/og/` for review)', async () => {
+    const root = join(__dirname, '..', '..')
+    await ensureWasm(readFileSync(join(root, 'node_modules/@resvg/resvg-wasm/index_bg.wasm')))
+    const fonts = ['Inter-400.ttf', 'Inter-600.ttf'].map(f => new Uint8Array(readFileSync(join(root, 'public/_fonts', f))))
+    const out = join(root, '..', 'tmp', 'og')
+    mkdirSync(out, { recursive: true })
+    for (const [name, svg] of Object.entries(cards)) {
+        const png = svgToPng(svg, fonts)
+        const dv = new DataView(png.buffer, png.byteOffset)
+        expect([dv.getUint32(16), dv.getUint32(20)]).toEqual([1200, 630])
+        writeFileSync(join(out, `fixture-${name}.png`), png)
+    }
+})

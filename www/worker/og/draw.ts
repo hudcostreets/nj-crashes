@@ -4,7 +4,11 @@
  */
 import type { CC2MC2MN } from '../../src/county'
 import { crashesCard, CRASH_ROWS, perYearCard, summaryCard, SUMMARY_ROWS, type PerYear } from './cards'
-import { projection, recentCrashes, rundate, type Source, yearlyDeaths } from './data'
+import {
+    homicideYears, monthYears, projection, recentCrashes, rundate, severityYears, type Source, yearlyDeaths, yearStats,
+    ytdYears,
+} from './data'
+import { byMonthCard, homicidesCard, njdotCard, statsCard, ytdCard } from './section-cards'
 import type { CardView } from './routes'
 
 export async function loadCc2mc2mn(src: Source): Promise<CC2MC2MN> {
@@ -15,21 +19,36 @@ export async function loadCc2mc2mn(src: Source): Promise<CC2MC2MN> {
 
 /** The card's SVG. */
 export async function cardSvg(v: CardView, src: Source, cc2mc2mn: CC2MC2MN, curYear: number): Promise<string> {
-    const asOf = rundate(src)
+    // Fetched only by cards that print it, once.
+    let asOfP: Promise<string> | null = null
+    const asOf = () => asOfP ??= rundate(src)
     const perYear = async (): Promise<PerYear> => ({
         years: await yearlyDeaths(src, v.scope),
         projected: await projection(src, v.scope),
         curYear,
-        asOf: await asOf,
+        asOf: await asOf(),
     })
     switch (v.kind) {
         case 'per-year':
             return perYearCard(v, await perYear())
         case 'njsp-crashes':
-            return crashesCard(v, { crashes: await recentCrashes(src, v.scope, v.filters, CRASH_ROWS), cc2mc2mn, curYear, asOf: await asOf })
+            return crashesCard(v, { crashes: await recentCrashes(src, v.scope, v.filters, CRASH_ROWS), cc2mc2mn, curYear, asOf: await asOf() })
         case 'summary': {
             const [py, crashes] = await Promise.all([perYear(), recentCrashes(src, v.scope, v.filters, SUMMARY_ROWS)])
             return summaryCard(v, { ...py, crashes, cc2mc2mn })
         }
+        case 'ytd':
+            return ytdCard(v, { years: await ytdYears(src, v.scope, v.filters.types), curYear, asOf: await asOf() })
+        case 'by-month-bars': {
+            const date = await asOf()
+            const [y, m] = date.split('-').map(Number)
+            return byMonthCard(v, { years: await monthYears(src, v.scope, y, m), curYear, asOf: date })
+        }
+        case 'vs-homicides':
+            return homicidesCard(v, { years: await homicideYears(src, v.scope), curYear, asOf: await asOf() })
+        case 'njdot':
+            return njdotCard(v, { years: await severityYears(src, v.scope), curYear })
+        case 'stats':
+            return statsCard(v, { years: await yearStats(src, v.scope) })
     }
 }
