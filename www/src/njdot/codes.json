@@ -9,20 +9,20 @@
     "eras": {
       "2001": { "0": "Unknown", "1": "Clear", "2": "Rain", "3": "Snow", "4": "Fog/smog/smoke", "99": "Other" },
       "2006": { "0": "Unknown", "1": "Clear", "2": "Rain", "3": "Snow", "4": "Fog/smog/smoke", "5": "Overcast", "6": "Sleet/hail/freezing rain", "7": "Blowing snow/sand/dirt", "8": "Severe crosswinds", "99": "Other" },
-      "2017": { "0": "Unknown", "1": "Clear", "2": "Rain", "3": "Snow", "4": "Fog/smog/smoke", "5": "Overcast", "6": "Sleet/hail", "7": "Freezing rain", "8": "Blowing snow", "9": "Blowing sand/dirt", "10": "Severe crosswinds", "99": "Other" }
+      "2017": { "0": "Unknown", "1": "Clear", "2": "Rain", "3": "Snow", "4": "Fog/smog/smoke", "5": "Overcast", "6": "Sleet/hail", "7": "Freezing rain", "8": "Blowing snow", "9": "Blowing sand/dirt", "10": "Severe crosswinds", "98": "Not applicable", "99": "Other" }
     }
   },
   "light_condition": {
     "column": "Light Condition",
     "eras": {
-      "2001": { "0": "Unknown", "1": "Daylight", "2": "Dawn", "3": "Dusk", "4": "Dark (street lights off)", "5": "Dark (no street lights)", "6": "Dark (street lights on, continuous)", "7": "Dark (street lights on, spot)", "99": "Other" }
+      "2001": { "0": "Unknown", "1": "Daylight", "2": "Dawn", "3": "Dusk", "4": "Dark (street lights off)", "5": "Dark (no street lights)", "6": "Dark (street lights on, continuous)", "7": "Dark (street lights on, spot)", "98": "Not applicable", "99": "Other" }
     }
   },
   "surface_condition": {
     "column": "Surface Condition",
     "eras": {
       "2001": { "0": "Unknown", "1": "Dry", "2": "Wet", "3": "Snowy", "4": "Icy", "5": "Slush", "6": "Water (standing/moving)", "7": "Sand", "8": "Oil/fuel", "99": "Other" },
-      "2017": { "0": "Unknown", "1": "Dry", "2": "Wet", "3": "Snowy", "4": "Icy", "5": "Slush", "6": "Water (standing/moving)", "7": "Sand", "8": "Oil/fuel", "9": "Mud, dirt, gravel", "99": "Other" }
+      "2017": { "0": "Unknown", "1": "Dry", "2": "Wet", "3": "Snowy", "4": "Icy", "5": "Slush", "6": "Water (standing/moving)", "7": "Sand", "8": "Oil/fuel", "9": "Mud, dirt, gravel", "98": "Not applicable", "99": "Other" }
     }
   },
   "vehicle_type": {
@@ -30,7 +30,7 @@
     "eras": {
       "2001": { "0": "Unknown", "1": "Car/station wagon/minivan", "2": "Van", "4": "SUV", "5": "Pickup/SUV", "8": "Motorcycle", "30": "Bus", "99": "Other" },
       "2006": { "0": "Unknown", "1": "Car/station wagon/minivan", "2": "Passenger van (<9 seats)", "3": "Cargo van", "4": "SUV", "5": "Pickup", "6": "Recreational vehicle", "7": "All-terrain vehicle", "8": "Motorcycle", "10": "Passenger vehicle with trailer", "11": "Moped", "12": "Streetcar/trolley", "13": "Pedalcycle", "19": "Other passenger vehicle", "20": "Single-unit truck (2 axles)", "21": "Single-unit truck (3+ axles)", "22": "Light truck with trailer", "23": "Single-unit truck with trailer", "24": "Truck tractor (bobtail)", "25": "Tractor semi-trailer", "26": "Tractor double", "27": "Tractor triple", "29": "Other truck", "30": "Bus/large van (9+ seats)", "99": "Other" },
-      "2017": { "0": "Unknown", "1": "Car/station wagon/minivan", "2": "Passenger van (<9 seats)", "3": "Cargo van", "4": "SUV", "5": "Pickup", "6": "Recreational vehicle", "7": "All-terrain vehicle", "8": "Motorcycle", "10": "Passenger vehicle with trailer", "11": "Moped", "12": "Streetcar/trolley", "13": "Pedalcycle", "14": "Golf cart", "15": "Low-speed vehicle", "16": "Snowmobile", "19": "Other passenger vehicle", "20": "Single-unit truck (2 axles)", "21": "Single-unit truck (3+ axles)", "22": "2-axle truck with trailer", "23": "3+ axle truck with trailer", "24": "Truck tractor (bobtail)", "25": "Tractor semi-trailer", "26": "Tractor double", "27": "Tractor triple", "29": "Other truck", "30": "Bus/large van/limo (9-15 seats)", "31": "Bus (more than 15 seats)", "40": "Equipment/machinery", "99": "Other" }
+      "2017": { "0": "Unknown", "1": "Car/station wagon/minivan", "2": "Passenger van (<9 seats)", "3": "Cargo van", "4": "SUV", "5": "Pickup", "6": "Recreational vehicle", "7": "All-terrain vehicle", "8": "Motorcycle", "10": "Passenger vehicle with trailer", "11": "Moped", "12": "Streetcar/trolley", "13": "Pedalcycle", "14": "Golf cart", "15": "Low-speed vehicle", "16": "Snowmobile", "17": "Personal conveyance", "19": "Other passenger vehicle", "20": "Single-unit truck (2 axles)", "21": "Single-unit truck (3+ axles)", "22": "2-axle truck with trailer", "23": "3+ axle truck with trailer", "24": "Truck tractor (bobtail)", "25": "Tractor semi-trailer", "26": "Tractor double", "27": "Tractor triple", "29": "Other truck", "30": "Bus/large van/limo (9-15 seats)", "31": "Bus (more than 15 seats)", "40": "Equipment/machinery", "98": "Not applicable", "99": "Other" }
     }
   }
 }

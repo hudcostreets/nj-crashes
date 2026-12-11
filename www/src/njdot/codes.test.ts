@@ -32,8 +32,8 @@ describe("codeLabel", () => {
     })
 
     it("missing and catch-all codes", () => {
-        expect([null, undefined, 0, 99, 98].map(c => codeLabel("surface_condition", c, 2022))).toEqual([
-            "—", "—", "Unknown", "Other", "code 98",
+        expect([null, undefined, 0, 98, 99, 42].map(c => codeLabel("surface_condition", c, 2022))).toEqual([
+            "—", "—", "Unknown", "Not applicable", "Other", "code 42",
         ])
     })
 })
