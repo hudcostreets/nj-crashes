@@ -8,9 +8,9 @@ meta:
     git_deps:
       deploy-worker.sh: e6c9fdc35080305df68c702be128d54da2ba1e87
       wrangler.toml: df0bfaa9ba3c730f2e9aa4eb35e5d48c8c3033b3
-      worker: db9cc02954cba1516ba97276ccf7d134199e0b71
+      worker: 149bcc92ea7c6bd59334cf37cb10587f204586b5
       deploy.sh: ac36bd7084941cf7db0b57772dc6524aa40173ae
-      src: c869484ddc30469a77c6fa2d7df870572b04b897
-      public: 63de0408a8dceae112dedc65bf2c8316d8f1d4af
+      src: 385bf02ee7d0e025d771c42d714450bc60cf826e
+      public: d6a451c354fe6222317d73262c0c053b7e455de8
       package.json: 27bb0375bb163ff2eabffec233ce3240d1a59b41
       functions: 48171a2aa21c60fcf33347a3e0b7c04a798e8f4d
