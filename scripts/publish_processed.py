@@ -38,6 +38,8 @@ BUCKET = 'crashes'
 PREFIX = 'raw/njdot/processed/'
 PUBLIC_URL = 'https://crashes-data.hccs.dev'
 PARQUET_TYPE = 'application/vnd.apache.parquet'
+# The site's `/raw` viewer (hyparquet) only reads snappy or uncompressed.
+COPY_OPTS = 'FORMAT parquet, COMPRESSION snappy'
 README = 'njdot/processed/README.md'
 TABLES = ['crashes', 'vehicles', 'drivers', 'occupants', 'pedestrians']
 
@@ -105,14 +107,14 @@ def metadata(name: str, tables: dict[str, Table]) -> dict[str, str]:
     if not sql:
         return {'inputs': tables[name].md5, 'transform': 'none'}
     inputs = [t.md5 for t in tables.values() if f'{{{t.name}}}' in sql]
-    return {'inputs': ' '.join(inputs), 'transform': sha256(sql.encode()).hexdigest()}
+    return {'inputs': ' '.join(inputs), 'transform': sha256(f'{sql}\n{COPY_OPTS}'.encode()).hexdigest()}
 
 
 def transform(name: str, srcs: dict[str, str], dst: Path) -> int:
     """Write table `name`, transformed, to `dst`; return its row count. `srcs`: table name → parquet URL/path."""
     with TemporaryDirectory() as tmp:
         con = duckdb.connect(config={'temp_directory': tmp})
-        con.execute(f"COPY ({TRANSFORMS[name].format(**srcs)}) TO '{dst}' (FORMAT parquet, COMPRESSION zstd)")
+        con.execute(f"COPY ({TRANSFORMS[name].format(**srcs)}) TO '{dst}' ({COPY_OPTS})")
         [n_src], [n_dst] = (
             con.execute(f"SELECT count(*) FROM read_parquet('{path}')").fetchone()
             for path in (srcs[name], dst)

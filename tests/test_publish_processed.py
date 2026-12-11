@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pyarrow as pa
 import pytest
-from pyarrow.parquet import read_table, write_table
+from pyarrow.parquet import ParquetFile, read_table, write_table
 
 SCRIPT = Path(__file__).resolve().parent.parent / 'scripts/publish_processed.py'
 spec = spec_from_file_location('publish_processed', SCRIPT)
@@ -63,6 +63,8 @@ def test_drivers(srcs, tmp_path):
 def test_pedestrians(srcs, tmp_path):
     dst = tmp_path / 'out.parquet'
     assert publish_processed.transform('pedestrians', srcs, dst) == 3
+    row_group = ParquetFile(dst).metadata.row_group(0)
+    assert {row_group.column(i).compression for i in range(row_group.num_columns)} == {'SNAPPY'}
     assert read_table(dst).to_pydict() == {
         'crash_id': [0, 0, 1],
         'age': [7, 20, 12],
