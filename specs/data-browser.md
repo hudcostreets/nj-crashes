@@ -10,7 +10,7 @@ Every file the site keeps or reads is browsable, previewable and downloadable at
 
 | | `/raw` | `/files` |
 |---|---|---|
-| Viewer | Bespoke (`www/src/raw/`, ~1,100 lines) | `@rdub/file-tree`, pinned to an old build, titled "PoC" |
+| Viewer | Bespoke (`www/src/raw/`, ~1,100 lines) | `@rdub/file-tree`, pinned to an old build, most viewers not wired up, titled "PoC" |
 | API | `/v1/raw/*` | `/v1/files/*` |
 | Shows | R2 `raw/` prefix | Same R2 `raw/` prefix |
 
@@ -42,20 +42,46 @@ A manifest, generated from the repo's `.dvc` files, maps each path to its curren
 - `rows`: from the parquet footer / SQLite / a CSV line count, cached by md5, so only new content is ever counted.
 - Written by a DVX side-effect stage at the end of the daily, so the tree always matches the deployed data.
 
-### URLs are names, resolved to blobs
+### Readable URLs for people, hash URLs for code
 
-The Worker looks the name up in the manifest and streams `.dvc/files/md5/<hash>` from R2. No copies.
+The manifest is public, so anything that has it can go straight to the bytes.
 
-- **By name** (`…/njdot/data/crashes.parquet`): `ETag: <md5>`, `Cache-Control: no-cache`. Always current; a repeat request is a cheap 304. Streamed rather than redirected, so downloads save as `crashes.parquet`, not a hash. Supports `Range` (DuckDB, the parquet viewer).
-- **By hash** (existing `.dvc/files/md5/…`): immutable, for anyone who needs to cite or pin exact bytes. The file page shows it as "permanent link".
+| Reader | URL | Why |
+|---|---|---|
+| The site's own code (viewer, `/sql`, plots) | Hash, from the manifest: `crashes-data.hccs.dev/.dvc/files/md5/…` | No Worker in the path, and the content can never change, so it can be cached forever |
+| People, `curl`, notebooks, READMEs | Name, via the Worker: `…/njdot/data/crashes.parquet` | Stable, always current, saves under its own name |
 
-This also fixes a bug hit on 2026-12-11: the current API marks by-name responses `immutable` for 24h, so a replaced file shows stale (and potentially mixed old/new) bytes.
+Measured 2026-12-11 (one location, 5 runs each, different files): a 64 KB range read took 101-121 ms by hash and 183-265 ms through the Worker. A full 3.6 MB download was the same either way, ~0.21 s. Range reads are what the viewer and DuckDB do, several per page, so this is where it matters.
+
+- **By name**: streamed, with `ETag: <md5>`, `Cache-Control: no-cache`, and `Range` support. Not a redirect to the hash URL: that costs a second round trip, and browsers would save the file as `7e72cacb…`.
+- **By hash**: currently sent with no `Cache-Control`, and `cf-cache-status: DYNAMIC`, i.e. not cached by Cloudflare either. Add a cache rule in Pulumi for `/.dvc/files/md5/*` (immutable, 1 year; objects over 512 MB aren't cacheable below an Enterprise plan), then measure again.
+- The file page shows both, the hash one as "permanent link".
+
+This also fixes a bug hit on 2026-12-11: the API marks by-name responses `immutable` for 24h, so a replaced file shows stale (and potentially mixed old/new) bytes.
 
 ### One UI
 
 `/files/*`, on current `@rdub/file-tree`, with a `ManifestStore` (its `Store` interface: `list` + `get` + `getUrl`). `/raw/*` redirects to the same path under `/files/`; `/v1/raw/get` keeps working, since its URLs have been shared.
 
-The library already has zip/tar, SQLite, parquet, CSV, PDF and README viewers and ⌘K path search. Needed there (spec: `file-tree/specs/listing-row-details.md`): row counts and expandable previews in listings.
+Nothing in either browser gets lost:
+
+| Feature | `/raw` | `/files` today | Current file-tree |
+|---|---|---|---|
+| READMEs in listings | ✓ above the listing | ✗ supported, but we never passed a markdown renderer | ✓ below the listing; also inside zips |
+| Filter with `*` / `?`, kept in the URL | ✓ | Not kept in the URL | ✓ with `usePersistedState` |
+| Zip contents, preview of large entries | ✓ | ✓ | ✓, plus tar |
+| CSV as a table | ✓ | ✗ | ✓ with `csvRenderer` |
+| CSV table ↔ raw text switch | ✓ | ✗ | **✗ add** |
+| Parquet, incl. zstd | Snappy only | Snappy only | ✓ |
+| "Open in SQL" | ✓ | ✗ | ✓ with `viewerActions` |
+| PDF | ✓ | ✓ | ✓ |
+| SQLite, JSON, notebooks, images | ✗ | Images only | ✓ |
+| Folder sizes, treemap, ⌘K path search | ✗ | ✗ | ✓ given a tree source (the manifest) |
+| Row counts, expandable previews | ✗ | ✗ | **✗ add** |
+| README above the listing | ✓ | ✗ | **✗ add as an option** |
+| Page titles | ✓ | ✗ | Ours to set |
+
+The three "add"s are in `file-tree/specs/listing-row-details.md`. Each feature gets an e2e check before `/raw` is retired.
 
 Per file page: preview, row count, download, permanent link, "open in SQL", and **provenance**: the command that built it, its inputs, and what's built from it, all links. That's the `.dvc` metadata, so it needs no upkeep.
 

@@ -20,9 +20,9 @@ era is gone:
 - Schema discoverability is harder — column meanings live in the
   AASHTO dashboard UI rather than a fixed-width spec.
 
-We are working with NJ DOT (DOT-BTDS) to restore the per-table layout
-for 2024+. See [`../2022/`](../2022/) and [`../2023/`](../2023/) for the
-historical per-table layout.
+NJ DOT's portal has since brought back linked tables, for 2019 onward: see
+[`../portal/`](../portal/). See [`../2022/`](../2022/) and
+[`../2023/`](../2023/) for the historical per-table layout.
 
 ## Format
 

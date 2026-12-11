@@ -6,6 +6,8 @@ crash data from two sources:
 - [NJDOT "rawdata" site][rawdata] — per-table archive for `2001/`–`2023/`.
 - [NJDOT crash dashboard][aashto] (vendor: AASHTO BTDS / [Numetric][numetric])
   — `Crash.csv` exports for `2024/`–`2025/`.
+- [NJDOT Crash Data Portal][portal], newer than that dashboard — six linked
+  tables per year, for 2025 and 2026 so far, in [`portal/`](portal/).
 
 For cleaned versions of the 2001–2023 tables, with all years combined, see
 [`processed/`](../processed/).
@@ -18,7 +20,7 @@ For cleaned versions of the 2001–2023 tables, with all years combined, see
   (`NewJersey<year><Table>.{zip,pqt}`) every year; per-county bundles
   (`<County><year><Table>.zip`) appear sporadically through 2022 and
   become complete (21 × 5) in 2023.
-- **2024+ (denormalized CSV)**: A single [`Crash.csv`](2024/Crash.csv)
+- **2024–2025 (denormalized CSV)**: A single [`Crash.csv`](2024/Crash.csv)
   per year (~700 MB) exported from the new AASHTO dashboard.
   Per-person and per-vehicle facts are nested as JSON-arrays inside
   CSV cells, with `[[…persons in vehicle 0…], […persons in vehicle
@@ -28,6 +30,8 @@ For cleaned versions of the 2001–2023 tables, with all years combined, see
   `crashes.parquet` / `vehicles.parquet` / `persons.parquet` /
   `issues.parquet` per year. ~98% of crashes round-trip cleanly with
   100% reliable Person→Vehicle joins.
+- **2019+ (portal)**: Linked `crash` / `unit` / `vehicle` / `person` / `citation` /
+  `property_damage` tables. See [`portal/`](portal/).
 
 ## Per-table format
 
@@ -61,7 +65,7 @@ per-table zip URLs for 2019–2023 are still served — just
 undiscoverable from the UI. Direct URL guessing (or scraping the
 2018 page's link patterns) gets the rest.
 
-### Issues with new dashboard
+### Issues with the 2024–2025 dashboard (the portal fixes these)
 
 1. **Per-`Person` / per-`Vehicle` views don't seem accessible.** The
    nav has `People`, `Vehicles`, `Locations`, `Time`, etc. tabs, and
@@ -86,4 +90,5 @@ undiscoverable from the UI. Direct URL guessing (or scraping the
 
 [rawdata]: https://dot.nj.gov/transportation/refdata/accident/rawdata01-current.shtm
 [aashto]: https://njdot.aashtowaresafety.net/njdot-crash-data-dashboard
+[portal]: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
 [numetric]: https://www.numetric.com/

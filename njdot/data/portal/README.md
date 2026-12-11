@@ -44,5 +44,5 @@ GROUP BY 1 ORDER BY 2 DESC
 ```
 
 [portal]: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
-[code]: https://github.com/hudcostreets/nj-crashes/blob/main/njdot/aashto/portal.py
-[schema]: https://github.com/hudcostreets/nj-crashes/blob/main/njdot/aashto/portal_schema.json
+[code]: https://github.com/hudcostreets/nj-crashes/blob/31d0ad3c6d/njdot/aashto/portal.py
+[schema]: https://github.com/hudcostreets/nj-crashes/blob/31d0ad3c6d/njdot/aashto/portal_schema.json

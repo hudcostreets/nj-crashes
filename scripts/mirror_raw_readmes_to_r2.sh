@@ -29,6 +29,7 @@ READMES=(
     njdot/data/2023/README.md
     njdot/data/2024/README.md
     njdot/data/2025/README.md
+    njdot/data/portal/README.md
     njsp/data/annual-summaries/README.md
 )
 
