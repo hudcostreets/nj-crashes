@@ -1,0 +1,5 @@
+outs:
+- md5: c38971173f3e8a9a248398784ceea51f
+  size: 3265093
+  hash: md5
+  path: citation.parquet

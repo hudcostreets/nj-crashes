@@ -1,0 +1,5 @@
+outs:
+- md5: 92d80e7598e7f98c6251592699b26936
+  size: 26049822
+  hash: md5
+  path: person.parquet

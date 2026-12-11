@@ -19,3 +19,4 @@
 /crashes_geocode_backfill.parquet
 /cm.pqt
 /muni_codes.parquet
+/portal/*/*.parquet
