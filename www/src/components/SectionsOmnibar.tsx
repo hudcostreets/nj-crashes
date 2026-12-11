@@ -1,10 +1,11 @@
 import { useMemo } from "react"
 import { useOmnibarEndpoint } from "use-kbd"
 import type { EndpointPagination, EndpointResponse, OmnibarEntry } from "use-kbd"
+import { jumpToSection } from "use-prms/sections"
 
 /**
  * Registers an omnibar endpoint that finds in-page sections by their
- * `<h2 id="…">` headings and scrolls to the matching anchor on select.
+ * `<h2 id="…">` headings and jumps to it on select (`jumpToSection`: scrolls, and names it in `?s=`).
  *
  * Entries are queried from the live DOM on each filter call so dynamically-
  * rendered sections (e.g. plots gated behind data load) appear once they
@@ -28,11 +29,7 @@ export function useSectionsActions() {
                     description: "Section",
                     group: "Sections",
                     handler: () => {
-                        const el = document.getElementById(id)
-                        if (!el) return
-                        el.scrollIntoView({ behavior: "smooth", block: "start" })
-                        // Update URL hash so refreshes/share-links land here.
-                        history.replaceState(null, "", `#${id}`)
+                        if (document.getElementById(id)) jumpToSection(id)
                     },
                 })
             }

@@ -16,6 +16,7 @@ import { trailing365Series } from "./trailing365"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, VICTIM_LABEL_SINGULAR, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
+import { SectionLink } from "use-prms/sections"
 
 const HEIGHT = 450
 
@@ -580,7 +581,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
     return (
         <div>
-            <h2 id={id}><a href={`#${id}`}>YTD Deaths</a></h2>
+            <h2 id={id}><SectionLink id={id}>YTD Deaths</SectionLink></h2>
             <div className={css.subtitle}>{(() => {
                 const typesActive = filters?.typesActive
                 const typeText = typesActive

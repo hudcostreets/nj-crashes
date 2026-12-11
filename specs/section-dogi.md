@@ -29,6 +29,11 @@ disky ships this pattern in production; follow it, not a new design.
 - `SectionsOmnibar` calls `jumpToSection(id)`; section heading links become `SectionLink`s, so their `href` is `?s=<id>`.
 - `?s=` values are the existing `h2` ids: `map`, `per-year`, `njsp-crashes`, `ytd`, `vs-homicides`, `by-month-bars`, `njdot`, `stats`, `njdot-crashes`. Renaming any later goes through `aliases`.
 
+**Done (phase 1).** Deltas from the plan above:
+- The spy gets an explicit id list (`sections.ts` `SPY_IDS`: the home sections, then `/crash/:id`'s), not the `h2[id]` selector. A selector is read when the page first renders, before the lazily-mounted sections exist, so an older `#vs-homicides` link wasn't recognized (and so not moved into `?s=`).
+- `index.html` still hides the page while a deep link is pending; `useRevealAtSection` (replacing `useScrollAnchor`'s reveal) shows it a frame after the section mounts.
+- `e2e/section-spy.spec.ts`: deep link, `#id` adoption, reader scrolling (names the section, clears it at the top), heading links.
+
 ### 2. Shared section registry
 
 `www/src/sections.ts` (DOM-free; imported by the SPA and the Worker): `SECTION_KEY = 's'`, the ids in page order, each section's title, and the card kind that draws it.

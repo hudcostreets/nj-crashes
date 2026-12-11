@@ -15,6 +15,7 @@ import { toPlotLayers } from "@/src/annotations/plot"
 import { AnnotationTrigger, AnnotationBody, useAnnotationOpenState } from "@/src/annotations/AnnotationDetails"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import css from "./plot.module.scss"
+import { SectionLink } from "use-prms/sections"
 
 const HEIGHT = 450
 
@@ -325,7 +326,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
 
     return (
         <div ref={containerRef}>
-            <h2 id={id}><a href={`#${id}`}>{titleText}</a></h2>
+            <h2 id={id}><SectionLink id={id}>{titleText}</SectionLink></h2>
             <div className={css.subtitle}>
                 {minYear}–{maxYear}{county ? ` · ${county} County` : ''}
             </div>

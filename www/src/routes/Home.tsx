@@ -30,6 +30,7 @@ import { LazySection } from "@/src/components/LazySection"
 import { PlotInfo } from "@/src/icons"
 import { useEffect } from "react"
 import { ResetSoloProvider, useResetAllSolo } from "@/src/lib/ResetSoloContext"
+import { SectionLink } from "use-prms/sections"
 
 export default function Home() {
     const basePath = getBasePath()
@@ -170,7 +171,7 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
 
                 {/* Crash map — visual hook, lifted above the plot+table sections per
                     the home-rework plan (specs/ROADMAP.md item (c)). */}
-                <h2 id="map"><a href="#map">Crash Map</a></h2>
+                <h2 id="map"><SectionLink id="map">Crash Map</SectionLink></h2>
                 <PlotContainer showHr={false}>
                     <CrashMapSection
                         key={`map-${cc}-${mc}`}
@@ -189,7 +190,7 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
                     <PlotContainer><FatalitiesPerYearPlot key={`p1-${cc}-${mc}`} initialCounty={countyName} cc={cc} mc={mc} regionLabel={regionLabel} /></PlotContainer>
 
                     {/* NJSP Fatal Crashes Table */}
-                    <h2 id="njsp-crashes"><a href="#njsp-crashes">Recent Fatal Crashes</a></h2>
+                    <h2 id="njsp-crashes"><SectionLink id="njsp-crashes">Recent Fatal Crashes</SectionLink></h2>
                     <NjspFatalsSubtitle geo={geo} />
                     <LazySection placeholder={<p>Loading crash data...</p>}>
                         <NjspCrashesSection key={`njsp-${cc}-${mc}`} />
@@ -201,7 +202,7 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
                 </NjspSection>
 
                 {/* All reported crashes (NJDOT-sourced) */}
-                <h2 id="njdot"><a href="#njdot">Reported Crashes</a></h2>
+                <h2 id="njdot"><SectionLink id="njdot">Reported Crashes</SectionLink></h2>
                 {regionLabel
                     ? <NjdotSubtitle prefix="All crashes reported to police" geo={geo} />
                     : <p>
@@ -214,14 +215,14 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
                 <PlotContainer showHr={false}><CrashPlot key={`dot-${cc}-${mc}`} counties={countyFilter} mc={mc} /></PlotContainer>
 
                 {/* Annual Statistics */}
-                <h2 id="stats"><a href="#stats">Annual Statistics</a></h2>
+                <h2 id="stats"><SectionLink id="stats">Annual Statistics</SectionLink></h2>
                 <NjdotSubtitle prefix="All crashes reported to police" geo={geo} />
                 <LazySection placeholder={<p>Loading annual statistics...</p>}>
                     <YearStatsSection key={`stats-${cc}-${mc}`} />
                 </LazySection>
 
                 {/* Crash Details */}
-                <h2 id="njdot-crashes"><a href="#njdot-crashes">Crash Details</a></h2>
+                <h2 id="njdot-crashes"><SectionLink id="njdot-crashes">Crash Details</SectionLink></h2>
                 <NjdotSubtitle prefix="Injury and fatal crashes reported to police" geo={geo} />
                 <LazySection placeholder={<p>Loading crash data...</p>}>
                     <NjdotCrashesSection key={`njdot-${cc}-${mc}`} />

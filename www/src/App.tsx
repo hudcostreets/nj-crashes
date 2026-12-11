@@ -1,12 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom'
 import { HotkeysProvider, Omnibar, ShortcutsModal, LookupModal } from 'use-kbd'
 import 'use-kbd/styles.css'
 import GeoHome from './routes/GeoHome'
 import { AppSpeedDial } from './components/AppSpeedDial'
 import { DuckDbProvider } from './lib/DuckDbContext'
 import { useSectionsActions } from './components/SectionsOmnibar'
-import { useScrollAnchor } from './lib/useScrollAnchor'
+import { useSectionSpy, type SectionMode } from 'use-prms/sections'
+import { useRevealAtSection } from './lib/useRevealAtSection'
+import { SECTION_KEY, SPY_IDS } from './sections'
 import { useDomainToggle } from './lib/useDomainToggle'
 
 // Home is eager (the landing page). Everything else lazy — `/sql`,
@@ -44,8 +46,17 @@ function DomainToggleRegistrar() {
     return null
 }
 
+// Module constant: use-prms memoizes on the mode's identity.
+/** The section in view goes in `?s=` (a dOGI can see it; see `sections.ts`). */
+const SECTION_MODE: SectionMode = { kind: 'param', key: SECTION_KEY }
+
 export default function App() {
-    useScrollAnchor()
+    useSectionSpy({
+        sections: SPY_IDS,
+        mode: SECTION_MODE,
+        nav: { location: useLocation(), navType: useNavigationType() },
+    })
+    useRevealAtSection()
     return (
         <HotkeysProvider>
         <DuckDbProvider>

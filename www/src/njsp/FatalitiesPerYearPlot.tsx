@@ -22,6 +22,7 @@ import { VICTIM_TYPES } from "./victim-types"
 import { pickYearlyRows } from "./yearlyRows"
 import { EmptyRegion } from "./EmptyRegion"
 import css from "./plot.module.scss"
+import { SectionLink } from "use-prms/sections"
 
 // Latest ACS5 vintage. Years past this reuse 2023's population as the
 // denominator (annual pop changes slowly).
@@ -884,7 +885,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     return (
         <div ref={containerRef}>
             <h2 id={id}>
-                <a href={`#${id}`}>Car Crash Deaths</a>
+                <SectionLink id={id}>Car Crash Deaths</SectionLink>
             </h2>
             <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 ? ` · Last 365 days: ${trailing365.toLocaleString()} deaths` : ''}</div>
             <PlotWrapper

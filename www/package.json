@@ -61,7 +61,7 @@
     "sass": "^1",
     "strftime": "^0.10.2",
     "use-kbd": "^0.12.0",
-    "use-prms": "https://github.com/runsascoded/use-prms#da21b49c98e1ad372f88c4dee07eca483d17f1c8",
+    "use-prms": "https://github.com/runsascoded/use-prms#9f401bc19fcd3313062d6c55d0d91c8257295b20",
     "use-session-storage-state": "^18.2.0"
   },
   "devDependencies": {

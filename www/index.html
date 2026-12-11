@@ -12,13 +12,12 @@
         // Also set inline bg color — default browser white flashes briefly
         // before globals.css loads and applies the theme CSS vars.
         document.documentElement.style.backgroundColor = theme === 'dark' ? '#1a1a1a' : '#ffffff';
-        // If URL has a hash, hide content until useScrollAnchor scrolls to
-        // the target. Prevents flash of page-top content before the scroll.
-        // Safety: reveal after 2s even if the hook hasn't (e.g. target not found).
-        if (window.location.hash) {
+        // If the URL names a section (`?s=<id>`, or an older `#<id>`), hide the
+        // page until the scroll spy lands on it (`useRevealAtSection`), so the
+        // page top doesn't flash first.
+        if (window.location.hash || /[?&]s=/.test(window.location.search)) {
           document.documentElement.style.visibility = 'hidden';
-          // Safety: only fires if useScrollAnchor never runs (e.g. JS failure).
-          // The hook reveals immediately after scrollIntoView lands.
+          // Safety: only fires if the hook never runs (e.g. JS failure).
           setTimeout(function() { document.documentElement.style.visibility = ''; }, 5000);
         }
       })();

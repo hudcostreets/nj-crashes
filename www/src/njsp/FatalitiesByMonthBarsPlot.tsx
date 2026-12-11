@@ -14,6 +14,7 @@ import { ControlsGear } from "@/src/components/ControlsGear"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
+import { SectionLink } from "use-prms/sections"
 
 const HEIGHT = 550
 
@@ -234,7 +235,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
 
     return (
         <div>
-            <h2 id={id}><a href={`#${id}`}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</a></h2>
+            <h2 id={id}><SectionLink id={id}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</SectionLink></h2>
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}</div>
             <PlotWrapper
                 id={id}

@@ -1,3 +1,4 @@
+import { SectionLink } from "use-prms/sections"
 /** Placeholder for an NJSP plot whose query settled with no rows.
  *
  *  These plots used to render `<div>Loading...</div>` whenever their trace
@@ -18,7 +19,7 @@ export function EmptyRegion({ id, title, label, span = "2001–present" }: {
 }) {
     return (
         <div>
-            <h2 id={id}><a href={`#${id}`}>{title}</a></h2>
+            <h2 id={id}><SectionLink id={id}>{title}</SectionLink></h2>
             <p style={{ opacity: 0.7, margin: "0.5em 0 1.5em" }}>
                 No recorded traffic deaths in {label}, {span}.
             </p>

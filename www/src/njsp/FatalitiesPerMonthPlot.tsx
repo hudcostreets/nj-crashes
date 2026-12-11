@@ -8,6 +8,7 @@ import PlotWrapper from "@/src/lib/plot-wrapper"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import css from "./plot.module.scss"
+import { SectionLink } from "use-prms/sections"
 
 const HEIGHT = 450
 
@@ -170,7 +171,7 @@ export function FatalitiesPerMonthPlot({ id = "per-month", county, cc = null, mc
 
     return (
         <div>
-            <h2 id={id}><a href={`#${id}`}>Fatalities per Month</a></h2>
+            <h2 id={id}><SectionLink id={id}>Fatalities per Month</SectionLink></h2>
             <div className={css.subtitle}>Fatalities, 2001–present{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}</div>
             <PlotWrapper
                 id={id}
