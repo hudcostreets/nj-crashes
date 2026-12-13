@@ -47,9 +47,28 @@ Candidates (all keep `cur_ytd` as reported; they differ in the rest-of-year term
 
 Intervals: the rest-of-year count as Poisson (or negative binomial, dispersion fit from residuals) around the point estimate; report 80% coverage.
 
+**Done (phase 1)**: `njsp backtest_projections -c <crash-log>` (`njsp/projection.py`); 129 weekly as-of dates, 2023-07-14 → 2025-12-31, ~26 s. Output of the 2026-12-11 run:
+
+| RMSE | M0 (current) | N1 | M1 (k=30) | M2 (n=3) | **M3 (n=3, κ=10/30)** |
+|---|---|---|---|---|---|
+| State | 43.1 | 41.6 | 41.3 | 23.5 | **23.5** |
+| County | 4.81 | 3.93 | 3.97 | 3.18 | **2.97** |
+| Muni | 0.77 | 0.76 | 0.76 | 0.61 | **0.57** |
+| Muni, 2–5 deaths/yr | 2.02 | 1.87 | 1.87 | 1.52 | **1.40** |
+| Muni, >5 deaths/yr | 3.82 | 3.54 | 3.47 | 2.77 | **2.68** |
+
+MAE of the rounded projection (what the page shows) ranks them the same: state 25.0 → 15.5, county 2.85 → 1.89, muni 0.267 → 0.206.
+
+- **M3 wins everywhere**: the late-report factor `L` pooled statewide, plus a 3-year mean of the deaths after this date, shrunk toward the parent's mean × the geo's 10-year share of it (κ = 10 years' weight for counties, 30 for munis; 3–100 barely differ).
+- Shrinking the YoY ratio (M1) doesn't help: the noise is in the single prior year's rest-of-year, not only the ratio. A trend multiplier (M4) hurts.
+- Longer baselines help munis but hurt the state (n = 10: statewide RMSE 62), since 2021–24 ran higher than the 2010s; shrinkage gets munis the longer window's stability without that bias.
+- Jersey City pedestrians on 2026-12-11: M0 9, M3 3.6 (80%: 3–5). Statewide: M0 566, M3 561 (553–569).
+- **Intervals**: Poisson on the rest-of-year is too narrow early in the year for big geos (Jan 21 2025: 651 (619–683) statewide, final 581); year-to-year rates vary more than Poisson. Fit a negative binomial's dispersion from backtest residuals in phase 2.
+- Caveat: only 2.5 years of as-of dates (the crash log starts 2022-07), so statewide results rest on 3 outcomes; county and muni results on many more.
+
 ## Phase 2: adopt
 
-The best backtested model replaces `projected_roy_deaths` in `update_projections`; `projected.csv` gains `projected_lo` / `projected_hi` (80%). The page and OG cards show a range ("~6–11"), or no projection where the range is wider than the count itself (most towns).
+M3 replaces `projected_roy_deaths` in `update_projections` (also for `crashes`, the projected crash count); `projected.csv` gains `projected_lo` / `projected_hi` (80%). The page and OG cards show a range ("~6–11"), or no projection where the range is wider than the count itself (most towns).
 
 ## Phase 3: "last 12 months" over "YTD"
 
