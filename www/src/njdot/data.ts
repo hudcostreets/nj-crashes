@@ -175,6 +175,27 @@ export type YmccmcsRow = YmccmcRow & {
     s: Severity    // severity
 }
 
+// Long-format "cube" rows (`njdot cube`), one file set per dim: `/data/njdot/cube/<dim>/{s,cc}.parquet`,
+// `/data/njdot/cube/<dim>/mc/<cc>.parquet`. `n`: crashes with at least one unit of `val`; `k`: the units.
+export type CubeRow = {
+    val: string
+    y: number
+    m: number
+    s: Severity
+    n: number
+    k: number
+    cc?: number
+    mc?: number
+}
+
+// Vehicle make (`njdot/makes.py`): free text normalized to ~70 names, plus these two.
+export const MakeOther = 'Other'      // recorded, but not a recognized make
+export const MakeUnknown = 'Unknown'  // blank; and every vehicle from 2023 on (AASHTO's data has no make)
+export const MakeDefs = {
+    filter: 'Vehicle make, from the police report. Free text cleaned to ~70 makes; unrecognized ones are "Other". Data from 2023 on has no make, so those vehicles are all "Unknown".',
+    crashes: 'With Measure = Crashes, a make counts the crashes involving at least one of its vehicles, so a two-make crash counts toward both.',
+}
+
 // Measure options for Y-axis
 export type Measure = 'n' | 'tk' | 'ti' | 'pk' | 'pi' | 'tv'
 export const Measures: Measure[] = ['n', 'tk', 'ti', 'pk', 'pi', 'tv']
@@ -207,8 +228,8 @@ export const MeasureKindDefs: Record<MeasureKind, string> = {
 export type TimeGranularity = 'year' | 'month'
 
 // Stacking options
-export type StackBy = 'none' | 'severity' | 'county' | 'municipality' | 'victim_type' | 'condition' | 'damage' | 'departure'
-export const StackBys: StackBy[] = ['none', 'severity', 'county', 'municipality', 'victim_type', 'condition', 'damage', 'departure']
+export type StackBy = 'none' | 'severity' | 'county' | 'municipality' | 'victim_type' | 'condition' | 'damage' | 'departure' | 'make'
+export const StackBys: StackBy[] = ['none', 'severity', 'county', 'municipality', 'victim_type', 'condition', 'damage', 'departure', 'make']
 export const StackByLabels: Record<StackBy, string> = {
     none: 'None',
     severity: 'Severity',
@@ -218,6 +239,7 @@ export const StackByLabels: Record<StackBy, string> = {
     condition: 'Condition',
     damage: 'Damage',
     departure: 'Departure',
+    make: 'Make',
 }
 
 // County codes and names (21 NJ counties)

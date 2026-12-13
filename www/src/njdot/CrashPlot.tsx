@@ -8,7 +8,8 @@ import { useParquet } from "@/src/lib/useParquet"
 import { useGeoFilter } from "@/src/GeoFilterContext"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import {
-    YmsRow, YmccsRow, YmccmcsRow,
+    YmsRow, YmccsRow, YmccmcsRow, CubeRow,
+    MakeOther, MakeUnknown, MakeDefs,
     Severity, Severities, SeverityLabels, SeverityDefs, SeverityColorsLight, SeverityColorsDark,
     Condition, Conditions, ConditionLabels, ConditionDefs, ConditionColors,
     VictimType, VictimTypes, VictimTypeLabels, VictimTypeDefs, VictimTypeColors,
@@ -24,6 +25,7 @@ import { Checklist } from "./Checklist"
 import { Radios } from "./Radios"
 import { CountyDropdown } from "./CountyDropdown"
 import { MunicipalityDropdown } from "./MunicipalityDropdown"
+import { MakeDropdown } from "./MakeDropdown"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Tooltip as MuiTooltip } from "@/src/tooltip"
 import { ControlsGear } from "@/src/components/ControlsGear"
@@ -69,6 +71,10 @@ const PLOTLY_COLORWAY = [
     '#636EFA', '#EF553B', '#00CC96', '#AB63FA', '#FFA15A',
     '#19D3F3', '#FF6692', '#B6E880', '#FF97FF', '#FECB52',
 ]
+// Stack By = Make: the top makes in view get a trace each; the rest share one.
+const TOP_MAKES = 10
+const MAKES_REST = 'Other makes'
+const MakeGreys: Record<string, string> = { [MAKES_REST]: '#8C8C8C', [MakeUnknown]: '#C8C8C8' }
 
 export default function CrashPlot({
     stackBy: initialStackBy = 'severity',
@@ -92,6 +98,9 @@ export default function CrashPlot({
     const [victimTypes, setVictimTypes] = useSessionStorage<VictimType[]>('crashplot-victimTypes', [...VictimTypes])
     const [damages, setDamages] = useSessionStorage<Damage[]>('crashplot-damages', [...Damages])
     const [departures, setDepartures] = useSessionStorage<Departure[]>('crashplot-departures', [...Departures])
+    // `null`: every make (no filter).
+    const [makes, setMakes] = useSessionStorage<string[] | null>('crashplot-makes', null)
+    const makeSet = useMemo(() => makes && new Set(makes), [makes])
     const [counties, setCounties] = useSessionStorage<number[]>('crashplot-counties', initialCounties)
     // Sync with external counties prop (geo filter)
     useEffect(() => { setCounties(initialCounties) }, [initialCounties.join(',')])
@@ -187,12 +196,20 @@ export default function CrashPlot({
     const peopleOnlyStack = stackBy === 'condition' || stackBy === 'victim_type'
     const vehicleOnlyStack = stackBy === 'damage' || stackBy === 'departure'
     const severityStackInvalid = stackBy === 'severity' && measure !== 'crashes'
+    // Make counts vehicles (and the crashes they're in), not people.
+    const makeStackInvalid = stackBy === 'make' && measure === 'people'
+    // Make rows come from the long-format cube (`/data/njdot/cube/make/`), which has no make × damage / departure /
+    // victim-type cross yet, so while a make filter is on, those can't stack.
+    const makeFilterOn = makes !== null && measure !== 'people'
     const effectiveStackBy = hasMuniFilter && (stackBy === 'county' || stackBy === 'municipality') ? 'none'
         : !isSingleCounty && stackBy === 'municipality' ? 'none'
         : peopleOnlyStack && measure !== 'people' ? 'none'
         : vehicleOnlyStack && measure !== 'vehicles' ? 'none'
+        : vehicleOnlyStack && makeFilterOn ? 'none'
         : severityStackInvalid ? 'none'
+        : makeStackInvalid ? 'none'
         : stackBy
+    const makeMode = measure !== 'people' && (effectiveStackBy === 'make' || makeFilterOn)
 
     // Reset active trace when stacking mode changes
     useEffect(() => { setActiveTrace(null) }, [stackBy])
@@ -204,7 +221,8 @@ export default function CrashPlot({
         const isInvalid =
             (peopleOnlyStack && measure !== 'people') ||
             (vehicleOnlyStack && measure !== 'vehicles') ||
-            (stackBy === 'severity' && measure !== 'crashes')
+            (stackBy === 'severity' && measure !== 'crashes') ||
+            makeStackInvalid
         if (!isInvalid) return
         if (measure === 'crashes') setStackBy('severity')
         else if (measure === 'people') setStackBy('condition')
@@ -220,9 +238,11 @@ export default function CrashPlot({
     const needsCountyData = !needsMuniData && (stackBy === 'county' || counties.length < ALL_COUNTIES.length)
     const source = needsMuniData ? 'ymccmcs' : needsCountyData ? 'ymccs' : 'yms'
 
-    type AnyRow = YmsRow | YmccsRow | YmccmcsRow
-    // Municipality-level or muni stacking: load per-county split file
-    const url = needsMuniData
+    type AnyRow = YmsRow | YmccsRow | YmccmcsRow | CubeRow
+    // Municipality-level or muni stacking: load per-county split file. Make: the cube's file for the same level.
+    const url = makeMode
+        ? `/data/njdot/cube/make/${needsMuniData ? `mc/${counties[0]}.parquet` : needsCountyData ? 'cc.parquet' : 's.parquet'}`
+        : needsMuniData
         ? `/data/njdot/ymccmcs/${counties[0]}.parquet`
         : `/data/njdot/${source}.parquet`
     const { data, loading, error, timing } = useParquet<AnyRow>(url)
@@ -251,6 +271,11 @@ export default function CrashPlot({
     // filtered by current Condition/VictimType selections. Severity (crash-
     // level) is applied at the row-filter stage (above), not here.
     const getVal = (row: AnyRow): number => {
+        if (makeMode) {
+            // Cube rows: `n` crashes involving the make, `k` its vehicles.
+            if (makeSet && !makeSet.has((row as CubeRow).val)) return 0
+            return getCol(row, measure === 'crashes' ? 'n' : 'k')
+        }
         if (measure === 'crashes') {
             // When all 4 victim types are selected (whether via the local
             // checklist or the top-nav filter), use the total `n` — no
@@ -352,6 +377,13 @@ export default function CrashPlot({
         }
 
         const traces: Partial<PlotData>[] = []
+        // Make: the last year with any recorded make. Later years (AASHTO's 2023+ data has none) are all `Unknown`.
+        let lastMakeYear = 0
+        if (makeMode) {
+            for (const row of data as CubeRow[]) {
+                if (row.val !== MakeUnknown && row.n > 0) lastMakeYear = Math.max(lastMakeYear, getYear(row))
+            }
+        }
 
         // Format number with adaptive precision (2 significant figures)
         const formatK = (n: number): string => {
@@ -614,6 +646,42 @@ export default function CrashPlot({
                 }
                 traces.push(buildTrace(grouped, DamageLabels[d], DamageColors[d], originalGrouped))
             }
+        } else if (effectiveStackBy === 'make') {
+            // The top makes in view (by the current measure) each get a trace, bottom-up; the rest share
+            // `MAKES_REST`, and `Unknown` (no make recorded, which includes every vehicle from 2023 on) stays apart.
+            const periodOf = (row: AnyRow) => timeGranularity === 'month' ? toYM(getYear(row), getMonth(row)) : String(getYear(row))
+            const makeTotals = new Map<string, number>()
+            for (const row of filtered) {
+                const v = getVal(row)
+                if (v) makeTotals.set((row as CubeRow).val, (makeTotals.get((row as CubeRow).val) || 0) + v)
+            }
+            const ranked = [...makeTotals.entries()]
+                .filter(([m]) => m !== MakeUnknown && m !== MakeOther)
+                .sort((a, b) => b[1] - a[1])
+                .map(([m]) => m)
+            const top = ranked.slice(0, TOP_MAKES)
+            const hasRest = ranked.length > TOP_MAKES || makeTotals.has(MakeOther)
+            const groups = [...top, ...(hasRest ? [MAKES_REST] : []), ...(makeTotals.has(MakeUnknown) ? [MakeUnknown] : [])]
+            const groupOf = (m: string) => top.includes(m) ? m : m === MakeUnknown ? MakeUnknown : MAKES_REST
+            const byGroup = new Map(groups.map(g => [g, new Map<string, number>()]))
+            for (const row of filtered) {
+                const v = getVal(row)
+                if (!v) continue
+                const grouped = byGroup.get(groupOf((row as CubeRow).val))!
+                const key = periodOf(row)
+                grouped.set(key, (grouped.get(key) || 0) + v)
+            }
+            groups.forEach((g, i) => {
+                const grouped = byGroup.get(g)!
+                const originalGrouped = stackPercent ? new Map(grouped) : undefined
+                if (stackPercent) {
+                    for (const [key, val] of grouped) {
+                        const total = totalsPerPeriod.get(key) || 1
+                        grouped.set(key, (val / total) * 100)
+                    }
+                }
+                traces.push(buildTrace(grouped, g, MakeGreys[g] ?? PLOTLY_COLORWAY[i % PLOTLY_COLORWAY.length], originalGrouped))
+            })
         } else if (effectiveStackBy === 'departure') {
             // Stack by per-vehicle Departure bucket (Driven / Left / Towed /
             // Unknown). Only valid for measure='vehicles'. Well-coded across
@@ -727,6 +795,24 @@ export default function CrashPlot({
 
         // Inject page-annotation shapes/icons (e.g. shade years with known data gaps)
         const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
+        // Make: years after the last one with any recorded make (AASHTO's 2023+ data has none) are all `Unknown`;
+        // shade them, so a make filter's empty bars there don't read as zero.
+        if (makeMode && lastMakeYear && lastMakeYear < yearHi) {
+            const [x0, x1] = timeGranularity === 'year'
+                ? [lastMakeYear + 0.5, yearHi + 0.5]
+                : [`${lastMakeYear}-12-16`, `${yearHi}-12-31`]
+            annShapes.push({
+                type: 'rect', xref: 'x', yref: 'paper', x0, x1, y0: 0, y1: 1,
+                fillcolor: plotColors.gridColor, opacity: 0.35, line: { width: 0 }, layer: 'below',
+            })
+            annTextEls.push({
+                xref: 'x', yref: 'paper', y: 1, yanchor: 'top', showarrow: false,
+                ...(timeGranularity === 'year'
+                    ? { x: (lastMakeYear + yearHi + 1) / 2, xanchor: 'center' as const }
+                    : { x: x0, xanchor: 'left' as const, xshift: 4 }),
+                text: 'No make<br>data', font: { color: plotColors.textColor, size: 11 },
+            })
+        }
 
         // Compute totals for annotations (only when few enough bars to label, not in percentage mode)
         const annotations: Layout['annotations'] = [...annTextEls]
@@ -760,6 +846,8 @@ export default function CrashPlot({
             const yshift = isSingleTrace ? 6 : 10
             const fontSize = isSingleTrace ? 13 : 10
             for (const [x, total] of periodTotals) {
+                // No totals over the shaded make-less years: they'd read as real zeros.
+                if (makeMode && lastMakeYear && parseInt(String(x)) > lastMakeYear) continue
                 annotations.push({
                     x,
                     y: total,
@@ -836,7 +924,7 @@ export default function CrashPlot({
         }
 
         return { traces, layout, computeMs: performance.now() - t0 }
-    }, [data, effectiveStackBy, severities, conditions, effectiveVictimTypes, damages, departures, activeVehicleFacet, measure, counties, mc, selectedMunis, timeGranularity, stackPercent, show12moAvg, height, needsCountyData, activeTrace, plotColors, isDark, cc2mc2mn, plotAnnotations, yearLo, yearHi])
+    }, [data, effectiveStackBy, severities, conditions, effectiveVictimTypes, damages, departures, activeVehicleFacet, makeMode, makeSet, measure, counties, mc, selectedMunis, timeGranularity, stackPercent, show12moAvg, height, needsCountyData, activeTrace, plotColors, isDark, cc2mc2mn, plotAnnotations, yearLo, yearHi])
 
     // Check if we're waiting for county data (need ymccs but have yms)
     const waitingForCountyData = needsCountyData && data && data.length > 0 && !('cc' in data[0])
@@ -869,6 +957,7 @@ export default function CrashPlot({
     if (counties.length === 0) emptyFacets.push("counties")
     if (hasMuniPicker && selectedMunis.length === 0) emptyFacets.push("municipalities")
     if (severities.length === 0) emptyFacets.push("severity levels")
+    if (makeMode && makes?.length === 0) emptyFacets.push("makes")
     const emptySelection = emptyFacets.length > 0
         ? `Select one or more ${emptyFacets.join(" and ")} to view data.`
         : null
@@ -889,7 +978,7 @@ export default function CrashPlot({
     // flash would be visible on every Stack-By / Measure change.
     // `effectiveVictimTypes` is included so toggling `t` from the top
     // nav bumps the revision and forces the layout redraw.
-    const plotKey = `${measure}-${effectiveStackBy}-${effectiveVictimTypes.join('') || 'x'}`
+    const plotKey = `${measure}-${effectiveStackBy}-${effectiveVictimTypes.join('') || 'x'}-${makeMode ? makes?.join(',') ?? 'all' : ''}`
 
     return (
         <div>
@@ -966,6 +1055,7 @@ export default function CrashPlot({
                             // sense for People (would conflate "people in fatal crashes"
                             // including survivors); Damage / Departure are per-vehicle.
                             ...(measure === 'crashes' ? [{ label: 'Severity', data: 'severity' as StackBy }] : []),
+                            ...(measure !== 'people' ? [{ label: 'Make', data: 'make' as StackBy }] : []),
                             ...(measure === 'people' ? [
                                 { label: 'Condition', data: 'condition' as StackBy },
                                 { label: 'Victim Type', data: 'victim_type' as StackBy },
@@ -1002,6 +1092,13 @@ export default function CrashPlot({
                         }))}
                         cb={setSeverities}
                     />
+                    {measure !== 'people' && (
+                        <MakeDropdown
+                            selected={makes}
+                            onChange={setMakes}
+                            label={<Tooltip title={`${MakeDefs.filter}${measure === 'crashes' ? ` ${MakeDefs.crashes}` : ''}`}><span>Make</span></Tooltip>}
+                        />
+                    )}
                     {measure === 'people' && (
                         <Checklist
                             label={<Tooltip title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
@@ -1016,15 +1113,16 @@ export default function CrashPlot({
                         />
                     )}
                     {(measure === 'people' || measure === 'crashes') && (() => {
-                        const locked = !!filters?.typesActive
+                        const locked = !!filters?.typesActive || makeMode
+                        const lockedText = makeMode
+                            ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this."
+                            : "Locked by the page-level victim-type filter (top nav). Clear it there to edit these checkboxes directly."
                         const helpText = measure === 'crashes'
                             ? "Include only crashes involving a person of the selected type(s). Multi-type selections union; a crash matching both driver + pedestrian counts once toward each."
                             : "Who was involved. Filters the victim-type × condition matrix."
                         const checklist = (<Checklist
                             label={
-                                <Tooltip title={locked
-                                    ? "Locked by the page-level victim-type filter (top nav). Clear it there to edit these checkboxes directly."
-                                    : helpText}>
+                                <Tooltip title={locked ? lockedText : helpText}>
                                     <span>Victim Type{locked ? ' 🔒' : ''}</span>
                                 </Tooltip>
                             }
@@ -1039,19 +1137,20 @@ export default function CrashPlot({
                             cb={setVictimTypes}
                         />)
                         return locked ? (
-                            <Tooltip title="Locked by the page-level victim-type filter (top nav). Clear it there to edit these checkboxes directly.">
+                            <Tooltip title={lockedText}>
                                 <div style={{ opacity: 0.55, cursor: 'not-allowed' }}>{checklist}</div>
                             </Tooltip>
                         ) : checklist
                     })()}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title="Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 (and AASHTO 2023+) vehicles all land in Unknown."><span>Damage</span></Tooltip>}
+                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 (and AASHTO 2023+) vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
                             data={Damages.map(d => ({
                                 name: d,
                                 label: <Tooltip title={DamageDefs[d]}><span>{DamageLabels[d]}</span></Tooltip>,
                                 data: d,
                                 checked: damages.includes(d),
+                                disabled: makeMode,
                                 ...(stackBy === 'damage' && { color: DamageColors[d] }),
                             }))}
                             cb={setDamages}
@@ -1059,12 +1158,13 @@ export default function CrashPlot({
                     )}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title="Per-vehicle post-crash disposition (Driven / Left / Towed). Well-coded across all years 2001-2022; AASHTO 2023+ has no vehicles table yet."><span>Departure</span></Tooltip>}
+                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle post-crash disposition (Driven / Left / Towed). Well-coded across all years 2001-2022; AASHTO 2023+ has no vehicles table yet."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Departure</span></Tooltip>}
                             data={Departures.map(dep => ({
                                 name: dep,
                                 label: <Tooltip title={DepartureDefs[dep]}><span>{DepartureLabels[dep]}</span></Tooltip>,
                                 data: dep,
                                 checked: departures.includes(dep),
+                                disabled: makeMode,
                                 ...(stackBy === 'departure' && { color: DepartureColors[dep] }),
                             }))}
                             cb={setDepartures}

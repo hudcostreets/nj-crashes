@@ -18,15 +18,15 @@ export type ParquetResult<T> = {
 /**
  * Hook to load a local parquet file and parse it with hyparquet.
  *
- * @param url - URL to the parquet file (e.g., "/data/njdot/ys.parquet")
+ * @param url - URL to the parquet file (e.g., "/data/njdot/ys.parquet"); `null` loads nothing
  * @param columns - Optional list of columns to read (reads all if not specified)
  */
 export function useParquet<T extends Record<string, unknown>>(
-    url: string,
+    url: string | null,
     columns?: string[],
 ): ParquetResult<T> {
     const [data, setData] = useState<T[] | null>(null)
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState(url !== null)
     const [error, setError] = useState<string | null>(null)
     const [timing, setTiming] = useState<ParquetTiming | null>(null)
 
@@ -36,11 +36,12 @@ export function useParquet<T extends Record<string, unknown>>(
 
         // Reset state when URL changes
         setData(null)
-        setLoading(true)
+        setLoading(url !== null)
         setError(null)
         setTiming(null)
+        if (url === null) return
 
-        async function load() {
+        async function load(url: string) {
             try {
                 // Fetch the parquet file
                 const fetchStart = performance.now()
@@ -106,7 +107,7 @@ export function useParquet<T extends Record<string, unknown>>(
             }
         }
 
-        load()
+        load(url)
 
         return () => {
             cancelled = true

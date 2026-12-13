@@ -126,6 +126,23 @@
 .muniName:hover {
     background: var(--border-primary);
 }
+.makeSearch {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.3em;
+    padding: 0.2em 0.4em;
+    border: 1px solid var(--input-border);
+    border-radius: 3px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 13px;
+}
+.makeCount {
+    margin-left: 0.6em;
+    font-size: 0.8em;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
 
 /* Plot info line */
 .plotInfo {
