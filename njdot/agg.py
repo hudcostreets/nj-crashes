@@ -162,7 +162,12 @@ def compute_aashto_vehicle_facets(vehicles_path: Path) -> pd.DataFrame:
     return combined.reset_index()
 
 
-def load_crashes(path: Path, enrich_legacy_vtc: bool = False, enrich_legacy_vehicles: bool = False) -> pd.DataFrame:
+def load_crashes(
+    path: Path,
+    enrich_legacy_vtc: bool = False,
+    enrich_legacy_vehicles: bool = False,
+    vehicles_path: Path = Path(VEHICLES_PQT),
+) -> pd.DataFrame:
     """Load crashes parquet and add month column.
 
     `enrich_legacy_vtc=True` merges VTC columns from legacy O/P masters via
@@ -177,12 +182,20 @@ def load_crashes(path: Path, enrich_legacy_vtc: bool = False, enrich_legacy_vehi
     schema_cols = set(pq.read_schema(path).names)
     base_cols = ['year', 'cc', 'mc', 'case', 'dt', 'severity', 'tk', 'ti', 'pk', 'pi', 'tv']
     base_cols = [c for c in base_cols if c in schema_cols]  # 'case' is optional
+    # Legacy `crashes.parquet`'s `id` (== its row number) is the `crash_id` that O/P/V rows reference; indexing by it
+    # (not by position) lets a subset of the file, e.g. one county's rows, join the same way.
+    has_id = 'id' in schema_cols
     vtc_present = [c for c in VTC_COLS if c in schema_cols]
     if vtc_present:
         print(f"  VTC columns found: {len(vtc_present)}/{len(VTC_COLS)}")
     else:
         print(f"  No VTC columns in {path.name}, using basic measures only")
-    df = pd.read_parquet(path, columns=base_cols + vtc_present)
+    df = pd.read_parquet(path, columns=base_cols + vtc_present + (['id'] if has_id else []))
+    if has_id:
+        # The pipeline writes `id` as the pandas index (restored as the index on read); a DuckDB extract, as a column.
+        if df.index.name != 'id':
+            df = df.set_index('id')
+        df['crash_id'] = df.index
     df['month'] = pd.to_datetime(df['dt']).dt.month
     df['n'] = 1  # count column
     for c in VTC_COLS + VD_COLS + VEP_COLS:
@@ -203,7 +216,7 @@ def load_crashes(path: Path, enrich_legacy_vtc: bool = False, enrich_legacy_vehi
         df = merged
 
     if enrich_legacy_vehicles:
-        veh = compute_legacy_vehicle_facets(Path(VEHICLES_PQT))
+        veh = compute_legacy_vehicle_facets(vehicles_path)
         merged = df.join(veh, how='left', rsuffix='_veh')
         for c in VD_COLS + VEP_COLS:
             veh_col = f'{c}_veh'
@@ -309,22 +322,19 @@ AGG_CONFIGS = {
 }
 
 
-@click.command('agg')
-@click.option('-i', '--input', 'input_path', default=CRASHES_PQT, help='Input crashes parquet (per-table 2001–2023)')
-@click.option('-A', '--aashto-input', default=AASHTO_SUPPLEMENTED_CRASHES, help='AASHTO crashes parquet (with NJSP-only fatals supplemented in)')
-@click.option('-o', '--output-dir', default=WWW_DATA_DOT, help='Output directory (default: `www/public/data/njdot`)')
-@click.option('-a', '--aggs', default='ys,yms,yccs,ymccs,ymccmc,ymccmcs', help='Comma-separated list of aggregations to generate')
-def agg(input_path: str, aashto_input: str, output_dir: str, aggs: str):
-    """Generate aggregated parquet files for NJDOT crash data."""
-    input_path = Path(input_path)
-    aashto_input = Path(aashto_input)
-    output_dir = Path(output_dir)
-
+def load_combined(
+    input_path: Path,
+    aashto_input: Path,
+    vehicles_path: Path = Path(VEHICLES_PQT),
+    aashto_vehicles_path: Path = Path(AASHTO_SUPPLEMENTED_VEHICLES),
+) -> pd.DataFrame:
+    """One row per crash, every year: legacy per-table crashes (2001–2022) and AASHTO's (2023+), with the per-crash
+    measures the aggregates sum (`MEASURES`). Legacy rows keep their `crash_id`; AASHTO rows have none."""
     print(f"Loading {input_path}...")
     # Legacy crashes.parquet has no VTC cols — enrich from O/P masters via
     # crash_id join, so pre-2023 years populate the 25-cell matrix. Also
     # join vehicles.parquet for per-crash damage/departure facets.
-    df = load_crashes(input_path, enrich_legacy_vtc=True, enrich_legacy_vehicles=True)
+    df = load_crashes(input_path, enrich_legacy_vtc=True, enrich_legacy_vehicles=True, vehicles_path=vehicles_path)
     print(f"  {len(df):,} crashes loaded ({df['year'].min()}-{df['year'].max()})")
 
     if aashto_input.exists():
@@ -342,7 +352,7 @@ def agg(input_path: str, aashto_input: str, output_dir: str, aggs: str):
         # AASHTO vehicles supplement (`njdot aashto vehicles`). Keyed by
         # (year, cc, mc, case). Reset vd/vep cols first so we overwrite the
         # load_crashes backfill (which set vdu=tv for all AASHTO rows).
-        aashto_veh_path = Path(AASHTO_SUPPLEMENTED_VEHICLES)
+        aashto_veh_path = aashto_vehicles_path
         if aashto_veh_path.exists():
             for c in VD_COLS + VEP_COLS:
                 aashto_df[c] = 0
@@ -395,6 +405,23 @@ def agg(input_path: str, aashto_input: str, output_dir: str, aggs: str):
         print(f"  combined: {len(df):,} crashes ({df['year'].min()}-{df['year'].max()})")
     else:
         print(f"  (no AASHTO input at {aashto_input}; skipping 2024+)")
+    return df
+
+
+@click.command('agg')
+@click.option('-i', '--input', 'input_path', default=CRASHES_PQT, help='Input crashes parquet (per-table 2001–2023)')
+@click.option('-A', '--aashto-input', default=AASHTO_SUPPLEMENTED_CRASHES, help='AASHTO crashes parquet (with NJSP-only fatals supplemented in)')
+@click.option('-o', '--output-dir', default=WWW_DATA_DOT, help='Output directory (default: `www/public/data/njdot`)')
+@click.option('-a', '--aggs', default='ys,yms,yccs,ymccs,ymccmc,ymccmcs', help='Comma-separated list of aggregations to generate')
+@click.option('-v', '--vehicles', 'vehicles_path', default=VEHICLES_PQT, help='Legacy vehicles parquet')
+@click.option('-V', '--aashto-vehicles', 'aashto_vehicles_path', default=AASHTO_SUPPLEMENTED_VEHICLES, help='AASHTO vehicles supplement parquet')
+def agg(input_path: str, aashto_input: str, output_dir: str, aggs: str, vehicles_path: str, aashto_vehicles_path: str):
+    """Generate aggregated parquet files for NJDOT crash data."""
+    input_path = Path(input_path)
+    aashto_input = Path(aashto_input)
+    output_dir = Path(output_dir)
+
+    df = load_combined(input_path, aashto_input, Path(vehicles_path), Path(aashto_vehicles_path))
 
     agg_list = [a.strip() for a in aggs.split(',')]
 

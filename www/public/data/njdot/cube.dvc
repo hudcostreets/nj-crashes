@@ -1,0 +1,19 @@
+outs:
+- path: cube
+meta:
+  computation:
+    cmd: env -u PYTHONPATH njdot cube build && env -u PYTHONPATH njdot cube check
+    # A placeholder until its first run (no output hash yet): `side_effect: false` keeps dvx from reading it as one.
+    side_effect: false
+    deps:
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
+      /njdot/data/aashto_supplemented_crashes.parquet: 372d541848b2252a1552a339c234c45a
+      /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
+      /njdot/data/aashto_supplemented_vehicles.parquet: 49608096e7a9ee6931f99b6ba560656d
+      /www/public/data/njdot/ymccmcs: d33ec9eeb0fb5d230acf6157ec2793c6.dir
+    git_deps:
+      /njdot/cube.py: 0a14a5bdd31f16a5aaf281ad958965306caa7c14
+      /njdot/agg.py: 9d5a4f64ec5ab2e58bd57c45cf530e8eaba2255c
+      /njdot/makes.py: e2603945e19370715997af5708e6f3fb239b66ba
+      /www/public/data/njdot/yms.parquet: 449ba6adbea66c4b8255f74d73fa13cf7c95f495
+      /www/public/data/njdot/ymccs.parquet: 21d4965ad8d5d142667e13f9b62c90b228ad89cf
