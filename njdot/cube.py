@@ -17,10 +17,12 @@ multiplies columns and two attributes can't be combined. Here a breakdown is a `
 Measures: `n`, crashes with at least one unit of that value (for crash-level dims, the crashes); `k`, the units.
 Both sum across places and months. Rows with `n = 0` are omitted.
 
-Files (`www/public/data/njdot/cube/`): `s.parquet` (statewide), `cc.parquet` (counties), `mc/<cc>.parquet`
-(a county's municipalities), sorted by `dim`, `val`, place, `y`, `m`, `s`.
+Files (`www/public/data/njdot/cube/<dim>/`, so a page loads only the dims it shows): `s.parquet` (statewide),
+`cc.parquet` (counties), `mc/<cc>.parquet` (a county's municipalities). Columns `val, [cc,] [mc,] y, m, s, n, k`
+(the `dim` is the directory), sorted in that order.
 """
 from pathlib import Path
+from shutil import rmtree
 
 import click
 import numpy as np
@@ -121,7 +123,12 @@ def build_long(df: pd.DataFrame, vehicles_path: Path) -> pd.DataFrame:
 def write(df: pd.DataFrame, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(path, index=False, compression='snappy', row_group_size=1 << 16)
-    print(f'  {path}: {len(df):,} rows, {path.stat().st_size / 1024:.0f} KB')
+
+
+def read(cube_dir: Path, rel: str) -> pd.DataFrame:
+    """One level's rows (`rel`: `s.parquet`, `cc.parquet` or `mc/<cc>.parquet`), every dim, with a `dim` column."""
+    parts = [pd.read_parquet(p).assign(dim=p.relative_to(cube_dir).parts[0]) for p in sorted(cube_dir.glob(f'*/{rel}'))]
+    return pd.concat(parts, ignore_index=True)
 
 
 @click.group('cube')
@@ -140,11 +147,19 @@ def build(aashto_input: str, input_path: str, output_dir: str, vehicles_path: st
     df = load_combined(Path(input_path), Path(aashto_input), Path(vehicles_path), Path(aashto_vehicles_path))
     long = build_long(df, Path(vehicles_path))
     out = Path(output_dir)
-    write(finish(long, []), out / 's.parquet')
-    write(finish(long, ['cc']), out / 'cc.parquet')
+    if out.exists():
+        rmtree(out)
+    levels = {'s.parquet': finish(long, []), 'cc.parquet': finish(long, ['cc'])}
     mc = finish(long, ['cc', 'mc'])
     for cc, g in mc.groupby('cc'):
-        write(g.drop(columns='cc').reset_index(drop=True), out / 'mc' / f'{cc}.parquet')
+        levels[f'mc/{cc}.parquet'] = g.drop(columns='cc')
+    for rel, rows in levels.items():
+        for dim, g in rows.groupby('dim', sort=True):
+            write(g.drop(columns='dim').reset_index(drop=True), out / dim / rel)
+    for d in sorted(out.iterdir()):
+        files = list(d.rglob('*.parquet'))
+        rows = sum(pq.read_metadata(f).num_rows for f in files)
+        print(f'  {d}: {len(files)} files, {rows:,} rows, {sum(f.stat().st_size for f in files) / 1024:,.0f} KB')
 
 
 # Wide column → (dim, val, measure).
@@ -188,12 +203,13 @@ def diff(long: pd.DataFrame, wide: pd.DataFrame, keys: list[str]) -> list[str]:
 def check(cube_dir: str, wide_dir: str):
     """Check the long files against the wide ones: every wide column, every row."""
     c, w = Path(cube_dir), Path(wide_dir)
-    pairs = [(c / 's.parquet', w / 'yms.parquet', ['y', 'm', 's']), (c / 'cc.parquet', w / 'ymccs.parquet', ['y', 'm', 'cc', 's'])]
-    pairs += [(p, w / 'ymccmcs' / p.name, ['y', 'm', 'mc', 's']) for p in sorted((c / 'mc').glob('*.parquet'))]
+    ccs = sorted({p.name for p in c.glob('*/mc/*.parquet')}, key=lambda n: int(n.removesuffix('.parquet')))
+    pairs = [('s.parquet', w / 'yms.parquet', ['y', 'm', 's']), ('cc.parquet', w / 'ymccs.parquet', ['y', 'm', 'cc', 's'])]
+    pairs += [(f'mc/{n}', w / 'ymccmcs' / n, ['y', 'm', 'mc', 's']) for n in ccs]
     failed = 0
-    for lp, wp, keys in pairs:
-        bad = diff(pd.read_parquet(lp), pd.read_parquet(wp), keys)
-        print(f'{lp} vs {wp}: ' + ('ok' if not bad else '; '.join(bad)))
+    for rel, wp, keys in pairs:
+        bad = diff(read(c, rel), pd.read_parquet(wp), keys)
+        print(f'{c}/*/{rel} vs {wp}: ' + ('ok' if not bad else '; '.join(bad)))
         failed += bool(bad)
     if failed:
         raise click.ClickException(f'{failed} of {len(pairs)} files disagree')
