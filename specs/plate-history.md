@@ -28,7 +28,37 @@
   - Licence expiry dates look partly unreliable: the 1st of the month is 4.5× as common as other days, and days 1–12 run ~50% above days 13–31.
   - The expiry dates look birthday-aligned with some noise. Days 13–31 are roughly flat, as birthdays would be. Days 1–12 run ~9k/day high, consistent with a subset whose day and month were swapped. The 1st carries extra ~90k, likely placeholders. If so, expiry month/day plus age gives an approximate birthdate. Confirm on the 2019–2023 overlap with the legacy files, which have real birthdates.
   - **Conclusion**: good for flagging candidates for human review, not for publishing "this driver's prior crashes".
-- **Legacy NJDOT files (2001–2023) are stronger**: `drivers.parquet` and `pedestrians.parquet` keep `dob`, `sex`, `city`, `zip` and `license_state`, and are already on the public bucket. Date of birth + sex + ZIP5 is far more specific than the portal key, though not unique in dense ZIPs. Next: measure its collision rate the same way (age and plate consistency), and bridge 2019–2023 portal people to legacy people via matched crashes.
+- **Legacy NJDOT files (2001–2023)**: `drivers.parquet` and `pedestrians.parquet` keep `dob`, `sex`, `city`, `zip` and `license_state`, and are already on the public bucket.
+
+## Measured: legacy drivers, date of birth + sex + ZIP5 (2026-12-13)
+
+- **Birthdates stop after 2020.** `dob` is filled for 82–86% of drivers in 2001–2020 and 0% in 2021–2023. So the legacy-to-portal bridge (to check expiry ≈ birthday) has only 2019–2020 to work with, and needs the portal's 2019–2020 exports (Crashes Notebook #4).
+- **Usable records**: 7,915,052 drivers in 2001–2020 with a birthdate, M/F sex, an NJ ZIP (07xxx/08xxx), and age 15–99. They form 4,417,271 keys; 1,813,426 keys appear in two or more crashes, for 7,054,864 crash pairs.
+- **Coincidences**, estimated by shuffling ZIPs among drivers of the same sex born in the same decade. That keeps each ZIP's age mix but scatters each person's records, so whatever links survive are chance:
+
+  | | Linked crash pairs | By chance |
+  |---|---|---|
+  | Any years apart (2001–2020) | 7,054,864 | 35% |
+  | ≤ 3 calendar years apart | 3,240,649 | 28% |
+  | ≤ 1 calendar year apart | 1,679,632 | 25% |
+
+  - By ZIP size (records per sex and ZIP over 20 years): 13% by chance where under 5k, 32% at 5–20k, 48% at 20–50k.
+  - Per driver: 30% of records share their key with another crash within a calendar year, against 10% by chance; 47% vs 19% within 3 years. The excess is concentrated in heavy repeaters: the top keys have 30–40 crashes each over 2001–2020, presumably professional drivers.
+  - Placeholder birthdates are a minor factor: the 1st of the month is 1.2× as common as other days, Jan 1 1.4×. Same-day pairs (duplicate reports of one crash) are 27k of the 1.68M one-year pairs.
+  - Missed links (a person who moved ZIP) aren't counted, so this measures precision, not recall.
+- **Conclusion**: a birthdate doesn't make a clean key on its own. 25–35% of links are chance, worse than the portal key after its age check (about 1 in 7 wrong, over ~2 years). Too noisy for person-level histories, especially in dense ZIPs. Usable for aggregate rates (e.g. how often fatal-crash drivers had prior crashes, with the chance rate subtracted) and for flagging candidates for review. Next lever: consistency checks across the linked crashes (licence state, vehicle make/model/year).
+- **Prior crashes, fatal vs. other crashes** (2004–2020 crashes, earlier crash under the same key within 3 years; legacy severity, so "fatal" is the broad definition and includes drivers who weren't at fault):
+
+  | Crash severity | Drivers | With an earlier crash | By chance | Excess |
+  |---|---|---|---|---|
+  | Fatal | 12,015 | 29.0% | 9.7% | 19.3 pts |
+  | Injury | 1,694,312 | 28.3% | 9.8% | 18.5 pts |
+  | Property only | 4,964,545 | 28.1% | 9.7% | 18.4 pts |
+
+  So drivers in fatal crashes are barely more likely than other crash-involved drivers to have crashed in the previous 3 years.
+  - Charged drivers only (a charge on the crash report, a rough proxy for fault): fatal 30.5% vs. 10.0% by chance (20.5 pts, 2,012 drivers), property-only 28.9% vs. 10.2% (18.7 pts). Still a small gap. Only 17% of fatal-crash drivers carry a charge on the report; charges in fatal crashes often come later, from prosecutors, so this proxy is weak there.
+  - The comparison that might show more: against licensed drivers rather than crash-involved ones (needs MVC counts by age/sex/ZIP), or using contributing circumstances for fault.
+- Scratch scripts: `tmp/drivers/{link,link2,prior}.py`, output in `tmp/drivers/*.txt` (not committed).
 
 ## Open design questions
 
