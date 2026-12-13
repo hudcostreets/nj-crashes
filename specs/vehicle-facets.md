@@ -146,7 +146,7 @@ njdot/data/crashes.parquet   ─┼─► njdot agg ─► yms/yccs/ymccs/ymccmc
      Defaulting Vehicles to `damage` stack on first switch.
    - NJTR-1 tooltips wire to `extent_of_damage` + `vehicle_departure` in
      `codes.py`.
-3. **Phase 3** — Make facet:
+3. **Phase 3** — Make facet. **Data done (2026-12-13), as the `make` dim of the long-format cube** (`njdot cube`, `specs/data-cube.md`), not a separate `ymak.parquet`. Normalization (`njdot/makes.py`): an alias table on the first one to three words maps 12.4M legacy vehicle rows to 72 names; 4.9% are blank (`Unknown`) and 1.5% `Other` (1.6% of non-blank), so no top-30 cut or fuzzy pass is needed. AASHTO years (2023+) have no make: `Unknown`. UI not started. The original plan:
    - New stage `njdot/agg_makes.py` → `www/public/data/njdot/ymak.parquet`.
    - Normalize free-text: title-case, common-typo map, top-30 + OTHER.
      Strip model leakage when first token is a known make ("HONDA ACCORD" →

@@ -27,6 +27,16 @@ Goal: filter and group NJDOT crash data by any combination of place, time, crash
 5. UI: a general "filter by / stack by" picker over any dim, instead of per-facet code.
 6. Server-side ad hoc group-by, if the marginals and crosses leave real gaps.
 
+## Phase 1 progress (2026-12-13)
+
+- **`njdot cube build`** (`njdot/cube.py`) writes `www/public/data/njdot/cube/`: `s.parquet` (statewide), `cc.parquet` (counties), `mc/<cc>.parquet` (municipalities). Columns `dim, val, [cc,] [mc,] y, m, s, n, k`: `n` = crashes with at least one unit of the value, `k` = units (crashes, people or vehicles). Both sum across places and months. Severity `s` stays a key on every row, since `CrashPlot` filters every breakdown by it.
+- **Dims**: `all`, `total` (the crash record's `tk ti pk pi tv`), `victim` (role × condition, the wide files' 25 codes), `role`, `damage`, `departure`, and `make` (phase 2's data, done early: `njdot/makes.py`). Codes and units are in the module docstring.
+- **Shared loading**: `njdot agg`'s per-crash frame moved into `agg.load_combined()`, which both commands use, so the two can't drift. Vehicle facets join on the crashes' `id` (== row number) instead of position, so a one-county extract joins the same way.
+- **`njdot cube check`** pivots the long rows back to every wide column (`n`, totals, the 25 victim cells, damage, departure, `n_d/o/p/b`) and requires equality on every row of `yms`, `ymccs` and each `ymccmcs/<cc>`. The build also asserts the makes count the same vehicles as the damage tiers.
+- **Verified on Sussex** (all rows of cc 19 extracted from the public remote): `njdot agg` on the extract reproduces the committed `ymccmcs/19.parquet` value for value, and the cube checks clean against it at all three levels. Sussex: 214k municipal rows (433 KB) against 12k wide (178 KB); 67 makes.
+- **Stage**: `www/public/data/njdot/cube.dvc` (placeholder until its first run). The full build runs in CI, not on the laptop.
+- **Not yet**: `CrashPlot` reading the cube (and a make filter / stack in its UI); makes for 2024+ from the portal's vehicle table.
+
 ## Open questions
 
 - **Which years?** Legacy 2001–2023 vs. portal 2019+ overlap for 2019–2023. Pick per `njdot-portal-tables.md` step 3, then harmonize codes (vehicle type, condition) across the two.

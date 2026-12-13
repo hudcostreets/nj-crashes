@@ -1,0 +1,199 @@
+"""NJDOT crash counts in long format: one row per (place, year, month, severity, dimension, value).
+
+The wide aggregates (`njdot agg`: `yms` / `ymccs` / `ymccmcs`) give each breakdown its own columns, so a new attribute
+multiplies columns and two attributes can't be combined. Here a breakdown is a `dim`, and each of its values a row
+(`specs/data-cube.md`):
+
+| `dim`       | `val`                                     | unit    |
+|-------------|-------------------------------------------|---------|
+| `all`       | `''`                                      | crash   |
+| `total`     | `tk` `ti` `pk` `pi` `tv` (the crash record's totals: killed, injured, pedestrians killed / injured, vehicles) | person / vehicle |
+| `victim`    | role × condition, as the wide files' columns: `df` … `un` (role `d`river, `o`ccupant, `p`edestrian, `b`icyclist, `u`nknown; condition `f`atal, `s`erious, `m`inor, `p`ossible, `n`one) | person |
+| `role`      | `d` `o` `p` `b` `u`                       | person  |
+| `damage`    | `n`one `m`inor m`o`derate disabling (`x`) `u`nknown | vehicle |
+| `departure` | `d`riven `l`eft at scene `t`owed `u`nknown | vehicle |
+| `make`      | `Toyota`, …, `Other`, `Unknown` (`njdot/makes.py`; vehicles from 2023 on, AASHTO's, have no make: `Unknown`) | vehicle |
+
+Measures: `n`, crashes with at least one unit of that value (for crash-level dims, the crashes); `k`, the units.
+Both sum across places and months. Rows with `n = 0` are omitted.
+
+Files (`www/public/data/njdot/cube/`): `s.parquet` (statewide), `cc.parquet` (counties), `mc/<cc>.parquet`
+(a county's municipalities), sorted by `dim`, `val`, place, `y`, `m`, `s`.
+"""
+from pathlib import Path
+
+import click
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+from njdot.agg import CONDITIONS, VD_COLS, VEP_COLS, VICTIM_TYPES, VTC_COLS, load_combined
+from njdot.makes import UNKNOWN, normalize_make
+from njdot.paths import (
+    AASHTO_SUPPLEMENTED_CRASHES, AASHTO_SUPPLEMENTED_VEHICLES, CRASHES_PQT, VEHICLES_PQT, WWW_DATA_DOT,
+)
+
+KEYS = ['year', 'month', 'cc', 'mc', 'severity']
+SHORT = {'year': 'y', 'month': 'm', 'cc': 'cc', 'mc': 'mc', 'severity': 's'}
+
+# dim → val → the per-crash count column it sums.
+DIMS: dict[str, dict[str, str]] = {
+    'all': {'': 'n'},
+    'total': {c: c for c in ['tk', 'ti', 'pk', 'pi', 'tv']},
+    'victim': {c: c for c in VTC_COLS},
+    'role': {vt: f'role_{vt}' for vt in VICTIM_TYPES},
+    'damage': {c.removeprefix('vd'): c for c in VD_COLS},
+    'departure': {c.removeprefix('vep'): c for c in VEP_COLS},
+}
+COLS = ['dim', 'val', 'cc', 'mc', 'y', 'm', 's', 'n', 'k']
+
+
+def count_rows(df: pd.DataFrame, dims: dict[str, dict[str, str]] = DIMS) -> pd.DataFrame:
+    """Long rows at the finest level (`KEYS`), from one row per crash with the count columns `dims` name."""
+    frames = []
+    for dim, vals in dims.items():
+        cols = list(vals.values())
+        x = df[KEYS + cols].copy()
+        for c in cols:
+            x[f'{c}__n'] = (x[c] > 0).astype('int32')
+        g = x.groupby(KEYS, observed=True, dropna=False).sum()
+        k = g[cols].rename(columns={c: v for v, c in vals.items()}).stack().rename('k')
+        n = g[[f'{c}__n' for c in cols]].rename(columns={f'{c}__n': v for v, c in vals.items()}).stack().rename('n')
+        long = pd.concat([n, k], axis=1).rename_axis(KEYS + ['val']).reset_index()
+        long.insert(0, 'dim', dim)
+        frames.append(long[long['n'] > 0])
+    return pd.concat(frames, ignore_index=True)
+
+
+def make_rows(df: pd.DataFrame, vehicles_path: Path) -> pd.DataFrame:
+    """Long `make` rows at the finest level. Each crash's vehicles are its legacy vehicle rows, by normalized make;
+    a crash without any (AASHTO's, or an unmatched legacy one) puts its vehicle count (the damage total) under
+    `Unknown`. So the makes sum to the same vehicles as `damage`."""
+    # 12M rows, 215k distinct strings: read `make` as a dictionary, and normalize each distinct value once.
+    v = pq.read_table(vehicles_path, columns=['crash_id', 'make'], read_dictionary=['make']).to_pandas()
+    names = [normalize_make(raw) for raw in v['make'].cat.categories]
+    vals = sorted(set(names) | {UNKNOWN})
+    to_val = np.array([vals.index(n) for n in names] + [vals.index(UNKNOWN)], dtype='int16')  # last: null `make`
+    v['val'] = pd.Categorical.from_codes(to_val[v['make'].cat.codes.to_numpy()], categories=vals)
+    per = v.groupby(['crash_id', 'val'], observed=True).size().rename('k').reset_index()
+    per['val'] = per['val'].astype(str)
+
+    crashes = df[KEYS + ['crash_id']].copy()
+    crashes['vehicles'] = df[VD_COLS].sum(axis=1)
+    known = crashes.dropna(subset=['crash_id']).astype({'crash_id': 'int64'})
+    listed = known.merge(per, on='crash_id', how='inner')
+    unlisted = crashes[~crashes['crash_id'].isin(per['crash_id']) & (crashes['vehicles'] > 0)]
+    unlisted = unlisted.assign(val=UNKNOWN, k=unlisted['vehicles'])
+    rows = pd.concat([listed[KEYS + ['val', 'k']], unlisted[KEYS + ['val', 'k']]], ignore_index=True)
+    out = rows.groupby(KEYS + ['val'], observed=True, dropna=False).agg(n=('k', 'size'), k=('k', 'sum')).reset_index()
+    out.insert(0, 'dim', 'make')
+    return out
+
+
+def with_roles(df: pd.DataFrame) -> pd.DataFrame:
+    """Add each crash's people per role (`role_d` …), summed over conditions."""
+    df = df.copy()
+    for vt in VICTIM_TYPES:
+        df[f'role_{vt}'] = df[[f'{vt}{c}' for c in CONDITIONS]].sum(axis=1)
+    return df
+
+
+def finish(long: pd.DataFrame, place: list[str]) -> pd.DataFrame:
+    """Sum `long` (finest-level rows) to `place` (`[]`, `['cc']` or `['cc', 'mc']`), short names, sorted, typed.
+    Rows missing a key of this level drop out here, as in the wide files: a crash with no municipality counts toward
+    its county and the state."""
+    keys = ['dim', 'val'] + place + ['year', 'month', 'severity']
+    g = long.groupby(keys, observed=True)[['n', 'k']].sum().reset_index().rename(columns=SHORT)
+    g = g.sort_values([SHORT.get(c, c) for c in keys], kind='stable', ignore_index=True)
+    types = {'y': 'int16', 'm': 'int8', 'cc': 'int8', 'mc': 'int16', 'n': 'int32', 'k': 'int32'}
+    return g.astype({c: t for c, t in types.items() if c in g.columns})[[c for c in COLS if c in g.columns]]
+
+
+def build_long(df: pd.DataFrame, vehicles_path: Path) -> pd.DataFrame:
+    df = with_roles(df.reset_index(drop=True))
+    long = pd.concat([count_rows(df), make_rows(df, vehicles_path)], ignore_index=True)
+    # Makes and damage tiers count the same vehicles.
+    tot = long[long['dim'].isin(['make', 'damage'])].groupby('dim')['k'].sum()
+    assert tot['make'] == tot['damage'], f'make vehicles {tot["make"]:,} != damage vehicles {tot["damage"]:,}'
+    return long
+
+
+def write(df: pd.DataFrame, path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path, index=False, compression='snappy', row_group_size=1 << 16)
+    print(f'  {path}: {len(df):,} rows, {path.stat().st_size / 1024:.0f} KB')
+
+
+@click.group('cube')
+def cube():
+    """Long-format crash counts (`specs/data-cube.md`)."""
+
+
+@cube.command('build')
+@click.option('-A', '--aashto-input', default=AASHTO_SUPPLEMENTED_CRASHES, help='AASHTO crashes parquet')
+@click.option('-i', '--input', 'input_path', default=CRASHES_PQT, help='Legacy crashes parquet')
+@click.option('-o', '--output-dir', default=f'{WWW_DATA_DOT}/cube', help='Output directory')
+@click.option('-v', '--vehicles', 'vehicles_path', default=VEHICLES_PQT, help='Legacy vehicles parquet')
+@click.option('-V', '--aashto-vehicles', 'aashto_vehicles_path', default=AASHTO_SUPPLEMENTED_VEHICLES, help='AASHTO vehicles supplement parquet')
+def build(aashto_input: str, input_path: str, output_dir: str, vehicles_path: str, aashto_vehicles_path: str):
+    """Write the long-format files."""
+    df = load_combined(Path(input_path), Path(aashto_input), Path(vehicles_path), Path(aashto_vehicles_path))
+    long = build_long(df, Path(vehicles_path))
+    out = Path(output_dir)
+    write(finish(long, []), out / 's.parquet')
+    write(finish(long, ['cc']), out / 'cc.parquet')
+    mc = finish(long, ['cc', 'mc'])
+    for cc, g in mc.groupby('cc'):
+        write(g.drop(columns='cc').reset_index(drop=True), out / 'mc' / f'{cc}.parquet')
+
+
+# Wide column → (dim, val, measure).
+WIDE = {
+    'n': ('all', '', 'k'),
+    **{c: ('total', c, 'k') for c in ['tk', 'ti', 'pk', 'pi', 'tv']},
+    **{c: ('victim', c, 'k') for c in VTC_COLS},
+    **{c: ('damage', c.removeprefix('vd'), 'k') for c in VD_COLS},
+    **{c: ('departure', c.removeprefix('vep'), 'k') for c in VEP_COLS},
+    **{f'n_{vt}': ('role', vt, 'n') for vt in ['d', 'o', 'p', 'b']},
+}
+
+
+def to_wide(long: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
+    """The wide columns `WIDE` names, from long rows."""
+    parts = []
+    for col, (dim, val, measure) in WIDE.items():
+        x = long[(long['dim'] == dim) & (long['val'] == val)]
+        parts.append(x.set_index(keys)[measure].rename(col))
+    return pd.concat(parts, axis=1).fillna(0).astype('int64')
+
+
+def diff(long: pd.DataFrame, wide: pd.DataFrame, keys: list[str]) -> list[str]:
+    """Mismatches between long rows and a wide file, as `col: n rows` lines (none: they agree)."""
+    a = to_wide(long, keys)
+    b = wide.set_index(keys)
+    idx = a.index.union(b.index)
+    out = []
+    for col in WIDE:
+        x = a[col].reindex(idx, fill_value=0)
+        y = b[col].reindex(idx, fill_value=0).astype('int64') if col in b.columns else pd.Series(0, index=idx)
+        bad = (x != y).sum()
+        if bad:
+            out.append(f'{col}: {bad} rows (long {x.sum():,}, wide {y.sum():,})')
+    return out
+
+
+@cube.command('check')
+@click.option('-c', '--cube-dir', default=f'{WWW_DATA_DOT}/cube', help='Long-format files')
+@click.option('-w', '--wide-dir', default=WWW_DATA_DOT, help='Wide files (`yms`, `ymccs`, `ymccmcs/`)')
+def check(cube_dir: str, wide_dir: str):
+    """Check the long files against the wide ones: every wide column, every row."""
+    c, w = Path(cube_dir), Path(wide_dir)
+    pairs = [(c / 's.parquet', w / 'yms.parquet', ['y', 'm', 's']), (c / 'cc.parquet', w / 'ymccs.parquet', ['y', 'm', 'cc', 's'])]
+    pairs += [(p, w / 'ymccmcs' / p.name, ['y', 'm', 'mc', 's']) for p in sorted((c / 'mc').glob('*.parquet'))]
+    failed = 0
+    for lp, wp, keys in pairs:
+        bad = diff(pd.read_parquet(lp), pd.read_parquet(wp), keys)
+        print(f'{lp} vs {wp}: ' + ('ok' if not bad else '; '.join(bad)))
+        failed += bool(bad)
+    if failed:
+        raise click.ClickException(f'{failed} of {len(pairs)} files disagree')

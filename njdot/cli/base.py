@@ -294,7 +294,9 @@ except ImportError:
 from njdot.aashto import aashto
 from njdot.agg import agg
 from njdot.cmymc import cmymc
+from njdot.cube import cube
 
 njdot.add_command(aashto)
 njdot.add_command(agg)
 njdot.add_command(cmymc)
+njdot.add_command(cube)
