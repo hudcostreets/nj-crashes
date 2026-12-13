@@ -6,11 +6,11 @@ meta:
     cmd: ./deploy-worker.sh prod
     side_effect: true
     git_deps:
-      deploy-worker.sh: e6c9fdc35080305df68c702be128d54da2ba1e87
-      wrangler.toml: df0bfaa9ba3c730f2e9aa4eb35e5d48c8c3033b3
-      worker: 149bcc92ea7c6bd59334cf37cb10587f204586b5
+      deploy-worker.sh: 5abc2e8e59bb2fac21dbb850b2ea12122440ebae
+      wrangler.toml: 29928ecc1d5751e2190b3315a541402438809a91
+      worker: 6a36e5a4244f699b5731044105f2175bf89cc301
       deploy.sh: ac36bd7084941cf7db0b57772dc6524aa40173ae
-      src: 385bf02ee7d0e025d771c42d714450bc60cf826e
-      public: 9ddbaf2d6f41f73ebfcc485240ee5b480e369b8e
-      package.json: 27bb0375bb163ff2eabffec233ce3240d1a59b41
+      src: 50e2e1cbedc5a5ee97817d14cfcd0c00e342a75f
+      public: a5344effa5cddfb76635b840b8c1b8673edaaec2
+      package.json: a8c517d7b7667741800ba25f97bce2a41ea46c64
       functions: 48171a2aa21c60fcf33347a3e0b7c04a798e8f4d
