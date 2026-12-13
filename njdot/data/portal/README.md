@@ -29,7 +29,7 @@ Values are otherwise as NJDOT published them.
 - A few hundred free-text values are blank, because they contained something like a phone number or ID.
 - `sex` and `state` are renamed `sexcode` and `statecode`, because many tools can't tell them from `Sex` and `State`.
 
-Made by `njdot aashto portal` ([code][code], [columns][schema]).
+Made by `njdot aashto portal` ([code][code], [columns][schema]). `njdot aashto portal-stats` adds each snapshot's daily crash counts by county to `www/public/data/njdot/portal-snapshots.parquet`, behind the [freshness page](https://crashes.hccs.dev/njdot/portal).
 
 ## Example
 

@@ -6,6 +6,7 @@ Subcommands exposed via `njdot aashto`:
   - `vehicles`   — AASHTO vehicles → DOTr-style vehicles supplement (damage + departure)
   - `supplement` — combine AASHTO + NJSP-only fatals + per-crash VTC matrix
   - `portal`     — portal "Raw Tables" CSVs (2019+) → parquet, minus personal details
+  - `portal-stats` — each portal snapshot's daily crash counts by county (freshness page)
 
 The lower-level `normalize.py` (Crash.csv → AASHTO per-table parquets) is
 still a `uv run --script` entrypoint since it only runs locally after a
@@ -25,9 +26,11 @@ from njdot.aashto.to_njdot_persons import persons
 from njdot.aashto.to_njdot_vehicles import vehicles
 from njdot.aashto.supplement_with_sp import supplement
 from njdot.aashto.portal import portal
+from njdot.aashto.portal_stats import portal_stats
 
 aashto.add_command(schema)
 aashto.add_command(persons)
 aashto.add_command(vehicles)
 aashto.add_command(supplement)
 aashto.add_command(portal)
+aashto.add_command(portal_stats)

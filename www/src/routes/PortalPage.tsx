@@ -1,0 +1,274 @@
+/** `/njdot/portal`: how complete each NJDOT Crash Data Portal snapshot looks.
+ *  Backed by `portal-snapshots.parquet` (`njdot aashto portal-stats`) and NJSP's
+ *  monthly deaths. */
+import { useMemo } from "react"
+import { Link } from "react-router-dom"
+import type { Layout, PlotData } from "plotly.js"
+import { Head } from "@/src/lib/head"
+import PlotWrapper from "@/src/lib/plot-wrapper"
+import { useParquet } from "@/src/lib/useParquet"
+import { usePlotColors } from "@/src/hooks/usePlotColors"
+import { Counties } from "@/src/njdot/data"
+
+const { floor, max } = Math
+
+type SnapRow = {
+    fetched: string
+    date: Date | string | number
+    cc: number
+    crashes: number
+    fatal: number
+    deaths: number
+    injury: number
+}
+
+type NjspMonth = {
+    cc: number | null
+    year: number
+    month: number
+    fatalities: number | bigint
+}
+
+/** Portal snapshots count as complete for a week with at least this share of last year's crashes. */
+const COMPLETE = 0.95
+/** Weeks shown in the county table, ending with the snapshot's last. */
+const COUNTY_WEEKS = 10
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const DAY = 86400e3
+
+const toDate = (d: Date | string | number) =>
+    d instanceof Date ? d : typeof d === "number" ? new Date(d) : new Date(`${d}T00:00:00Z`)
+const dayOfYear = (d: Date) => floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY)
+/** Week of the year: week 0 is Jan 1–7, so a week covers the same days every year. */
+const weekOf = (d: Date) => floor(dayOfYear(d) / 7)
+const weekStart = (year: number, week: number) => new Date(Date.UTC(year, 0, 1 + 7 * week))
+const fmtDay = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
+const fmtLong = (d: Date) => `${fmtDay(d)}, ${d.getUTCFullYear()}`
+const pct = (r: number) => `${Math.round(100 * r)}%`
+/** Cell fill: clear at `COMPLETE` and above, deepening red below it. */
+const shade = (r: number | null) => {
+    if (r === null || r >= COMPLETE) return "transparent"
+    const a = Math.min(1, (COMPLETE - r) / 0.6)
+    return `rgba(217, 83, 79, ${(0.15 + 0.7 * a).toFixed(2)})`
+}
+
+type Year = {
+    year: number
+    fetched: string
+    crashes: number
+    fatal: number
+    last: Date
+    rows: (SnapRow & { d: Date })[]
+}
+
+/** Each year's latest snapshot. */
+function latestByYear(data: SnapRow[]): Map<number, Year> {
+    const years = new Map<number, Year>()
+    for (const r of data) {
+        const d = toDate(r.date)
+        const year = d.getUTCFullYear()
+        let y = years.get(year)
+        if (y && y.fetched > r.fetched) continue
+        if (!y || y.fetched < r.fetched) {
+            y = { year, fetched: r.fetched, crashes: 0, fatal: 0, last: d, rows: [] }
+            years.set(year, y)
+        }
+        y.crashes += Number(r.crashes)
+        y.fatal += Number(r.fatal)
+        if (d > y.last) y.last = d
+        y.rows.push({ ...r, d })
+    }
+    return years
+}
+
+/** Crashes per week of the year, optionally for one county. */
+function weekly(y: Year, cc?: number): number[] {
+    const n = new Array(53).fill(0)
+    for (const r of y.rows) if (cc === undefined || r.cc === cc) n[weekOf(r.d)] += Number(r.crashes)
+    return n
+}
+
+export default function PortalPage() {
+    const snaps = useParquet<SnapRow>("/data/njdot/portal-snapshots.parquet")
+    const njsp = useParquet<NjspMonth>("/njsp/monthly.parquet", ["cc", "mc", "year", "month", "fatalities"])
+    const colors = usePlotColors()
+
+    const model = useMemo(() => {
+        if (!snaps.data) return null
+        const years = latestByYear(snaps.data)
+        const cur = years.get(max(...years.keys()))!
+        const prev = years.get(cur.year - 1)
+        // Weeks the current snapshot covers in full.
+        const lastWeek = weekOf(new Date(cur.last.getTime() + DAY)) - 1
+        const curW = weekly(cur)
+        const prevW = prev ? weekly(prev) : null
+        // The first week, counting back from the last, that's at least `COMPLETE` of last year's.
+        let completeThrough: number | null = null
+        if (prevW) for (let w = lastWeek; w >= 0; w--) if (curW[w] >= COMPLETE * prevW[w]) { completeThrough = w; break }
+        return { years, cur, prev, lastWeek, curW, prevW, completeThrough }
+    }, [snaps.data])
+
+    const weeklyPlot = useMemo(() => {
+        if (!model) return null
+        const { cur, prev, lastWeek, curW, prevW, completeThrough } = model
+        const weeks = [...Array(lastWeek + 1).keys()]
+        const x = weeks.map(w => weekStart(cur.year, w).toISOString().slice(0, 10))
+        const traces: Partial<PlotData>[] = [{
+            type: "bar", name: String(cur.year), x, y: weeks.map(w => curW[w]),
+            customdata: weeks.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
+            marker: { color: weeks.map(w => completeThrough === null || w <= completeThrough ? "#5b8fd9" : "#e8a33d") },
+            hovertemplate: `Week of %{x|%b %-d}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
+        }]
+        if (prev && prevW) traces.push({
+            type: "scatter", mode: "lines", name: String(prev.year), x, y: weeks.map(w => prevW[w]),
+            line: { color: colors.textColor, width: 1.5, dash: "dot", shape: "hvh" },
+            hovertemplate: `Same week of ${prev.year}: <b>%{y:,}</b><extra></extra>`,
+        })
+        const layout: Partial<Layout> = {
+            height: 380, margin: { t: 10, r: 15, b: 40, l: 55 },
+            paper_bgcolor: "transparent", plot_bgcolor: "transparent",
+            font: { color: colors.textColor },
+            xaxis: { type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor },
+            yaxis: { title: { text: "Crashes per week" }, gridcolor: colors.gridColor, rangemode: "tozero" },
+            legend: { orientation: "h", x: 0, y: 1.08 },
+            bargap: 0.15,
+        }
+        return { traces, layout }
+    }, [model, colors])
+
+    const countyTable = useMemo(() => {
+        if (!model?.prev) return null
+        const { cur, prev, lastWeek } = model
+        const weeks = [...Array(COUNTY_WEEKS).keys()].map(i => lastWeek - COUNTY_WEEKS + 1 + i).filter(w => w >= 0)
+        const ccs = Object.keys(Counties).map(Number).filter(cc => cc >= 1 && cc <= 21)
+        const rows = ccs.map(cc => {
+            const c = weekly(cur, cc), p = weekly(prev, cc)
+            return { cc, r: weeks.map(w => p[w] ? c[w] / p[w] : null) }
+        })
+        // Slowest counties (lowest share over the last 4 weeks) at the top.
+        const recent = (r: (number | null)[]) => r.slice(-4).reduce<number>((s, v) => s + (v ?? 0), 0)
+        rows.sort((a, b) => recent(a.r) - recent(b.r))
+        return { weeks: weeks.map(w => fmtDay(weekStart(cur.year, w))), rows, prevYear: prev.year }
+    }, [model])
+
+    const deathsPlot = useMemo(() => {
+        if (!model || !njsp.data) return null
+        const months: string[] = []
+        const portal: number[] = []
+        const sp: number[] = []
+        const spBy = new Map<string, number>()
+        for (const r of njsp.data) if (r.cc === null || r.cc === undefined) spBy.set(`${r.year}-${r.month}`, Number(r.fatalities))
+        for (const y of [...model.years.values()].sort((a, b) => a.year - b.year)) {
+            const n = new Array(12).fill(0)
+            for (const r of y.rows) n[r.d.getUTCMonth()] += Number(r.deaths)
+            const lastMonth = y.last.getUTCMonth()
+            for (let m = 0; m <= lastMonth; m++) {
+                months.push(`${y.year}-${String(m + 1).padStart(2, "0")}-01`)
+                portal.push(n[m])
+                sp.push(spBy.get(`${y.year}-${m + 1}`) ?? 0)
+            }
+        }
+        const traces: Partial<PlotData>[] = [
+            {
+                type: "bar", name: "NJDOT portal", x: months, y: portal,
+                customdata: portal.map((p, i) => sp[i] ? pct(p / sp[i]) : ""),
+                marker: { color: "#d9534f" },
+                hovertemplate: `%{x|%b %Y}: <b>%{y}</b> deaths in the portal · %{customdata} of NJSP's<extra></extra>`,
+            },
+            {
+                type: "scatter", mode: "lines+markers", name: "NJ State Police", x: months, y: sp,
+                line: { color: colors.textColor, width: 1.5 }, marker: { size: 4 },
+                hovertemplate: `%{x|%b %Y}: <b>%{y}</b> deaths per NJSP<extra></extra>`,
+            },
+        ]
+        const layout: Partial<Layout> = {
+            height: 340, margin: { t: 10, r: 15, b: 40, l: 55 },
+            paper_bgcolor: "transparent", plot_bgcolor: "transparent",
+            font: { color: colors.textColor },
+            xaxis: { type: "date", tickformat: "%b\n%Y", dtick: "M3", gridcolor: colors.gridColor },
+            yaxis: { title: { text: "Deaths per month" }, gridcolor: colors.gridColor, rangemode: "tozero" },
+            legend: { orientation: "h", x: 0, y: 1.1 },
+        }
+        return { traces, layout }
+    }, [model, njsp.data, colors])
+
+    const p = { fontSize: "0.95em", lineHeight: 1.55, margin: "0 0 0.8em" }
+    const h2 = { fontSize: "1.15em", margin: "1.8em 0 0.4em" }
+    const th = { textAlign: "right" as const, padding: "3px 10px", borderBottom: `1px solid ${colors.gridColor}` }
+    const td = { textAlign: "right" as const, padding: "3px 10px", fontVariantNumeric: "tabular-nums" as const }
+    const cur = model?.cur
+    const completeThrough = model?.completeThrough
+    const firstShort = completeThrough !== null && completeThrough !== undefined && cur && completeThrough < model!.lastWeek
+        ? weekStart(cur.year, completeThrough + 1) : null
+
+    return (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "1em 1.5em 4em", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <Head
+                title="How complete is NJDOT's crash portal? — NJ Car Crash Data"
+                description="Each NJDOT Crash Data Portal export, compared with the year before and with NJ State Police counts, to show how long crashes take to appear." />
+            <h1 style={{ fontSize: "1.5em", margin: "0 0 0.4em" }}>How complete is NJDOT's crash portal?</h1>
+            <p style={p}>
+                NJDOT's <a href="https://njdot.aashtowaresafety.net/njdot-crash-data-portal" target="_blank" rel="noreferrer">Crash Data Portal</a> has every police-reported crash from 2019 on, but recent weeks are always incomplete: reports arrive and get corrected for months. We keep each export the portal gives us, and compare them here with the year before and with NJ State Police fatal-crash counts.
+            </p>
+            {snaps.loading && <p style={{ opacity: 0.7 }}>Loading…</p>}
+            {snaps.error && <p style={{ color: "salmon" }}>Error: {snaps.error}</p>}
+            {model && (
+                <table style={{ borderCollapse: "collapse", fontSize: "0.9em", margin: "0.4em 0 1em" }}>
+                    <thead><tr>
+                        <th style={{ ...th, textAlign: "left" }}>Year</th>
+                        <th style={th}>Exported</th>
+                        <th style={th}>Crashes</th>
+                        <th style={th}>Fatal crashes</th>
+                        <th style={th}>Latest crash</th>
+                    </tr></thead>
+                    <tbody>{[...model.years.values()].sort((a, b) => b.year - a.year).map(y => (
+                        <tr key={y.year}>
+                            <td style={{ ...td, textAlign: "left" }}>{y.year}</td>
+                            <td style={td}>{fmtLong(new Date(y.fetched))}</td>
+                            <td style={td}>{y.crashes.toLocaleString()}</td>
+                            <td style={td}>{y.fatal.toLocaleString()}</td>
+                            <td style={td}>{fmtLong(y.last)}</td>
+                        </tr>
+                    ))}</tbody>
+                </table>
+            )}
+
+            {weeklyPlot && cur && model?.prev && <>
+                <h2 style={h2}>Crashes per week, {cur.year} vs. {cur.year - 1}</h2>
+                <p style={p}>
+                    {firstShort
+                        ? <>As exported on {fmtLong(new Date(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks (orange) have fewer, mostly because their reports haven't arrived yet.</>
+                        : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
+                </p>
+                <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} />
+            </>}
+
+            {countyTable && <>
+                <h2 style={h2}>By county: share of {countyTable.prevYear}'s crashes, last {COUNTY_WEEKS} weeks</h2>
+                <p style={p}>Each cell is a week's crashes as a share of the same week of {countyTable.prevYear}. Counties whose police departments report slowly fall behind first; slowest at the top.</p>
+                <div style={{ overflowX: "auto" }}>
+                    <table style={{ borderCollapse: "collapse", fontSize: "0.82em" }}>
+                        <thead><tr>
+                            <th style={{ ...th, textAlign: "left" }}>Week of</th>
+                            {countyTable.weeks.map(w => <th key={w} style={{ ...th, whiteSpace: "nowrap" }}>{w}</th>)}
+                        </tr></thead>
+                        <tbody>{countyTable.rows.map(({ cc, r }) => (
+                            <tr key={cc}>
+                                <td style={{ ...td, textAlign: "left", whiteSpace: "nowrap" }}>{Counties[cc]}</td>
+                                {r.map((v, i) => <td key={i} style={{ ...td, background: shade(v) }}>{v === null ? "" : pct(v)}</td>)}
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+            </>}
+
+            {deathsPlot && <>
+                <h2 style={h2}>Deaths per month: portal vs. NJ State Police</h2>
+                <p style={p}>
+                    Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
+                </p>
+                <PlotWrapper data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} />
+            </>}
+        </div>
+    )
+}
