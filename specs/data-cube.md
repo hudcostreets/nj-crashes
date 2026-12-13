@@ -1,0 +1,33 @@
+# A sliceable crash cube: geo × time × crash × victim × vehicle
+
+Goal: filter and group NJDOT crash data by any combination of place, time, crash, victim and vehicle attributes. Example: "pedestrians killed or seriously injured by SUVs in Hudson County, by year", or "crashes involving a Dodge Ram, by municipality".
+
+## Where things stand (2026-12-13)
+
+- **Aggregates are a fixed, wide cube.** `yms` / `ymccs` / `ymccmc[s]` (`www/public/data/njdot/`) are keyed `(y, m, cc[, mc], s)` with `s` = crash severity. Every other breakdown is its own column: victims by type × condition (`df`…`un`), vehicle damage (`vd*`), departure (`vep*`), counts by role (`n_d/n_o/n_p/n_b`). Each new attribute multiplies columns, and a combination like victim type × vehicle make can't be expressed at all.
+- **Facets**: Damage and Departure have shipped (`vehicle-facets.md` phases 1, 2 and 4). Make is specced (phase 3; ROADMAP (k)) but not built. Model isn't started.
+- **Row-level data** exists: legacy `crashes` / `vehicles` / `drivers` / `occupants` / `pedestrians` parquets (2001–2023), also in D1 behind `crashes-api` (per-crash lookups and lists, no group-by). The portal tables (2019+, `njdot-portal-tables.md`) add per-person and per-vehicle rows for recent years.
+- **Reads**: app pages are moving off DuckDB-WASM onto hyparquet range reads (`off-duckdb-wasm.md`). `/sql` keeps DuckDB-WASM for ad hoc queries.
+
+## Proposal
+
+1. **Long-format marginal cubes** replace the wide aggregates. Rows are `(y, m, cc, mc, dim, val) → crashes, killed, seriously injured, …`, one block of rows per dimension: severity, victim role × condition, vehicle type, make, model, model year, damage, victim age band, sex, crash type, light, weather, …
+   - A new attribute adds rows, not columns. Make and model become `dim='make', val='Toyota'`.
+   - Sorted by `(dim, cc, mc, y)` so hyparquet reads one dimension for one place.
+   - Top-N plus `OTHER` for high-cardinality dims (make, model), per the normalization in `vehicle-facets.md` phase 3.
+2. **Selected 2-D crosses** for the combinations people ask for, e.g. victim role × vehicle type and victim role × make: `dim='role×vtype'`, `val='pedestrian|SUV'`. Each cross is a deliberate addition. The full cross product is too large to precompute.
+3. **Ad hoc beyond those**: the per-person and per-vehicle fact tables on the public bucket, queryable from `/sql` today. A server-side group-by endpoint (D1, or DuckDB in a container over R2) is a later phase, once we know which queries the marginals miss.
+
+## Phases
+
+1. Generator for the long format covering today's dimensions, plus a `CrashPlot` read path, with every total checked against the wide files.
+2. Make normalization and the make dim (`vehicle-facets.md` phase 3), then model.
+3. Victim age band and sex; crash-level conditions.
+4. 2-D crosses: role × vehicle type, role × make.
+5. UI: a general "filter by / stack by" picker over any dim, instead of per-facet code.
+6. Server-side ad hoc group-by, if the marginals and crosses leave real gaps.
+
+## Open questions
+
+- **Which years?** Legacy 2001–2023 vs. portal 2019+ overlap for 2019–2023. Pick per `njdot-portal-tables.md` step 3, then harmonize codes (vehicle type, condition) across the two.
+- **Small cells**: muni × month × make × age band can isolate one person. Fine under the current "public data" stance, but worth a minimum-count rule for crosses below county level?

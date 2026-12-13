@@ -26,7 +26,9 @@
   - Of the 28,420 consistent keys, about 4,000 are expected to be coincidences: two random drivers' birth years fall within 1 of each other 5.2% of the time. So about 1 in 7 apparent links is wrong.
   - Fatal-crash drivers: 73 of 896 keyed have an earlier crash under a consistent key, 55 of them in a different vehicle.
   - Licence expiry dates look partly unreliable: the 1st of the month is 4.5× as common as other days, and days 1–12 run ~50% above days 13–31.
-  - **Conclusion**: good for flagging candidates for human review, not for publishing "this driver's prior crashes". Publishable driver links need the crash reports' identifiers.
+  - The expiry dates look birthday-aligned with some noise. Days 13–31 are roughly flat, as birthdays would be. Days 1–12 run ~9k/day high, consistent with a subset whose day and month were swapped. The 1st carries extra ~90k, likely placeholders. If so, expiry month/day plus age gives an approximate birthdate. Confirm on the 2019–2023 overlap with the legacy files, which have real birthdates.
+  - **Conclusion**: good for flagging candidates for human review, not for publishing "this driver's prior crashes".
+- **Legacy NJDOT files (2001–2023) are stronger**: `drivers.parquet` and `pedestrians.parquet` keep `dob`, `sex`, `city`, `zip` and `license_state`, and are already on the public bucket. Date of birth + sex + ZIP5 is far more specific than the portal key, though not unique in dense ZIPs. Next: measure its collision rate the same way (age and plate consistency), and bridge 2019–2023 portal people to legacy people via matched crashes.
 
 ## Open design questions
 
