@@ -9,11 +9,13 @@ The [Crash Data Portal][portal] is NJDOT's; it runs on AASHTOWare Safety, AASHTO
 - Each `.dvc` records `meta.source`: portal URL, tab, table, year, and `fetched` (when the download finished).
 - First snapshot: the 2025 and 2026 exports of 2026-12-11 (12 files, 1.47 GB; sha256s match those taken at download).
 
-**Blocked:** `push` needs an R2 API token with Object Read & Write on `crashes-private` only. The existing `R2_HCCS_RW_*` key is limited to `crashes` and gets AccessDenied there, which is what we want for the daily's CI secret. Put the new key in `.dvc/config.local` (mode 600) as the `private` remote's `access_key_id` / `secret_access_key`, so it doesn't collide with `r2-run`'s ambient AWS env.
+**Pushed 2026-12-13**: all 12 files are on `crashes-private`, and an independent listing matches every md5 and size. Credentials: account API token "crashes-private RW" (Object Read & Write, `crashes-private` only), held in `.dvc/config.local` (mode 600) as the `private` remote's `url`, `endpointurl`, `access_key_id` and `secret_access_key`; dvx validates `config.local` on its own, so it needs `url` too. The existing `R2_HCCS_RW_*` key is limited to `crashes`, which is right for the daily's CI secret. Push with plain `dvx push <targets>`, without `r2-run`.
+
+- Caveat: an untargeted `dvx pull` with no `-r` includes pinned outputs, so anonymous clones would fail on these files. The daily pulls only named targets with `-r r2`, so it's unaffected.
 
 ## Next
 
-1. **Push** the first snapshot to `private` once the key exists, then drop the local copies.
+1. **Drop the local copies** with `dvx drop` once it lands (`~/c/dvx/specs/drop-verified-local-copies.md`); `dvx pull njdot/data/portal/raw` restores them.
 2. **Backfill 2019–2024**: 36 downloads, each under 10 minutes.
 3. **Wire provenance**: make `njdot/data/portal/<year>/*.parquet` (the stripped, public tables) computations of `njdot aashto portal <year> njdot/data/portal/raw/<year>`, with the raw CSVs as deps. A new snapshot then marks them stale.
 4. **Scheduled fetch** (GHA, like `njsp-snapshot`): drive the download API (`POST …/metrics/<id>/download/status`, poll `…/download` until `FILE_READY`, fetch the link; see `njdot-portal-tables.md` plan step 5). Commit new `.dvc` hashes only when bytes change. Cadence: current and previous year weekly, older years monthly. Needs the `private` key as a GHA secret.
