@@ -60,6 +60,35 @@
   - The comparison that might show more: against licensed drivers rather than crash-involved ones (needs MVC counts by age/sex/ZIP), or using contributing circumstances for fault.
 - Scratch scripts: `tmp/drivers/{link,link2,prior}.py`, output in `tmp/drivers/*.txt` (not committed).
 
+## Measured: vehicles, drivers, and the driver–plate link (2025–26 exports, 2026-12-13)
+
+Script: `tmp/drivers/plates.py` (output `tmp/drivers/plates.txt`, not committed); reads the private raw snapshots and prints only aggregates. Crash pairs on the same date are left out: 6,673 same-key pairs are mostly one crash reported twice.
+
+- **Plates**: 68 placeholder values (`NONE`, `00`, `UNKNOWN`, `UNK`, `HITRUN`, …; 35,085 vehicles) dropped. That leaves 907,291 vehicles and 840,179 distinct plates; 87% NJ, 8% parked, 7% business-owned.
+
+  | Crashes per plate | Plates | Share | Business-owned |
+  |---|---|---|---|
+  | 1 | 782,950 | 93.2% | 7% |
+  | 2 | 51,568 | 6.1% | 10% |
+  | 3 | 4,825 | 0.6% | 16% |
+  | 4+ | 837 | 0.1% | 27% |
+
+- **Fatal-crash vehicles** (non-parked): 1,586; 93 (5.9%) were in an earlier crash under the same plate, 12 in two or more.
+- **Drivers**: 949,389; 790,692 have the full key (sex, eye colour, licence state, licence expiry date, ZIP5), with age checked to ±1 year (two unrelated drivers of one sex pass that check 5.2% of the time). 787,039 of them drove a vehicle with a usable plate.
+- **Key matches, by whether the plate matches too** (pairs of crashes on different days; keys on more than 10 crashes, 2,106 of them, set aside):
+
+  | | Pairs | Ages consistent | Ages inconsistent | Est. coincidences among consistent | Est. right |
+  |---|---|---|---|---|---|
+  | Same plate | 16,498 | 16,494 | 4 | ~0 | ~100% |
+  | Other plate | 268,524 | 36,624 | 231,900 | ~12,600 | ~66% |
+  | No plate on one side | 4,288 | 509 | 3,779 | ~210 | ~60% |
+
+  So key + plate identifies one person; key alone across vehicles is wrong about 1 time in 3.
+- **Plate-anchored drivers** (same key in two crashes of one plate): 14,440. Of these, 2,108 also match, ages consistent, in another vehicle, against ~220 expected by chance (from 4,091 anchored keys with an age-mismatched match elsewhere). So roughly 1,900 drivers, 13% of the anchored, show up in a second vehicle.
+- **The key often breaks for one person**. Consecutive crashes of one plate on different days (55,727 pairs): same key 16,717 (30%); same sex, age and ZIP but a different key 14,122 (25%); a different driver 24,604 (44%). Where the key breaks, it's the expiry date (13,008 of 29,160 same-sex-age-ZIP pairs), and it usually doesn't keep its month and day (2,457), so it's recorded inconsistently, not renewed. Keying on expiry month-day instead lowers cross-vehicle precision to ~50%. The key finds about half of one person's repeat crashes.
+- **Fatal-crash drivers** (1,520 keyed): 92 have an earlier crash under a consistent key (34 in the same vehicle, 60 in another), ~12 expected by chance; 215 more match with inconsistent ages (coincidences).
+- **Conclusions**: a plate history describes a vehicle reliably, but 44% of a vehicle's repeat crashes have a different driver. Tying one driver's crashes across vehicles needs the key, which is wrong about a third of the time and misses about half the true links. That's fine for aggregate rates and for flagging candidates to check by hand (e.g. against NJTR-1 reports), not for publishing a person's history.
+
 ## Open design questions
 
 - **Which vehicles?** Fatal crashes include victims' vehicles. Show a prior-history flag only for units charged at the fatal crash, or with driver-attributed contributing factors?

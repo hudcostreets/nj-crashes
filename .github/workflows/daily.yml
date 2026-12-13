@@ -113,9 +113,10 @@ jobs:
       - name: Rebuild cmymc.db (year-stats, victim-severity)
         if: ${{ !inputs.targets }}
         run: $DVX www/public/njdot/cmymc.db.dvc
+      # `cube` (long format, per dim; `njdot cube`) also checks itself against `ymccmcs`, `yms` and `ymccs`.
       - name: Aggregate NJDOT crashes for FE
         if: ${{ !inputs.targets }}
-        run: $DVX www/public/data/njdot/ymccmc.dvc www/public/data/njdot/ymccmcs.dvc
+        run: $DVX www/public/data/njdot/ymccmc.dvc www/public/data/njdot/ymccmcs.dvc www/public/data/njdot/cube.dvc
       - name: Update www CSVs
         if: ${{ !inputs.targets }}
         run: $DVX www/public/njsp/csvs.dvc
