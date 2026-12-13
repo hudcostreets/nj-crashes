@@ -2,6 +2,7 @@
 
 Stands up the crashes public stack in the HCCS Cloudflare account:
 - R2 bucket `crashes` (imported; created via dashboard 2026-09-10)
+- R2 bucket `crashes-private` (no public access; raw source snapshots)
 - `crashes.hccs.dev` custom domain + CORS + the interim r2.dev managed domain
 - All 8 D1 databases (cells-api: cells-s2, tune; crashes-api: crashes, vehicles,
   occupants, pedestrians, cmymc, njsp-crashes) — created here, data migrated in.
@@ -38,6 +39,19 @@ bucket = cf.R2Bucket(
         import_=f'{account_id}/crashes/default',
         protect=True,
     ),
+)
+
+# ── Private R2 bucket: crashes-private ──
+# Source snapshots we keep but don't publish, e.g. the NJDOT portal's raw CSVs
+# (plates, badge numbers, per-person details): dvx remote `private`, which the
+# `.dvc` files of those outputs pin. No custom domain, no r2.dev domain, no CORS:
+# reachable only through the S3 API with R2 credentials.
+private_bucket = cf.R2Bucket(
+    'crashes-private',
+    account_id=account_id,
+    name='crashes-private',
+    location='ENAM',
+    opts=pulumi.ResourceOptions(protect=True),
 )
 
 # ── R2 data domain: crashes-data.hccs.dev ──
@@ -206,6 +220,7 @@ WORKERS = {
 
 # ── Outputs (feed wrangler.toml bucket_name / database_id) ────────────
 pulumi.export('r2_bucket', bucket.name)
+pulumi.export('r2_private_bucket', private_bucket.name)
 pulumi.export('data_domain', data_domain)
 pulumi.export('d1_database_ids', {name: db.id for name, db in d1_dbs.items()})
 pulumi.export('kv_namespace_ids', {title: ns.id for title, ns in kv_namespaces.items()})

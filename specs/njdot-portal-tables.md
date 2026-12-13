@@ -26,7 +26,7 @@ Crashes with `fatalitycount > 0` but no indicator (83 in 2025) are nearly all co
 
 ## Personal details
 
-Our bucket is public, and `dvx push` writes to it, so only `njdot aashto portal` output is stored; never the CSVs. `portal_schema.json` lists what's dropped. The already-public 2024/2025 `Crash.csv` still has ZIP+4: retire it once nothing reads it.
+The public bucket gets only `njdot aashto portal` output; `portal_schema.json` lists what's dropped. The original CSVs are kept byte for byte in the private bucket (`njdot/data/portal/raw/`, dvx remote `private`; see `njdot-portal-snapshots.md`). Plates may appear on the site per crash (`plate-history.md`), but not as a bulk download. The already-public 2024/2025 `Crash.csv` still has ZIP+4: retire it once nothing reads it.
 
 ## Plan
 

@@ -1,0 +1,13 @@
+outs:
+- md5: 0b47a76087c4b6b6dc4cb1b64e9b6176
+  size: 215536849
+  hash: md5
+  path: Crash.csv
+  remote: private
+meta:
+  source:
+    url: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
+    tab: Raw Tables
+    table: Crash
+    year: 2026
+    fetched: '2026-12-11T08:00:29-05:00'

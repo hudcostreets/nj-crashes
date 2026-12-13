@@ -148,6 +148,8 @@ normalization pipeline; no UI deps.
 
 ## Other open specs (not yet ranked)
 
+- `njdot-portal-snapshots.md` (private archive of portal exports — storage done, push blocked on a `crashes-private` R2 key; scheduled fetch; freshness page)
+- `plate-history.md` (NJ "How's My Driving": per-crash plates, plate histories, driver-linkage findings)
 - `crash-log-fsck.md`
 - `dvx-gc-ephemeral-artifacts.md`
 - `dot-table-vehicle-stats.md`

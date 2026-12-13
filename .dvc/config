@@ -12,3 +12,10 @@
 ['remote "r2"']
     url = s3://crashes/.dvc
     endpointurl = https://2363642879f18d37d52dca114059937e.r2.cloudflarestorage.com
+# Private (no public domain) — raw source snapshots we keep but don't publish, e.g.
+# the NJDOT portal CSVs. Their `.dvc` outs pin `remote: private`, so `push -r r2`
+# and anonymous `pull` skip them. Creds: an R2 token scoped to `crashes-private`,
+# set as this remote's `access_key_id`/`secret_access_key` in `.dvc/config.local`.
+['remote "private"']
+    url = s3://crashes-private/.dvc
+    endpointurl = https://2363642879f18d37d52dca114059937e.r2.cloudflarestorage.com
