@@ -62,9 +62,17 @@ export async function yearlyDeaths(src: Source, scope: Scope): Promise<YearDeath
     return yearlyFromMonthly(rows, scope)
 }
 
-/** This year's projected full-year deaths per type at `scope`, from `njsp/projected.csv` (county rows keyed by
- * name, muni rows by `(cc, mc)`; statewide sums the county rows); null if it has no row for `scope`. */
-export function projectionFromCsv(text: string, scope: Scope): TypeCounts | null {
+/** This year's projected full-year deaths per type, with 80% ranges per type and for all types (`deaths`); and deaths
+ * per type in the last 365 days (`trailing`) and the 365 before those, as reported a year ago (`prior`). */
+export type Projected = TypeCounts & {
+    range: Record<VictimType | 'deaths', [number, number]>
+    trailing: TypeCounts
+    prior: TypeCounts
+}
+
+/** This year's projection at `scope`, from `njsp/projected.csv`: its statewide row (blank `county` and `mc`), a
+ * county's (keyed by name, blank `mc`) or a municipality's (keyed by `(cc, mc)`); null if it has no row for `scope`. */
+export function projectionFromCsv(text: string, scope: Scope): Projected | null {
     const [header, ...lines] = text.trim().split('\n')
     const cols = header.split(',')
     const col = (name: string) => {
@@ -73,21 +81,28 @@ export function projectionFromCsv(text: string, scope: Scope): TypeCounts | null
         return i
     }
     const [cc, mc, county] = [col('cc'), col('mc'), col('county')]
-    const types = VICTIM_TYPES.map(t => [t, col(t)] as const)
-    let out: TypeCounts | null = null
     for (const line of lines) {
         const f = line.split(',')
         const match = scope.mc !== null ? f[cc] === String(scope.cc) && f[mc] === String(scope.mc)
-            : scope.county !== null ? f[county] === scope.county && f[mc] === ''
-            : f[mc] === ''
+            : f[county] === (scope.county ?? '') && f[mc] === ''
         if (!match) continue
-        out ??= { driver: 0, passenger: 0, pedestrian: 0, cyclist: 0 }
-        for (const [t, i] of types) out[t] += num(f[i])
+        const get = (name: string) => num(f[col(name)])
+        const range = (name: string): [number, number] => [get(`${name}_lo`), get(`${name}_hi`)]
+        const counts = (prefix: string) => Object.fromEntries(VICTIM_TYPES.map(t => [t, get(`${prefix}${t}`)])) as TypeCounts
+        return {
+            ...counts(''),
+            trailing: counts('trailing_365_'),
+            prior: counts('prior_365_'),
+            range: {
+                ...Object.fromEntries(VICTIM_TYPES.map(t => [t, range(t)])) as Record<VictimType, [number, number]>,
+                deaths: range('deaths'),
+            },
+        }
     }
-    return out
+    return null
 }
 
-export async function projection(src: Source, scope: Scope): Promise<TypeCounts | null> {
+export async function projection(src: Source, scope: Scope): Promise<Projected | null> {
     return projectionFromCsv(await (await ok(src.asset('/njsp/projected.csv'), 'projected.csv')).text(), scope)
 }
 

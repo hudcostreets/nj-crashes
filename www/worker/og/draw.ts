@@ -38,7 +38,7 @@ export async function cardSvg(v: CardView, src: Source, cc2mc2mn: CC2MC2MN, curY
             return summaryCard(v, { ...py, crashes, cc2mc2mn })
         }
         case 'ytd':
-            return ytdCard(v, { years: await ytdYears(src, v.scope, v.filters.types), curYear, asOf: await asOf() })
+            return ytdCard(v, { years: await ytdYears(src, v.scope, v.filters.types), curYear, asOf: await asOf(), projected: await projection(src, v.scope) })
         case 'by-month-bars': {
             const date = await asOf()
             const [y, m] = date.split('-').map(Number)

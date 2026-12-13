@@ -5,7 +5,7 @@ from utz import err
 
 from njsp.cli.base import command
 from njsp.paths import CRASH_LOG_PQT
-from njsp.projection import History, MODELS, backtest, poisson_coverage, size_bucket, summarize
+from njsp.projection import ADOPTED, DISPERSION, History, MODELS, backtest, coverage, fit_dispersion, poisson_coverage, size_bucket, summarize
 
 
 @command
@@ -49,3 +49,12 @@ def backtest_projections(crash_log, end, out, start, every):
     sub = bt[bt.level.isin(['county', 'muni']) & (bt.type == 'total')]
     for m in models:
         print(f"{m:24s} {poisson_coverage(sub, m):.1%}")
+    print(f"\n## {ADOPTED}: negative-binomial spread (var = μ + a·b² + l·n²)\n")
+    fit = fit_dispersion(bt)
+    for level in ['state', 'county', 'muni']:
+        print(f"{level:7s} fit a={fit[level][0]:.4f} l={fit[level][1]:.5f}; used a={DISPERSION[level][0]:.4f} l={DISPERSION[level][1]:.5f}")
+    print(f"\n## {ADOPTED}: 80% interval coverage (DISPERSION), by level × as-of quarter\n")
+    cov = coverage(bt)
+    print(cov.groupby([bt.level, bt.as_of.dt.quarter]).mean().unstack().round(3).to_string())
+    print("\nby level × type\n")
+    print(cov.groupby([bt.level, bt.type]).mean().unstack().round(3).to_string())

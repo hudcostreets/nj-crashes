@@ -238,3 +238,16 @@ class Ytd:
         prv = feed_snapshot(self.prv_year, rundate, self.crash_log).crashes
         crashes = pd.concat([prv, cur])
         return crashes[(crashes.dt >= window_start) & (crashes.dt <= rundate)]
+
+    @cached_property
+    def prior_365_crashes(self):
+        """NJSP fatal crashes in the 365 days before the trailing window, as the feed had them a year ago (crash-log
+        replay as of `self.rundate` − 365d), so they're as incomplete as the trailing window's latest weeks are now:
+        "N in the last 12 months (M in the 12 before)" compares like with like."""
+        as_of = self.rundate.cur - pd.Timedelta(days=365)
+        window_start = as_of - pd.Timedelta(days=365)
+        crashes = pd.concat([
+            feed_snapshot(year, as_of, self.crash_log).crashes
+            for year in sorted({window_start.year, as_of.year})
+        ])
+        return crashes[(crashes.dt >= window_start) & (crashes.dt <= as_of)]

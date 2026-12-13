@@ -4,9 +4,10 @@
  * Each mirrors its section's default view (`src/njsp/*Plot.tsx`,
  * `src/njdot/CrashPlot.tsx`, `src/tables/YearStatsSection.tsx`).
  */
-import type { HomicideYear, MonthYear, SeverityYear, YearStats, YtdYear } from './data'
+import type { HomicideYear, MonthYear, Projected, SeverityYear, YearStats, YtdYear } from './data'
+import { type DailyFatalities, trailing365Series } from '../../src/njsp/trailing365'
 import { deathsNoun, longDate, MONTHS, njspSource, orList, SINGULAR, title, yearSpan } from './cards'
-import type { CardView } from './routes'
+import { type CardView, VICTIM_TYPES } from './routes'
 import {
     BODY, card, type Column, colorAt, type ColorScale, fmt, groupedBars, legend, type Line, lineChart, PAD,
     rampLegend, stackedBars, table, W,
@@ -26,11 +27,6 @@ export function dayOfYear(ymd: string): number {
     return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000)
 }
 
-const isLeap = (y: number) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)
-
-/** Months' mid-days, as x labels for day-of-year axes. */
-const MONTH_LABELS = MONTHS.map((label, i) => ({ at: dayOfYear(`2025-${String(i + 1).padStart(2, '0')}-15`), label }))
-
 const TOP = BODY.y + 12
 
 export interface Ytd {
@@ -38,52 +34,41 @@ export interface Ytd {
     curYear: number
     /** NJSP feed date, `YYYY-MM-DD`. */
     asOf: string
+    /** The last-365-day and prior counts, from `projected.csv`. */
+    projected: Projected | null
 }
 
-/** A year's running total at day `doy`. */
-export function cumAt(y: YtdYear, doy: number): number {
-    let c = 0
-    for (let i = 0; i < y.days.length && y.days[i] <= doy; i++) c = y.cum[i]
-    return c
+/** `YtdYear`s' running totals → one row per day with deaths, as `ytd.parquet` gives the page. */
+export function dailyRows(years: YtdYear[]): DailyFatalities[] {
+    return years.flatMap(y => y.days.map((day, i) => ({ year: y.year, day_of_year: day, fatalities: y.cum[i] - (i ? y.cum[i - 1] : 0) })))
 }
 
-/** Step points from Jan 1 (0) through day `to`. */
-function steps(y: YtdYear, from: number, to: number): [number, number][] {
-    const pts: [number, number][] = [[from, cumAt(y, from)]]
-    y.days.forEach((d, i) => {
-        if (d <= from || d > to) return
-        pts.push([d, i ? y.cum[i - 1] : 0], [d, y.cum[i]])
-    })
-    pts.push([to, cumAt(y, to)])
-    return pts
-}
-
-/** As `YtdDeathsPlot`'s default ("faded") view: each year's running total, past today's date faded; this year bold. */
+/** As `YtdDeathsPlot`'s default ("Last 12 mo") view: for each year, the running total over the 365 days to the feed
+ * date's month and day; this year bold. */
 export function ytdCard(v: CardView, d: Ytd): string {
     const [y0, y1] = yearSpan(v, d.curYear)
-    const years = d.years.filter(y => y.year >= y0 && y.year <= y1)
-    const today = dayOfYear(d.asOf)
-    const lines: Line[] = []
-    for (const y of years) {
-        const color = yearColor(y.year, y0, y1)
-        const end = isLeap(y.year) ? 366 : 365
-        if (y.year === d.curYear) {
-            lines.push({ points: steps(y, 0, today), color, width: 4 })
-        } else {
-            lines.push({ points: steps(y, 0, today), color, width: 2 })
-            lines.push({ points: steps(y, today, end), color, width: 2, opacity: 0.3 })
-        }
-    }
+    const [ay, am, ad] = d.asOf.split('-').map(Number)
+    const { xDates, series } = trailing365Series(dailyRows(d.years), new Date(ay, am - 1, ad))
+    const shown = series.filter(s => s.year >= y0 && s.year <= y1)
+    // Colored over the windows shown, as the page's: the first needs the year before it.
+    const first = Math.max(y0, shown[0]?.year ?? y0)
+    const lines: Line[] = shown.map(s => ({
+        points: s.cumulative.flatMap((c, k) => k && s.daily[k] ? [[k, s.cumulative[k - 1]], [k, c]] as [number, number][] : [[k, c] as [number, number]]),
+        color: yearColor(s.year, first, y1),
+        width: s.year === d.curYear ? 4 : 2,
+    }))
     // This year on top.
     lines.sort((a, b) => a.width - b.width)
-    const cur = years.find(y => y.year === d.curYear)
-    const prv = years.find(y => y.year === d.curYear - 1)
-    const vs = cur && prv ? `${cumAt(cur, today).toLocaleString('en-US')} in ${d.curYear}, ${cumAt(prv, today).toLocaleString('en-US')} by this date in ${d.curYear - 1}` : null
-    const subtitle = [`${deathsNoun(v)} through ${longDate(d.asOf).replace(/, \d+$/, '')}, ${y0}–${y1}`, vs].filter(Boolean).join(' · ')
+    const xLabels = xDates.flatMap((iso, k) => iso.endsWith('-15') ? [{ at: k, label: MONTHS[Number(iso.slice(5, 7)) - 1] }] : [])
+    const types = v.filters.types ?? VICTIM_TYPES
+    const sum = (c: Record<string, number>) => types.reduce((s, t) => s + c[t], 0)
+    const vs = d.projected ? `${sum(d.projected.trailing).toLocaleString('en-US')} in the last 12 months, ${sum(d.projected.prior).toLocaleString('en-US')} in the 12 before` : null
+    const to = longDate(d.asOf).replace(/, \d+$/, '')
+    const subtitle = [`${deathsNoun(v)} in the 365 days to ${to}, ${first < y1 ? `${first}–${y1}` : y1}`, vs].filter(Boolean).join(' · ')
     return card(
         { title: title(v), subtitle, source: njspSource(d.asOf) },
-        rampLegend(INFERNO, String(y0), String(y1), W - PAD, TOP)
-        + lineChart({ lines, xMax: 366, xLabels: MONTH_LABELS, guides: [today] }, BODY.x, TOP + 22, BODY.w, BODY.y + BODY.h - TOP - 22),
+        rampLegend(INFERNO, String(first), String(y1), W - PAD, TOP)
+        + lineChart({ lines, xMax: xDates.length - 1, xLabels }, BODY.x, TOP + 22, BODY.w, BODY.y + BODY.h - TOP - 22),
     )
 }
 

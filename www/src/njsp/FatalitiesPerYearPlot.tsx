@@ -86,35 +86,49 @@ type TypeCounts = {
 // so `keyof TypeCounts` (used by `typesMap` for per-victim-type indexing)
 // doesn't pick up the `trailing_365_*` extras.
 type ProjectionRow = TypeCounts & {
+    /** 80% range of the year-end deaths, all types. */
+    deaths_lo: number
+    deaths_hi: number
     trailing_365_driver: number
     trailing_365_pedestrian: number
     trailing_365_cyclist: number
     trailing_365_passenger: number
+    /** The 365 days before those, as reported a year ago (equally incomplete). */
+    prior_365_driver: number
+    prior_365_pedestrian: number
+    prior_365_cyclist: number
+    prior_365_passenger: number
 }
 
 const curYear = new Date().getFullYear()
 const prvYear = curYear - 1
 
-// Projected current-year totals. `projected.csv` has county rows (`mc`
-// NULL, keyed by `county` name) and municipality rows (keyed by NJGIN
-// `(cc, mc)`); the statewide projection sums the county rows.
+// Projected current-year totals. `projected.csv` has a statewide row (`county`
+// and `mc` NULL), county rows (`mc` NULL, keyed by `county` name) and
+// municipality rows (keyed by NJGIN `(cc, mc)`).
 // Also returns trailing-365d totals (Phase 2A — `Ytd.trailing_365_crashes`
 // in the backend), so the plot header can display "Last 365 days: N".
 const typeCountsQuery = (county: string | null, cc: number | null, mc: number | null) => {
     const where =
         cc !== null && mc !== null ? `WHERE cc = ${cc} AND mc = ${mc}`
         : county ? `WHERE county = '${county}' AND mc IS NULL`
-        : `WHERE mc IS NULL`
+        : `WHERE county IS NULL AND mc IS NULL`
     return `
     SELECT
         CAST(sum(driver) as INT) as driver,
         CAST(sum(pedestrian) as INT) as pedestrian,
         CAST(sum(cyclist) as INT) as cyclist,
         CAST(sum(passenger) as INT) as passenger,
+        CAST(sum(deaths_lo) as INT) as deaths_lo,
+        CAST(sum(deaths_hi) as INT) as deaths_hi,
         CAST(sum(trailing_365_driver) as INT) as trailing_365_driver,
         CAST(sum(trailing_365_pedestrian) as INT) as trailing_365_pedestrian,
         CAST(sum(trailing_365_cyclist) as INT) as trailing_365_cyclist,
-        CAST(sum(trailing_365_passenger) as INT) as trailing_365_passenger
+        CAST(sum(trailing_365_passenger) as INT) as trailing_365_passenger,
+        CAST(sum(prior_365_driver) as INT) as prior_365_driver,
+        CAST(sum(prior_365_pedestrian) as INT) as prior_365_pedestrian,
+        CAST(sum(prior_365_cyclist) as INT) as prior_365_cyclist,
+        CAST(sum(prior_365_passenger) as INT) as prior_365_passenger
     FROM read_csv_auto('projected')
     ${where}
 `
@@ -297,7 +311,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
 
     // Projected current-year totals (statewide / county / municipality).
     const projectionsQueryStr = useMemo(() => typeCountsQuery(county, propCc ?? null, propMc ?? null), [county, propCc, propMc])
-    const [projections] = useQuery<ProjectionRow>({ db: projectionsDb, query: projectionsQueryStr, init: [{ driver: 0, pedestrian: 0, cyclist: 0, passenger: 0, trailing_365_driver: 0, trailing_365_pedestrian: 0, trailing_365_cyclist: 0, trailing_365_passenger: 0 }] })
+    const [projections] = useQuery<ProjectionRow>({ db: projectionsDb, query: projectionsQueryStr, init: [{ driver: 0, pedestrian: 0, cyclist: 0, passenger: 0, deaths_lo: 0, deaths_hi: 0, trailing_365_driver: 0, trailing_365_pedestrian: 0, trailing_365_cyclist: 0, trailing_365_passenger: 0, prior_365_driver: 0, prior_365_pedestrian: 0, prior_365_cyclist: 0, prior_365_passenger: 0 }] })
     const monthlyQueryStr = useMemo(() => monthlyQueryFn(county, propCc ?? null, propMc ?? null), [county, propCc, propMc])
     const monthlyRowsAll = useQuery<MonthlyRow>({ db: monthlyDb, query: monthlyQueryStr, init: [] })
 
@@ -871,23 +885,31 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     const prvYearData = yearTotals[prvYear]
     const curYearActual = curYearData?.actual ?? 0
     const curYearProjectedTotal = curYearActual + (curYearData?.projected ?? 0)
+    // 80% range of the year-end total; the point (a sum of per-type roundings) can sit a hair outside it.
+    const projLo = Math.min(projections?.deaths_lo ?? 0, curYearProjectedTotal)
+    const projHi = Math.max(projections?.deaths_hi ?? 0, curYearProjectedTotal)
+    const projRange = projHi > projLo ? ` (80% range ${projLo}\u2013${projHi})` : ''
+    // A range wider than the projection itself says little (most towns): show none.
+    const showProjection = curYearProjectedTotal > curYearActual && projHi - projLo <= curYearProjectedTotal
     const prvYearTotal = prvYearData?.actual ?? 0
     const total2021 = yearTotals[2021]?.actual ?? 0
     const total2022 = yearTotals[2022]?.actual ?? 0
     const countyLabel = regionLabel ?? (county ? `${county} County` : "NJ")
     // Sum trailing-365d only over the active `t=` subset so the header
     // headline tracks the same filter the plot bars reflect.
-    const trailing365 = selectedTypeKeys.reduce(
-        (sum, t) => sum + (projections[`trailing_365_${t}` as keyof ProjectionRow] as number),
+    const windowSum = (w: 'trailing' | 'prior') => selectedTypeKeys.reduce(
+        (sum, t) => sum + (projections[`${w}_365_${t}` as keyof ProjectionRow] as number),
         0,
     )
+    const trailing365 = windowSum('trailing')
+    const prior365 = windowSum('prior')
 
     return (
         <div ref={containerRef}>
             <h2 id={id}>
                 <SectionLink id={id}>Car Crash Deaths</SectionLink>
             </h2>
-            <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 ? ` · Last 365 days: ${trailing365.toLocaleString()} deaths` : ''}</div>
+            <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}</div>
             <PlotWrapper
                 key={`${timeGranularity}-${activeType ?? 'all'}-${highlightProjected}-${showPop ? 'pop' : 'nopop'}`}
                 id={id}
@@ -997,13 +1019,13 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     {curYearActual > 0 ? (
                         <>
                             {countyLabel} has {curYearActual} reported deaths in {curYear} so far
-                            {curYearProjectedTotal > curYearActual ? (
-                                <>, and <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal}{curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}</>
+                            {showProjection ? (
+                                <>, and <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal}{projRange}{curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}</>
                             ) : null}.
                         </>
-                    ) : curYearProjectedTotal > 0 ? (
+                    ) : curYearProjectedTotal > 0 && projHi - projLo <= curYearProjectedTotal ? (
                         <>
-                            {countyLabel} <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal} deaths in {curYear}
+                            {countyLabel} <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal} deaths in {curYear}{projRange}
                             {curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}.
                         </>
                     ) : null}
