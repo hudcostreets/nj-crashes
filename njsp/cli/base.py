@@ -8,6 +8,7 @@ from utz import err
 
 # Commands to load lazily: module_name → (command_name, help_text)
 LAZY_COMMANDS = {
+    'backtest_projections': ('backtest_projections', 'Backtest year-end projection models against final NJSP counts.'),
     'bsky': ('bsky', 'Manage @crashes.hudcostreets.org on Bluesky.'),
     'crash_log': ('crash_log', 'Maintain a history of crash-records adds/updates/deletes.'),
     'export_match_review': ('export_match_review', 'Export NJSP↔NJDOT match-review data as JSON for the frontend UI.'),
