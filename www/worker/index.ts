@@ -10,6 +10,7 @@
 import type { CC2MC2MN } from '../src/county'
 import { ogMeta, pageView, SITE_NAME, type OgMeta } from './og/routes'
 import { loadCc2mc2mn } from './og/draw'
+import { crashKeyOfPath, crashMeta, loadCrash } from './og/crash-card'
 import { reviewPage } from './og/review'
 import { type OgEnv, serveCard, source, STATIC_CARD } from './og/serve'
 
@@ -22,13 +23,7 @@ const DESCRIPTION = 'Analysis & Visualization of car crash data published by NJ 
 
 /** Pages without a card of their own: the site's static card. */
 function staticMeta(url: URL): OgMeta {
-    const crash = url.pathname.match(/^\/crash\/(\d+)\/?$/)
-    return {
-        title: crash ? `Fatal Crash — ${SITE_NAME}` : SITE_NAME,
-        description: crash ? 'Fatal crash details from NJ State Police data' : DESCRIPTION,
-        image: STATIC_CARD, // TODO: per-crash OGI
-        url: crash ? `${url.origin}${url.pathname}` : url.origin,
-    }
+    return { title: SITE_NAME, description: DESCRIPTION, image: STATIC_CARD, url: url.origin }
 }
 
 /** Per isolate, i.e. per deployment, like the asset it's read from. */
@@ -44,7 +39,17 @@ function cc2mc2mn(url: URL, env: Env): Promise<CC2MC2MN> {
 
 async function resolveOgMeta(url: URL, env: Env): Promise<OgMeta> {
     try {
-        const pv = pageView(url, await cc2mc2mn(url, env), new Date().getFullYear())
+        const names = await cc2mc2mn(url, env)
+        const crash = crashKeyOfPath(url.pathname)
+        if (crash) {
+            // The title names the crash; its card still draws if this lookup fails.
+            const d = await loadCrash(source(env, url.origin), crash).catch(e => {
+                console.error(`og meta ${url.pathname}: crash lookup:`, e)
+                return null
+            })
+            return crashMeta(crash, d, names, url.origin)
+        }
+        const pv = pageView(url, names, new Date().getFullYear())
         if (pv) return ogMeta(pv, url.origin, url)
     } catch (e) {
         console.error(`og meta ${url.pathname}${url.search}:`, e)

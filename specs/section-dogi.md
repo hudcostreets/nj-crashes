@@ -60,7 +60,9 @@ All 1200×630, dark (as the mosaic): a header with the scope ("Sussex County, NJ
 | `by-month-bars` | Fatalities by Month | per month, a bar per year, colored by year | `njsp/month-year.parquet` |
 | `njdot` | Reported Crashes | bars per year stacked by severity | `/data/njdot/{yms,ymccs}.parquet`, `ymccmcs/<cc>.parquet` |
 | `stats` | Annual Statistics | table of recent years | same |
-| `map`, `njdot-crashes` | | phase 4; until then, the summary card | |
+| `njdot-crashes` | Crash Details | table, 8 rows: date (and time), municipality, outcome, location | API `/njdot/crashes` |
+| `map` | | phase 4 (not done); until then, the summary card | |
+| (`/crash/:year/:cc/:mc/:case`) | crash page | the crash: people, vehicles, conditions | API `/njdot/crash` |
 
 The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), so a card can't disagree with its page.
 
@@ -102,6 +104,14 @@ The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), 
 - **`stats`**: the API's `/njdot/year-stats` (as `use-year-stats.ts`), the 8 latest years in `?y=`'s range.
 - **Dates** (today's day of year, the latest full month) come from the NJSP run date, not the clock, so cards are deterministic.
 - Fixture `CC2MC2MN` moved to `fixtures.ts`: importing it from `routes.test.ts` had made vitest run that file's tests twice.
+
+**Done (phase 4, part)**, deployed to dev 2026-12-13 (`/og/review` there lists both new cards). Deltas:
+
+- **Per-crash cards** (`crash-card.ts`): `/og/crash.png?year=&cc=&mc=&case=`, the crash page's key (the page's route is `/crash/:year/:cc/:mc/:case`; the planned `/crash/:id` doesn't exist). Title "Fatal crash · Dec 19, 2023"; subtitle place · day and time · road & cross street. Left: the people, worst hurt first ("Pedestrian, 58F: killed", red when killed). Right: the vehicles (year, make, model), then light, surface, weather and speed limit. Footer: "NJDOT crash report, case …". The page's `og:title` / `og:description` come from the same record ("Fatal crash · Dec 19, 2023 · Jersey City, Hudson County"; "1 killed · NJ 440 & Danforth Ave"). A missing crash, or a failed lookup, falls back to the summary card and the default title.
+- **`njdot-crashes`** (`njdot-crashes-card.ts`): the scope's 8 latest reports from `/njdot/crashes`, as the section's first page. No filters (the section has none, and pages back by date). When the rows share a day (a county's usually do: the data ends Dec 31), the subtitle gives the day and the rows their times; sharing a year, rows give day and time. Outcome is "N killed, M injured" or "Property damage".
+- **Road names**: report text is upper case, title-cased for cards (keeping NJ, US, CR, …; ordinals stay lower case, "12th"), and stripped of the asterisks some reports pad names with.
+- **`crashes.hudcostreets.org`** is already served by the `crashes-www` Worker (checked 2026-12-13: its `og:image` is `/og/summary.png?cc=19`, and that URL returns a PNG), so it gets the same cards with no Pages-middleware change. `www/functions/_middleware.ts` is dead code; it goes with the Pages projects (`workers-assets-and-map-ogi.md` step 5).
+- **Not done**: the `map` card (Browser Rendering, per `workers-assets-and-map-ogi.md` §2).
 
 ## Phases
 

@@ -3,6 +3,7 @@
  * check them side by side. `?p=<path>` (repeatable) replaces the default list.
  */
 import type { CC2MC2MN } from '../../src/county'
+import { crashCardPath, crashKeyOfPath } from './crash-card'
 import { ogMeta, pageView } from './routes'
 import { esc } from './svg'
 
@@ -21,11 +22,14 @@ export const REVIEW_PAGES = [
     '/c/sussex?s=ytd',
     '/c/hudson?s=per-year&t=ec',
     '/c/hudson?s=vs-homicides',
+    '/c/hudson?s=njdot-crashes',
     '/jersey-city',
     '/jersey-city?s=per-year&y=15-26',
     '/jersey-city?s=njsp-crashes&t=e',
     '/jersey-city?s=by-month-bars',
     '/jersey-city?s=stats',
+    '/jersey-city?s=njdot-crashes',
+    '/crash/2023/9/6/23-259337',
     '/hardyston',
     '/hardyston?s=njdot',
     '/hardyston?s=map',
@@ -35,6 +39,15 @@ export function reviewPage(url: URL, cc2mc2mn: CC2MC2MN, curYear: number): Respo
     const pages = url.searchParams.getAll('p')
     const items = (pages.length ? pages : REVIEW_PAGES).map(p => {
         const page = new URL(p, url.origin)
+        const crash = crashKeyOfPath(page.pathname)
+        if (crash) {
+            // A crash's title needs its record (fetched when its page is served); the card URL needs only its key.
+            const image = crashCardPath(crash)
+            return `<figure>
+  <a href="${esc(p)}"><img src="${esc(image)}" width="600" height="315" loading="lazy" alt=""></a>
+  <figcaption><a href="${esc(p)}">${esc(p)}</a><br><code>${esc(image)}</code></figcaption>
+</figure>`
+        }
         const pv = pageView(page, cc2mc2mn, curYear)
         if (!pv) return `<figure><figcaption><a href="${esc(p)}">${esc(p)}</a>: no card</figcaption></figure>`
         const meta = ogMeta(pv, url.origin, page)
