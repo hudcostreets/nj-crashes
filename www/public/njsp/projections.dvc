@@ -8,3 +8,4 @@ meta:
       /njsp/cli/update_projections.py: 7a3a9a4a50877a03041d7ecd00a9f9442c61ee82
       /njsp/ytd.py: 29d48e50594880368c2fdf7ef90be8af988165d2
       /njsp/ytc.py: eca063a0ff9697eac7b29adec16c0d6d3c131cd2
+      /njsp/projection.py: 8654253ad03f03e54aefb0551deaf0cd9553ad3f

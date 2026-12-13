@@ -13,7 +13,8 @@ from functools import cached_property
 import numpy as np
 import pandas as pd
 from pandas import DataFrame, Series, Timestamp
-from scipy.stats import poisson
+from scipy.optimize import nnls
+from scipy.stats import nbinom, poisson
 
 from njsp.crash_log import feed_snapshot
 from njsp.paths import MC_PQT
@@ -26,6 +27,8 @@ TYPE_COLS = {
     'cyclist': 'FATAL_B',
 }
 TYPES = list(TYPE_COLS)
+#: `TYPES`, plus `crashes` (fatal crashes, not deaths), which `update_projections` also projects.
+COUNTS = [*TYPES, 'crashes']
 KEY = ['level', 'cc', 'mc', 'type']
 
 
@@ -41,33 +44,35 @@ def year_frac(d: Timestamp) -> float:
     return (d - y0) / (y1 - y0)
 
 
-def universe(sp2gin: DataFrame) -> pd.MultiIndex:
-    """Every key: the state, each county, each NJSP-coded municipality, × types."""
+def universe(sp2gin: DataFrame, types: list[str] = TYPES) -> pd.MultiIndex:
+    """Every key: the state, each county, each NJSP-coded municipality, × `types`."""
     munis = sp2gin[['cc', 'mc_gin']].dropna().drop_duplicates().astype(int).sort_values(['cc', 'mc_gin'])
     geos = [
         ('state', 0, 0),
         *(('county', cc, 0) for cc in sorted(munis.cc.unique())),
         *(('muni', cc, mc) for cc, mc in munis.itertuples(index=False)),
     ]
-    return pd.MultiIndex.from_tuples([(*g, t) for g in geos for t in TYPES], names=KEY).sort_values()
+    return pd.MultiIndex.from_tuples([(*g, t) for g in geos for t in types], names=KEY).sort_values()
 
 
 def geo_counts(crashes: DataFrame, sp2gin: DataFrame, index: pd.MultiIndex) -> Series:
     """Deaths per key in `crashes` (a feed snapshot's), reindexed to `index` (missing keys: 0). Crashes whose muni code
-    has no NJGIN mapping count toward their county and the state only."""
-    df = DataFrame({t: crashes[c].fillna(0).astype(float).values for t, c in TYPE_COLS.items()})
+    has no NJGIN mapping count toward their county and the state only. Counts every type in `index`."""
+    types = list(index.unique('type'))
+    df = DataFrame({t: crashes[TYPE_COLS[t]].fillna(0).astype(float).values if t in TYPE_COLS else np.ones(len(crashes))
+                    for t in types})
     df['cc'] = crashes.CCODE.astype(int).values
     df['mc_sp'] = crashes.MCODE.str[2:].astype('Int64').values
     df = df.merge(sp2gin, on=['cc', 'mc_sp'], how='left', validate='many_to_one')
-    muni = df.dropna(subset=['mc_gin']).astype({'mc_gin': int}).groupby(['cc', 'mc_gin'])[TYPES].sum()
+    muni = df.dropna(subset=['mc_gin']).astype({'mc_gin': int}).groupby(['cc', 'mc_gin'])[types].sum()
     muni.index = muni.index.set_names(['cc', 'mc'])
-    county = df.groupby('cc')[TYPES].sum()
+    county = df.groupby('cc')[types].sum()
     wide = pd.concat([
-        df[TYPES].sum().to_frame().T.assign(level='state', cc=0, mc=0),
+        df[types].sum().to_frame().T.assign(level='state', cc=0, mc=0),
         county.reset_index().assign(level='county', mc=0),
         muni.reset_index().assign(level='muni'),
     ], ignore_index=True)
-    long = wide.melt(id_vars=['level', 'cc', 'mc'], value_vars=TYPES, var_name='type', value_name='n')
+    long = wide.melt(id_vars=['level', 'cc', 'mc'], value_vars=types, var_name='type', value_name='n')
     return long.set_index(KEY).n.groupby(level=KEY).sum().reindex(index, fill_value=0.)
 
 
@@ -115,6 +120,7 @@ class History:
     """Feed snapshots from a crash log, aggregated per key."""
     crash_log: DataFrame
     years_back: int = 10
+    types: list[str] = field(default_factory=lambda: TYPES)
     _finals: dict = field(default_factory=dict)
 
     @cached_property
@@ -123,7 +129,7 @@ class History:
 
     @cached_property
     def index(self) -> pd.MultiIndex:
-        return universe(self.sp2gin)
+        return universe(self.sp2gin, self.types)
 
     @cached_property
     def latest(self) -> Timestamp:
@@ -247,6 +253,72 @@ def m4(x: Inputs, n: int, kappa: float, k: float) -> Series:
     a = sum(x.a[:n]) / n
     r = shrunk_ratio(ytd, a, k)
     return ytd + baseline(x, n, kappa) * r
+
+
+#: The adopted model, M3: a 3-year baseline, shrunk with κ = 10 (counties) and 30 (munis).
+ADOPTED = 'M3(n=3,κ=10/30)'
+
+
+def m3(x: Inputs) -> Series:
+    return m2(x, 3, (10, 30))
+
+
+#: Spread of the rest-of-year count per level, as `(a, l)` in `var = μ + a·b² + l·n²`: μ is the projected remainder,
+#: `b` its baseline part (deaths still to come; `a` for year-to-year swings in the rate) and `n` its late-report part
+#: (`c·(L − 1)`; `l` for error in the late-report factor). `fit_dispersion` on the 2026-12-13 backtest; the state's is
+#: doubled, which brings its all-types 80% intervals to 85–100% coverage by quarter (its fit rests on 3 years'
+#: outcomes, 2023–25, which missed by up to ~95 in mid-year).
+DISPERSION = {
+    'state': (0.0118, 1.3382),
+    'county': (0.0167, 0.3534),
+    'muni': (0.0054, 0.8919),
+}
+
+
+def parts(c, point, late) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The projected remainder `μ`, and its baseline and late-report parts."""
+    c, point, late = (np.asarray(v, float) for v in (c, point, late))
+    n = c * (late - 1)
+    return np.clip(point - c, 0, None), np.clip(point - c * late, 0, None), n
+
+
+def fit_dispersion(bt: DataFrame, model: str = ADOPTED) -> dict[str, tuple[float, float]]:
+    """`(a, l)` per level: non-negative least squares of `(y − μ)² − μ` on `b²` and `n²` (see `DISPERSION`), over a
+    backtest's rows."""
+    mu, b, n = parts(bt.c, bt[model], bt.late)
+    t = (bt.truth.values - bt.c.values - mu) ** 2 - mu
+    return {
+        level: tuple(float(v) for v in nnls(np.c_[b[i] ** 2, n[i] ** 2], t[i])[0])
+        for level, i in bt.groupby('level').indices.items()
+    }
+
+
+def interval(c, point, late, level, q: float = .8, dispersion: dict = DISPERSION) -> tuple[np.ndarray, np.ndarray]:
+    """Central `q` interval of the final count: `c` plus a negative binomial with mean `point − c` and the variance
+    above."""
+    mu, b, n = parts(c, point, late)
+    a, l = (np.array([dispersion[lv][j] for lv in np.asarray(level)]) for j in (0, 1))
+    mu = np.clip(mu, 1e-9, None)
+    over = np.clip(a * b ** 2 + l * n ** 2, 1e-9, None)
+    size = mu ** 2 / over
+    p = size / (size + mu)
+    c = np.asarray(c, float)
+    return c + nbinom.ppf((1 - q) / 2, size, p), c + nbinom.ppf((1 + q) / 2, size, p)
+
+
+def projection(x: Inputs, q: float = .8) -> DataFrame:
+    """The adopted model's projected final count per key (`point`, unrounded) and its central `q` interval (`lo`,
+    `hi`, whole numbers)."""
+    point = m3(x)
+    late = late_factor(x)
+    lo, hi = interval(x.c, point, late, point.index.get_level_values('level'), q)
+    return DataFrame({'c': x.c, 'point': point, 'lo': lo, 'hi': hi}, index=point.index)
+
+
+def coverage(bt: DataFrame, model: str = ADOPTED, q: float = .8, dispersion: dict = DISPERSION) -> Series:
+    """Whether each backtest row's truth is inside `interval`."""
+    lo, hi = interval(bt.c, bt[model], bt.late, bt.level, q, dispersion)
+    return Series((bt.truth.values >= lo) & (bt.truth.values <= hi), index=bt.index, name='covered')
 
 
 MODELS = {

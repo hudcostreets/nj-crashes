@@ -70,6 +70,18 @@ MAE of the rounded projection (what the page shows) ranks them the same: state 2
 
 M3 replaces `projected_roy_deaths` in `update_projections` (also for `crashes`, the projected crash count); `projected.csv` gains `projected_lo` / `projected_hi` (80%). The page and OG cards show a range ("~6–11"), or no projection where the range is wider than the count itself (most towns).
 
+**Done (phase 2)**, on dev 2026-12-13:
+
+- **`njsp/projection.py`**: `m3`, `projection(x)` (point, 80% `lo`/`hi`), `interval`, `fit_dispersion`, `coverage`; `COUNTS` adds `crashes` (fatal crashes) to the projected types.
+- **Intervals**: the final count is `c` plus a negative binomial on the remainder, variance `μ + a·b² + l·n²`: `b` the baseline part (deaths still to come; `a` for year-to-year swings in the rate) and `n = c·(L − 1)` the late-report part (`l` for error in `L`). Fit per level by least squares on the backtest; the state's doubled.
+  - A first fit on `μ²` and `c²` gave a statewide range of 525–609 on Dec 11 with 517 reported: `c²` stood in for mid-year rate swings, and kept ranges wide in December. Splitting the remainder fixes that (Dec 11: 542–583; the backtest's December misses were under 10).
+  - 80% coverage (`njsp backtest_projections`): counties 80–86% by quarter; munis 94–96% (counts are small, so ranges are whole numbers and over-cover); state: 95% for the all-types total; 87%, 88%, 82% and 64% by quarter over all its keys (per type 54–85%). The state rests on 3 years' outcomes (2023–25), which missed by up to ~95 in mid-year, hence the doubling.
+- **`projected.csv`**: a statewide row (blank `cc`, `mc`, `county`, `municipality`), then counties, then every municipality with deaths in the last 10 years or this year (494, was 317). Columns: `crashes`, the four types, `deaths` (their sum), each with `_lo`/`_hi`, then `trailing_365*` and `prior_365*` (phase 3). Victim types are apportioned (largest remainder) so they sum to `deaths`, after each point is clipped into its range (a point can sit below `c` when `L < 1`, i.e. last year's late reports were net removals).
+- **Page** (`FatalitiesPerYearPlot`): the statewide row instead of summing counties; "…is on pace for 562 (80% range 542–583)". The sentence is all types regardless of `?t=` (as before), so it uses `deaths`' range. No projection where the range is wider than the projection.
+- **OG cards** (`projectedText`): "~562 projected (542–583)", with `deaths`' range, or the one type's when `?t=` keeps exactly one; no range for other subsets, and no projection when the range is wider than it.
+- `projections.dvc` gains `njsp/projection.py` as a code dep.
+- Today vs. the old model: statewide 566 → 562 (542–583); Jersey City 14 → 7 (6–8), its pedestrians 9 → 4 (3–5); Bergen 26 → 22, Hudson 30 → 24.
+
 ## Phase 3: "last 12 months" over "YTD"
 
 Lead with the trailing 12 months wherever a year-to-date number leads now. The pieces exist: `YtdDeathsPlot`'s "Trailing" mode (Phase 3 of the audit spec) and `trailing_365*` in `projected.csv` (Phase 2A).
@@ -80,5 +92,13 @@ Lead with the trailing 12 months wherever a year-to-date number leads now. The p
 - OG `ytd` card mirrors whatever the section defaults to.
 
 Open: naming ("Last 12 months" vs "Trailing year"); whether the per-year plot gains a trailing-12-month bar.
+
+**Done (phase 3)**, on dev 2026-12-13, with "Last 12 months" and no trailing bar (both pending Ryan's OK):
+
+- `Ytd.prior_365_crashes`: the 365 days before the trailing window, replayed as of a year ago; `projected.csv` gains `prior_365*`. Statewide on Dec 11: 549 deaths in the last 12 months, 560 in the 12 before.
+- Per-year subtitle: "Last 12 months: 549 deaths (560 in the 12 before)", over the `?t=` types.
+- `YtdDeathsPlot` opens in the trailing view ("Last 12 mo", first of the toggles), headed "Last 12 Months", subtitle "Fatalities in the 365 days to Dec 13, each year, 2002–present"; the other views keep "YTD Deaths". `sections.ts` titles the section "Last 12 Months" (og:title).
+- OG `ytd` card: the trailing view (`trailing365Series`, shared with the page), with "549 in the last 12 months, 560 in the 12 before" from `projected.csv`.
+
 
 [`projection-and-yoy-audit.md`]: projection-and-yoy-audit.md

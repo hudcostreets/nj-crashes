@@ -3,7 +3,7 @@
  * the page: same data, colors and stacking order.
  */
 import type { CC2MC2MN } from '../../src/county'
-import type { Crash, TypeCounts, YearDeaths } from './data'
+import type { Crash, Projected, YearDeaths } from './data'
 import { SECTIONS } from '../../src/sections'
 import { type CardView, scopeLabel, sectionTitle, START_YEAR, VICTIM_TYPES, type VictimType } from './routes'
 import { BODY, card, type Column, legend, MUTED, stackedBars, table, W, PAD, type Series } from './svg'
@@ -40,7 +40,7 @@ export function victims(c: Crash): string {
 export interface PerYear {
     years: YearDeaths[]
     /** This year's projected full-year deaths per type; null: none. */
-    projected: TypeCounts | null
+    projected: Projected | null
     curYear: number
     /** NJSP feed date, `YYYY-MM-DD`. */
     asOf: string
@@ -80,8 +80,19 @@ export function deathsNoun(v: CardView): string {
 interface Chart {
     bars: Parameters<typeof stackedBars>[0]
     legend: { label: string; color: string }[]
-    /** "12 so far in 2026, ~14 projected", when the span includes this year. */
+    /** "12 so far in 2026, ~14 projected (12–16)", when the span includes this year. */
     thisYear: string | null
+}
+
+/** ", ~14 projected (12–16)", as the page: the range is the 80% one for all types, or for the one type `?t=` keeps
+ * (none for other subsets); nothing when there's no remainder or the range is wider than the projection itself. */
+export function projectedText(p: Projected | null, types: VictimType[], all: boolean, total: number, rest: number): string {
+    if (!p || rest <= 0) return ''
+    const r = all ? p.range.deaths : types.length === 1 ? p.range[types[0]] : null
+    const [lo, hi] = r ? [Math.min(r[0], total), Math.max(r[1], total)] : [total, total]
+    if (hi - lo > total) return ''
+    const fmt = (n: number) => n.toLocaleString('en-US')
+    return `, ~${fmt(total)} projected${hi > lo ? ` (${fmt(lo)}–${fmt(hi)})` : ''}`
 }
 
 /** The per-year stacked bars, as `FatalitiesPerYearPlot` draws them: victim types (only those `?t=` keeps), any
@@ -110,9 +121,7 @@ function perYearChart(v: CardView, d: PerYear): Chart {
         : []
     const actual = (i: number) => series.reduce((s, ser) => s + ser.values[i], 0)
     const rest = cur >= 0 ? caps.reduce((s, c) => s + c.values[cur], 0) : 0
-    const thisYear = cur >= 0
-        ? `${actual(cur).toLocaleString('en-US')} so far in ${d.curYear}${rest > 0 ? `, ~${(actual(cur) + rest).toLocaleString('en-US')} projected` : ''}`
-        : null
+    const thisYear = cur >= 0 ? `${actual(cur).toLocaleString('en-US')} so far in ${d.curYear}${projectedText(d.projected, types, v.filters.types === null, actual(cur) + rest, rest)}` : null
     const every = xs.length > 14 ? 5 : xs.length > 8 ? 2 : 1
     return {
         bars: {

@@ -1,70 +1,87 @@
 #!/usr/bin/env python
-"""Project rest-of-year NJSP fatalities and write `projected.csv`.
+"""Project year-end NJSP fatalities and write `projected.csv`.
 
-For each (geo, victim-type), scale last year's rest-of-year deaths by how
-the current year's YTD count compares to last year's YTD (see
-`projected_roy_deaths`). Runs at county and municipality granularity;
-county rows are keyed by `county` name (blank cc/mc/municipality), muni
-rows by canonical NJGIN `(cc, mc)`. The frontend sums `mc IS NULL` rows
-(the county rows) for the statewide projection.
+Model M3 (`njsp/projection.py`, `specs/projection-model.md`): deaths reported so far, scaled up for late reports, plus
+the deaths expected after today, from a 3-year baseline shrunk toward the parent geo's. Each count gets an 80% range
+(`<col>_lo`, `<col>_hi`).
 
-Was `njsp/update-projections.ipynb` — converted to a plain module so the
-daily `projections.dvc` re-run stops churning notebook output cells (the
-same reason `harmonize-muni-codes.ipynb` became `harmonize_muni_codes.py`).
+Rows: the state (blank `cc`, `mc`, `county`, `municipality`), each county (keyed by `county` name; blank `cc`, `mc`),
+and each municipality with deaths in the last 10 years or this year (keyed by canonical NJGIN `(cc, mc)`). Columns:
+`crashes` (fatal crashes), each victim type and `deaths` (all types): projected year-end counts, rounded; then their
+ranges; then the deaths (and fatal crashes, unsuffixed) in the last 365 days (`trailing_365*`) and in the 365 before
+those as reported a year ago (`prior_365*`).
 """
 from os import chdir
 from os.path import exists
 
+import numpy as np
 import pandas as pd
-from utz import err, sxs
+from utz import err
 
 from nj_crashes.paths import ROOT_DIR
 from njsp import Ytd
 from njsp.cli.base import command
-from njsp.paths import PROJECTED_CSV, fauqstats_relpath
-from njsp.ytc import TYPES, to_tc, to_tmc, to_ytc, to_ytmc
-from njsp.ytd import projected_roy_deaths
+from njsp.paths import CRASH_LOG_PQT, PROJECTED_CSV, fauqstats_relpath
+from njsp.projection import COUNTS, History, projection
+from njsp.ytc import TYPES, to_tc, to_tmc
 
-TRAILING_COLS = ['trailing_365', *(f'trailing_365_{t}' for t in TYPES)]
-PROJECTED_COLS = ['cc', 'mc', 'county', 'municipality', 'crashes', 'cyclist', 'driver', 'passenger', 'pedestrian', *TRAILING_COLS]
-
-
-def melt(df, name):
-    """Melt a geo×type count frame to a `(…, type)`-indexed Series named `name`."""
-    return (
-        df
-        .melt(ignore_index=False, var_name='type')
-        .set_index('type', append=True)
-        .value
-        .rename(name)
-    )
+#: `projection`'s types → `projected.csv` columns.
+COLS = {'crashes': 'crashes', **{t: t for t in TYPES}, 'total': 'deaths'}
+TRAILING_COLS = [f'{w}_365{s}' for w in ['trailing', 'prior'] for s in ['', *(f'_{t}' for t in TYPES)]]
+PROJECTED_COLS = [
+    'cc', 'mc', 'county', 'municipality',
+    *COLS.values(),
+    *(f'{c}_{b}' for c in COLS.values() for b in ['lo', 'hi']),
+    *TRAILING_COLS,
+]
 
 
-def project_roy(r, cur_ytd_frac):
-    return int(round(projected_roy_deaths(r.prv_ytd, r.prv_end, r.cur_ytd, cur_ytd_frac)))
+def apportion(points: pd.DataFrame) -> pd.DataFrame:
+    """Round each row's victim-type points so they sum to the row's rounded total (largest remainders first), so the
+    per-type bars and the all-types figure agree."""
+    floor = np.floor(points)
+    short = (points.sum(axis=1).round() - floor.sum(axis=1)).astype(int)
+    order = (points - floor).rank(axis=1, method='first', ascending=False)
+    return (floor + order.le(short, axis=0)).astype(int)
 
 
-def project(prv_ytd, prv_end, cur_ytd, cur_ytd_frac):
-    """Project current-year totals (per geo × type) from previous-year
-    YTD/end and current-year YTD counts. Granularity (county, or
-    county+municipality) follows the index of the inputs."""
-    z = sxs(
-        melt(prv_ytd, 'prv_ytd'),
-        melt(prv_end, 'prv_end'),
-        melt(cur_ytd, 'cur_ytd'),
-    ).fillna(0).astype(int)
-    roy = z.apply(lambda r: project_roy(r, cur_ytd_frac), axis=1).rename('roy')
-    return (
-        (z.cur_ytd + roy)
-        .rename('projected')
-        .reset_index(level='type')
-        .pivot(columns='type', values='projected')
-    )
+def wide(proj: pd.DataFrame) -> pd.DataFrame:
+    """`projection`'s rows (one per key) → one row per geo `(level, cc, mc)`, with each count's rounded point and range.
+    Points are first moved into their ranges (a point can sit below its deaths reported so far, when last year's late
+    reports were net removals; the range can't). Victim types are then apportioned (`apportion`), `deaths` is their
+    sum, and its range is widened to hold it if rounding put it outside."""
+    point = proj.point.clip(proj.lo, proj.hi).unstack('type')
+    lo, hi = proj.lo.unstack('type'), proj.hi.unstack('type')
+    point[TYPES] = apportion(point[TYPES])
+    point['total'] = point[TYPES].sum(axis=1)
+    point['crashes'] = point['crashes'].round()
+    lo['total'] = np.minimum(lo['total'], point['total'])
+    hi['total'] = np.maximum(hi['total'], point['total'])
+    return pd.concat({
+        **{c: point[t] for t, c in COLS.items()},
+        **{f'{c}_{b}': df[t] for t, c in COLS.items() for b, df in [('lo', lo), ('hi', hi)]},
+    }, axis=1).astype(int)
+
+
+def names(history: History, years: range) -> tuple[pd.Series, pd.DataFrame]:
+    """County names by `cc`, and `(county, municipality)` names by NJGIN `(cc, mc)`, from the feed's crashes in
+    `years` (latest spelling wins)."""
+    crashes = pd.concat([history.final(y) for y in years]).sort_values('dt')
+    df = pd.DataFrame({
+        'cc': crashes.CCODE.astype(int).values,
+        'mc_sp': crashes.MCODE.str[2:].astype('Int64').values,
+        'county': crashes.CNAME.values,
+        'municipality': crashes.MNAME.values,
+    }).merge(history.sp2gin, on=['cc', 'mc_sp'], how='left', validate='many_to_one')
+    counties = df.groupby('cc').county.last()
+    munis = df.dropna(subset=['mc_gin']).astype({'mc_gin': int}).groupby(['cc', 'mc_gin'])[['county', 'municipality']].last()
+    munis.index = munis.index.set_names(['cc', 'mc'])
+    return counties, munis
 
 
 @command
 def update_projections():
-    """Update projected rest-of-year fatalities based on latest NJSP data."""
+    """Update projected year-end fatalities based on latest NJSP data."""
     chdir(ROOT_DIR)  # `Ytd` walks git history; run from the repo root
     ytd = Ytd()
     # `cur_year` is data-derived (crash-log's latest event), not the wall clock,
@@ -75,56 +92,48 @@ def update_projections():
         err(f"Skipping projections: {fauqstats_path} not found (current year data not yet available)")
         return f"Skip NJSP projections ({current_year} data not yet available)"
 
-    prv_year = ytd.prv_year
-    cur_year = ytd.cur_year
-    cur_ytd_frac = ytd.cur_year_frac
+    history = History(pd.read_parquet(CRASH_LOG_PQT), types=COUNTS)
+    x = history.inputs(history.latest, truth=False)
+    proj = projection(x)
+    err(f"As of {x.rundate} ({x.f * 100:.1f}% of {x.year} elapsed):")
+    for t in ['total', 'crashes']:
+        r = proj.loc[('state', 0, 0, t)]
+        err(f"  {COLS[t]}: {r.c:.0f} reported, ~{r.point:.0f} projected (80%: {r.lo:.0f}–{r.hi:.0f})")
 
-    pct_change = (ytd.cur_ytd_deaths / ytd.prv_ytd_deaths - 1) * 100
-    err(f"As of {ytd.prv_rundate}, NJSP reported {ytd.prv_ytd_total} YTD deaths")
-    err(f"Current YTD deaths ({ytd.rundate}): {ytd.cur_ytd_deaths}")
-    err(f"Projected {cur_year} total: {ytd.projected_year_total:.0f} ({pct_change:+.1f}% vs prior YTD)")
-    err(f"{cur_ytd_frac * 100:.1f}% of the year elapsed")
+    geos = wide(proj)
+    levels = geos.index.get_level_values('level')
+    years = range(x.year - history.years_back, x.year + 1)
+    counties, munis = names(history, years)
 
-    prv_crashes = ytd.prv_ytd_crashes
-    prv_end_crashes = ytd.prv_end_crashes
-    cur_crashes = ytd.cur_ytd_crashes
+    # Trailing-365d totals (lag-corrected via `crash-log.parquet` replay), so the frontend can show "Last 365
+    # days: N" beside the projection.
+    def windows(agg, key):
+        dfs = []
+        for w, crashes in [('trailing', ytd.trailing_365_crashes), ('prior', ytd.prior_365_crashes)]:
+            df = agg(crashes)
+            if key:
+                df = df.groupby(level=key).sum()
+            dfs.append(df.rename(columns={'crashes': f'{w}_365', **{t: f'{w}_365_{t}' for t in TYPES}}))
+        return pd.concat(dfs, axis=1)
 
-    projected_county = project(
-        to_ytc(prv_crashes).loc[prv_year],
-        to_ytc(prv_end_crashes).loc[prv_year],
-        to_ytc(cur_crashes).loc[cur_year],
-        cur_ytd_frac,
-    )
-    projected_muni = project(
-        to_ytmc(prv_crashes).loc[prv_year],
-        to_ytmc(prv_end_crashes).loc[prv_year],
-        to_ytmc(cur_crashes).loc[cur_year],
-        cur_ytd_frac,
-    )
+    trailing_county = windows(to_tc, None)
+    trailing_muni = windows(to_tmc, ['cc', 'mc'])
+    trailing_muni.index = trailing_muni.index.set_levels([lv.astype(int) for lv in trailing_muni.index.levels])
 
-    # Phase 2A — trailing-365d totals (lag-corrected via `crash-log.parquet`
-    # replay). Joined onto the projection rows by `(county)` / `(cc, mc)` so the
-    # frontend can render "Last 365 days: N" alongside "on pace for M".
-    trailing = ytd.trailing_365_crashes
-    trailing_county = to_tc(trailing).rename(
-        columns={'crashes': 'trailing_365', **{t: f'trailing_365_{t}' for t in TYPES}},
-    )
-    trailing_muni = to_tmc(trailing).rename(
-        columns={'crashes': 'trailing_365', **{t: f'trailing_365_{t}' for t in TYPES}},
-    )
-    err(f"Trailing 365d (statewide): {int(trailing_county.trailing_365.sum())} crashes, "
-        f"{int(trailing.FATALITIES.sum())} deaths")
+    state = geos[levels == 'state'].reset_index(drop=True)
+    state[TRAILING_COLS] = trailing_county[TRAILING_COLS].fillna(0).sum().values
+    state['cc'] = state['mc'] = state['county'] = state['municipality'] = ''
 
-    county_rows = projected_county.join(trailing_county, how='left').fillna(0).reset_index()
-    county_rows['cc'] = county_rows['mc'] = county_rows['municipality'] = ''
-    muni_rows = projected_muni.join(trailing_muni, how='left').fillna(0).reset_index()
-    for col in TRAILING_COLS:
-        county_rows[col] = county_rows[col].astype(int)
-        muni_rows[col] = muni_rows[col].astype(int)
-    projected = pd.concat(
-        [county_rows[PROJECTED_COLS], muni_rows[PROJECTED_COLS]],
-        ignore_index=True,
-    )
-    projected.to_csv(PROJECTED_CSV, index=False)
-    err(f"Wrote {PROJECTED_CSV}: {len(county_rows)} county + {len(muni_rows)} muni rows")
+    county = geos[levels == 'county'].droplevel(['level', 'mc'])
+    county['county'] = counties.reindex(county.index).values
+    county = county.set_index('county').join(trailing_county[TRAILING_COLS], how='left').reset_index()
+    county['cc'] = county['mc'] = county['municipality'] = ''
+
+    muni = geos[levels == 'muni'].droplevel('level')
+    muni = muni[muni.index.isin(munis.index)].join(munis).join(trailing_muni[TRAILING_COLS], how='left').reset_index()
+
+    projected = pd.concat([state, county, muni], ignore_index=True)
+    projected[TRAILING_COLS] = projected[TRAILING_COLS].fillna(0).astype(int)
+    projected[PROJECTED_COLS].to_csv(PROJECTED_CSV, index=False)
+    err(f"Wrote {PROJECTED_CSV}: 1 state + {len(county)} county + {len(muni)} muni rows")
     return "Update NJSP projections"

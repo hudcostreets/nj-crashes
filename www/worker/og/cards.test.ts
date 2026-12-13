@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { crashDate, crashesCard, longDate, perYearCard, summaryCard, victims, type PerYear } from './cards'
+import { crashDate, crashesCard, longDate, perYearCard, projectedText, summaryCard, victims, type PerYear } from './cards'
 import { type Crash, projectionFromCsv, yearlyFromMonthly } from './data'
 import { Resvg } from '@resvg/resvg-wasm'
 import { ensureWasm, svgToPng } from './render'
@@ -36,7 +36,12 @@ const PER_YEAR: PerYear = {
         { year: 2025, total: 11, driver: 7, passenger: 1, pedestrian: 3, cyclist: 0 },
         { year: 2026, total: 11, driver: 8, passenger: 1, pedestrian: 2, cyclist: 0 },
     ],
-    projected: { driver: 9, passenger: 1, pedestrian: 3, cyclist: 0 },
+    projected: {
+        driver: 9, passenger: 1, pedestrian: 3, cyclist: 0,
+        range: { driver: [8, 10], passenger: [1, 1], pedestrian: [2, 4], cyclist: [0, 0], deaths: [12, 15] },
+        trailing: { driver: 8, passenger: 1, pedestrian: 2, cyclist: 0 },
+        prior: { driver: 7, passenger: 1, pedestrian: 3, cyclist: 0 },
+    },
     curYear: 2026,
     asOf: '2026-12-11',
 }
@@ -95,15 +100,44 @@ describe('data', () => {
 
     it('projectionFromCsv', () => {
         const csv = [
-            'cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_365',
-            ',,Atlantic,,35,1,21,4,11,34',
-            ',,Sussex,,12,0,8,1,3,12',
-            '19,11,Sussex,Hardyston Twp,2,0,1,0,1,2',
+            'cc,mc,county,municipality,crashes,driver,passenger,pedestrian,cyclist,deaths,crashes_lo,crashes_hi,driver_lo,driver_hi,passenger_lo,passenger_hi,pedestrian_lo,pedestrian_hi,cyclist_lo,cyclist_hi,deaths_lo,deaths_hi,trailing_365,trailing_365_driver,trailing_365_passenger,trailing_365_pedestrian,trailing_365_cyclist,prior_365,prior_365_driver,prior_365_passenger,prior_365_pedestrian,prior_365_cyclist',
+            ',,,,540,301,62,183,16,561,522,561,292,311,57,67,173,194,16,16,542,583,529,297,60,175,17,527,291,84,169,16',
+            ',,Atlantic,,35,21,4,10,1,37,33,37,20,23,4,5,9,12,1,1,35,39,34,21,4,10,1,34,20,4,11,0',
+            ',,Sussex,,12,8,1,3,0,12,11,13,7,9,1,2,2,4,0,0,11,14,12,8,1,3,0,12,8,1,2,0',
+            '19,11,Sussex,Hardyston Twp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,1,1,0,0,0',
         ].join('\n')
-        expect(projectionFromCsv(csv, sussex)).toEqual({ driver: 8, passenger: 1, pedestrian: 3, cyclist: 0 })
-        expect(projectionFromCsv(csv, { cc: null, mc: null, county: null, muni: null })).toEqual({ driver: 29, passenger: 5, pedestrian: 14, cyclist: 1 })
-        expect(projectionFromCsv(csv, { cc: 19, mc: 11, county: 'Sussex', muni: 'Hardyston' })).toEqual({ driver: 1, passenger: 0, pedestrian: 1, cyclist: 0 })
+        expect(projectionFromCsv(csv, sussex)).toEqual({
+            driver: 8, passenger: 1, pedestrian: 3, cyclist: 0,
+            range: { driver: [7, 9], passenger: [1, 2], pedestrian: [2, 4], cyclist: [0, 0], deaths: [11, 14] },
+            trailing: { driver: 8, passenger: 1, pedestrian: 3, cyclist: 0 },
+            prior: { driver: 8, passenger: 1, pedestrian: 2, cyclist: 0 },
+        })
+        expect(projectionFromCsv(csv, { cc: null, mc: null, county: null, muni: null })).toEqual({
+            driver: 301, passenger: 62, pedestrian: 183, cyclist: 16,
+            range: { driver: [292, 311], passenger: [57, 67], pedestrian: [173, 194], cyclist: [16, 16], deaths: [542, 583] },
+            trailing: { driver: 297, passenger: 60, pedestrian: 175, cyclist: 17 },
+            prior: { driver: 291, passenger: 84, pedestrian: 169, cyclist: 16 },
+        })
+        expect(projectionFromCsv(csv, { cc: 19, mc: 11, county: 'Sussex', muni: 'Hardyston' })).toEqual({
+            driver: 1, passenger: 0, pedestrian: 1, cyclist: 0,
+            range: { driver: [1, 1], passenger: [0, 0], pedestrian: [1, 1], cyclist: [0, 0], deaths: [2, 2] },
+            trailing: { driver: 1, passenger: 0, pedestrian: 1, cyclist: 0 },
+            prior: { driver: 1, passenger: 0, pedestrian: 0, cyclist: 0 },
+        })
         expect(projectionFromCsv(csv, { cc: 19, mc: 22, county: 'Sussex', muni: 'Vernon' })).toBeNull()
+    })
+
+    it('projectedText: all types, one type, other subsets; none when too wide', () => {
+        const p = PER_YEAR.projected
+        expect(projectedText(p, ['cyclist', 'driver', 'pedestrian', 'passenger'], true, 13, 2)).toBe(', ~13 projected (12–15)')
+        expect(projectedText(p, ['pedestrian'], false, 3, 1)).toBe(', ~3 projected (2–4)')
+        expect(projectedText(p, ['pedestrian', 'cyclist'], false, 3, 1)).toBe(', ~3 projected')
+        expect(projectedText(p, ['driver'], false, 9, 0)).toBe('')
+        // The point (a sum of per-type roundings) outside its range widens the range to it.
+        expect(projectedText(p, ['passenger'], false, 2, 1)).toBe(', ~2 projected (1–2)')
+        const wide = { ...p!, range: { ...p!.range, deaths: [1, 9] as [number, number] } }
+        expect(projectedText(wide, ['cyclist', 'driver', 'pedestrian', 'passenger'], true, 4, 1)).toBe('')
+        expect(projectedText(null, ['driver'], false, 9, 1)).toBe('')
     })
 })
 
@@ -117,7 +151,7 @@ describe('cards', () => {
         expect(header(svg)).toEqual([
             'NJ Car Crash Data',
             'Sussex County · Car Crash Deaths',
-            'Deaths by victim type, 2024–2026 · 11 so far in 2026, ~13 projected',
+            'Deaths by victim type, 2024–2026 · 11 so far in 2026, ~13 projected (12–15)',
         ])
         expect(texts(svg).slice(3, 7)).toEqual(['Cyclists', 'Drivers', 'Pedestrians', 'Passengers'])
         expect(footer(svg)).toEqual(['crashes.hccs.dev', 'NJ State Police data through Dec 11, 2026'])
@@ -167,7 +201,7 @@ describe('cards', () => {
 
     it('summary: the scope, chart and table', () => {
         const svg = summaryCard(v('summary', { years: [2024, 2026], types: null }), { ...PER_YEAR, crashes: CRASHES.slice(0, 2), cc2mc2mn: CC2MC2MN })
-        expect(header(svg)).toEqual(['NJ Car Crash Data', 'Sussex County', 'Deaths per year, 2024–2026 · 11 so far in 2026, ~13 projected'])
+        expect(header(svg)).toEqual(['NJ Car Crash Data', 'Sussex County', 'Deaths per year, 2024–2026 · 11 so far in 2026, ~13 projected (12–15)'])
         expect(texts(svg).slice(-11, -2)).toEqual(['Date', 'Municipality', 'Killed', 'Dec 9', 'Hardyston', '1 pedestrian', 'Dec 8', 'Vernon', '1 driver'])
     })
 })

@@ -7,7 +7,7 @@ import {
 } from './data'
 import { ensureWasm, svgToPng } from './render'
 import type { CardView } from './routes'
-import { byMonthCard, cumAt, dayOfYear, homicidesCard, njdotCard, ratioText, statsCard, ytdCard } from './section-cards'
+import { byMonthCard, dailyRows, dayOfYear, homicidesCard, njdotCard, ratioText, statsCard, ytdCard } from './section-cards'
 import { colorAt } from './svg'
 
 const STATE = { cc: null, mc: null, county: null, muni: null }
@@ -49,8 +49,10 @@ describe('loaders', () => {
             { year: 2025, days: [5], cum: [1] },
             { year: 2026, days: [10, 40], cum: [0, 1] },
         ])
-        const y: YtdYear = { year: 2026, days: [10, 40], cum: [1, 2] }
-        expect([0, 9, 10, 39, 40, 365].map(d => cumAt(y, d))).toEqual([0, 0, 1, 1, 2, 2])
+        expect(dailyRows([{ year: 2026, days: [10, 40], cum: [1, 3] }])).toEqual([
+            { year: 2026, day_of_year: 10, fatalities: 1 },
+            { year: 2026, day_of_year: 40, fatalities: 2 },
+        ])
     })
 
     it('monthYearFromRows: missing months are 0, except this year\'s still to come; of the selected types', () => {
@@ -130,7 +132,9 @@ describe('loaders', () => {
     })
 })
 
+// Windows to Dec 11: 2025's holds 2024-12-15 (day 350) and 2025's first three (4); 2026's, 2025-12-26 and 2026's two (3).
 const YTD: YtdYear[] = [
+    { year: 2024, days: [350], cum: [1] },
     { year: 2025, days: [20, 200, 340, 360], cum: [1, 2, 3, 4] },
     { year: 2026, days: [30, 300], cum: [1, 2] },
 ]
@@ -141,7 +145,15 @@ const STATS = [
 ]
 
 const cards = {
-    ytd: ytdCard(view('ytd', sussex, { years: [2025, 2026], types: null }), { years: YTD, curYear: 2026, asOf: '2026-12-11' }),
+    ytd: ytdCard(view('ytd', sussex, { years: [2025, 2026], types: null }), {
+        years: YTD, curYear: 2026, asOf: '2026-12-11',
+        projected: {
+            driver: 2, passenger: 0, pedestrian: 1, cyclist: 0,
+            range: { driver: [2, 3], passenger: [0, 0], pedestrian: [1, 1], cyclist: [0, 0], deaths: [3, 4] },
+            trailing: { driver: 2, passenger: 0, pedestrian: 1, cyclist: 0 },
+            prior: { driver: 3, passenger: 1, pedestrian: 1, cyclist: 0 },
+        },
+    }),
     'by-month-bars': byMonthCard(view('by-month-bars', sussex, { years: [2025, 2026], types: null }), {
         years: [
             { year: 2025, months: [1, 0, 2, 0, 1, 1, 0, 3, 0, 1, 2, 1] },
@@ -180,8 +192,8 @@ const cards = {
 describe('cards', () => {
     const header = (svg: string) => texts(svg).slice(1, 3)
 
-    it('ytd: this year vs. last, by today\'s date', () => {
-        expect(header(cards.ytd)).toEqual(['Sussex County · YTD Deaths', 'Deaths through Dec 11, 2025–2026 · 2 in 2026, 3 by this date in 2025'])
+    it('ytd: each year\'s 365 days to the feed date; the last 12 months vs. the 12 before', () => {
+        expect(header(cards.ytd)).toEqual(['Sussex County · Last 12 Months', 'Deaths in the 365 days to Dec 11, 2025–2026 · 3 in the last 12 months, 5 in the 12 before'])
         expect(texts(cards.ytd).slice(3, 5)).toEqual(['2025', '2026'])
     })
 

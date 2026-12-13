@@ -131,7 +131,10 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
     // Per-plot settings (scoped by plot ID in session storage)
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, 'right')
-    const [viewMode, setViewMode] = useSessionStorage<ViewMode>(`plot-${id}-view-mode`, 'full-faded')
+    // Opens on the last 12 months: complete, comparable windows, which don't go flat for weeks after Jan 1.
+    const [viewMode, setViewMode] = useSessionStorage<ViewMode>(`plot-${id}-view-mode`, 'trailing-365')
+    const trailing = viewMode === 'trailing-365'
+    const heading = trailing ? 'Last 12 Months' : 'YTD Deaths'
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const [fadeOpacity, setFadeOpacity] = useSessionStorage<number>(`plot-${id}-fade-opacity`, 0.65)
     const [greyOpacity, setGreyOpacity] = useSessionStorage<number>(`plot-${id}-grey-opacity`, 1.0)
@@ -567,7 +570,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
     if (!data.length) {
         if (ytd.loading) return <div style={{ height: HEIGHT }}>Loading...</div>
-        return <EmptyRegion id={id} title="YTD Deaths" label={regionLabel ?? (county ? `${county} County` : "NJ")} />
+        return <EmptyRegion id={id} title={heading} label={regionLabel ?? (county ? `${county} County` : "NJ")} />
     }
 
     const selectStyle = {
@@ -581,15 +584,19 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
     return (
         <div>
-            <h2 id={id}><SectionLink id={id}>YTD Deaths</SectionLink></h2>
+            <h2 id={id}><SectionLink id={id}>{heading}</SectionLink></h2>
             <div className={css.subtitle}>{(() => {
                 const typesActive = filters?.typesActive
                 const typeText = typesActive
                     ? VICTIM_TYPES.filter(t => selectedTypes.includes(t)).map(t => VICTIM_LABEL_SINGULAR[t]).join("/") + " fatalities"
                     : "Fatalities"
-                const yearText = yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'
+                // A 365-day window needs the year before it, so the first is 2002's.
+                const yearText = yearRange ? `${yearRange[0]}–${yearRange[1]}` : trailing ? '2002–present' : '2001–present'
                 const geo = regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''
-                return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}, ${yearText}${geo}`
+                const span = trailing
+                    ? ` in the 365 days to ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, each year`
+                    : ''
+                return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
             })()}</div>
             <div ref={wrapRef} style={{ position: 'relative' }}>
                 <PlotWrapper
@@ -657,7 +664,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
                     </PlotInfo>
                     <div className={css.buttonBar}>
-                        {([['ytd', 'YTD'], ['full-faded', 'Faded'], ['full', 'Full'], ['trailing-365', 'Trailing']] as const).map(([mode, label]) => (
+                        {([['trailing-365', 'Last 12 mo'], ['ytd', 'YTD'], ['full-faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
                             <button
                                 key={mode}
                                 className={viewMode === mode ? css.active : ''}

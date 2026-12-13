@@ -16,7 +16,8 @@ export const SECTIONS: readonly Section[] = [
     { id: 'map', title: 'Crash Map' },
     { id: 'per-year', title: 'Car Crash Deaths' },
     { id: 'njsp-crashes', title: 'Recent Fatal Crashes' },
-    { id: 'ytd', title: 'YTD Deaths' },
+    // Titled for the section's default view (the last 12 months); YTD is a toggle.
+    { id: 'ytd', title: 'Last 12 Months' },
     { id: 'vs-homicides', title: 'Car Crash Deaths vs. Homicides' },
     { id: 'by-month-bars', title: 'Fatalities by Month' },
     { id: 'njdot', title: 'Reported Crashes' },
