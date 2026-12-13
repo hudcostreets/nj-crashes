@@ -88,13 +88,18 @@ The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), 
 **Done (phase 3)**, verified locally as phase 2 (22 sample pages on `/og/review`, from the live site's data). Deltas:
 
 - **Kinds** `ytd`, `vs-homicides`, `by-month-bars`, `njdot`, `stats`, each named for its section (`section-cards.ts`); titles come from `src/sections.ts`.
-- **Per-kind filters** (`KIND_FILTERS` in `routes.ts`): a card URL keeps only the filters its card draws (`stats` none; `vs-homicides`, `by-month-bars` and `njdot` only `?y=`), so pages differing in the others share a card. The `njdot` card ignores `?t=` although the page's `CrashPlot` applies it (NJDOT's victim categories differ); a follow-up if it matters.
-- **County-only sections**: the page has no `vs-homicides` for municipalities (no municipal homicide counts), so a municipality's `?s=vs-homicides` gets its summary card, and `/og/vs-homicides.png?…&mc=` is invalid.
+- **Per-kind filters** (`KIND_FILTERS` in `routes.ts`): a card applies the filters its section does, and its URL keeps only those, so pages differing in the others share a card. Every section applies both, except Annual Statistics (years only). With `?t=`:
+  - `by-month-bars` sums the types' columns of `monthly.parquet` (the file the page reads, rather than `month-year.parquet`).
+  - `vs-homicides` takes the types' deaths per year from `year-type-county.parquet` (statewide: summed over counties), against the same homicide counts, as `HomicidesComparisonPlot` does.
+  - `njdot` sums NJDOT's per-type crash counts `n_d` / `n_o` / `n_p` / `n_b` (driver, passenger (occupant), pedestrian, cyclist), as `CrashPlot` maps the page's types; a crash involving two selected types counts twice, as on the page.
+- **Titles**: the two headings the page rewords for `?t=` ("Pedestrian Deaths vs. Homicides", "Pedestrian + Cyclist Fatalities by Month") are worded so on the card and in `og:title` (`sectionTitle`).
+- **`og:url`** keeps the card's filters (`?s=…&t=…&y=…`), so a scraper that follows it gets the same card.
+- **County-only sections**: the page has no `vs-homicides` for municipalities (no municipal homicide counts), so a municipality's `?s=vs-homicides` is treated as naming no section (the page opens at its top): summary card, no section in the title. `/og/vs-homicides.png?…&mc=` is invalid.
 - **`ytd`**: the page's default ("faded") view: every year's running total, the part past today's date at 0.3 opacity, this year bold, inferno colors as the page computes them; subtitle compares this year with last year by the same date.
 - **`by-month-bars`**: per month, a bar per year (not a range band, as first planned); subtitle compares the latest full month with its average over earlier years.
 - **`vs-homicides`**: NJSP rows of `crash-homicide.parquet` (years with both counts; statewide rows have a blank county), side-by-side bars; subtitle gives the latest year's ratio.
 - **`njdot`**: crashes per year stacked fatal / injury / other in the page's dark-mode colors, from `yms` / `ymccs` / `ymccmcs/<cc>.parquet`; the year span is the data's (2001–2025 now).
-- **`stats`**: the API's `/njdot/year-stats` (as `use-year-stats.ts`), the 8 latest years.
+- **`stats`**: the API's `/njdot/year-stats` (as `use-year-stats.ts`), the 8 latest years in `?y=`'s range.
 - **Dates** (today's day of year, the latest full month) come from the NJSP run date, not the clock, so cards are deterministic.
 - Fixture `CC2MC2MN` moved to `fixtures.ts`: importing it from `routes.test.ts` had made vitest run that file's tests twice.
 

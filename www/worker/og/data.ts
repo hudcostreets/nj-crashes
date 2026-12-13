@@ -188,24 +188,40 @@ export interface MonthYear {
     months: (number | null)[]
 }
 
-/** From `njsp/month-year.parquet`'s rows. Months without a row had no deaths, except this year's, which haven't
- * happened yet from `curMonth` on. */
-export function monthYearFromRows(rows: MonthlyRow[], scope: Scope, curYear: number, curMonth: number): MonthYear[] {
+/** Deaths in a `monthly.parquet` row: all, or of `types` only. */
+const deathsOf = (r: MonthlyRow, types: VictimType[] | null) =>
+    types ? types.reduce((s, t) => s + num(r[t]), 0) : num(r.fatalities)
+
+/** From `njsp/monthly.parquet`'s rows, as `FatalitiesByMonthBarsPlot` reads them. Months without a row had no
+ * deaths, except this year's, which haven't happened yet from `curMonth` on. */
+export function monthYearFromRows(
+    rows: MonthlyRow[],
+    scope: Scope,
+    types: VictimType[] | null,
+    curYear: number,
+    curMonth: number,
+): MonthYear[] {
     const keep = inScope(scope)
     const byYear = new Map<number, (number | null)[]>()
     for (const r of rows) {
         if (!keep(r)) continue
         const year = num(r.year)
         const months = byYear.get(year) ?? Array.from({ length: 12 }, (_, i) => year === curYear && i + 1 > curMonth ? null : 0)
-        months[num(r.month) - 1] = num(r.fatalities)
+        months[num(r.month) - 1] = deathsOf(r, types)
         byYear.set(year, months)
     }
     return [...byYear.entries()].sort(([a], [b]) => a - b).map(([year, months]) => ({ year, months }))
 }
 
-export async function monthYears(src: Source, scope: Scope, curYear: number, curMonth: number): Promise<MonthYear[]> {
-    const rows = await parquetRows(src, '/njsp/month-year.parquet', ['county', 'cc', 'mc', 'year', 'month', 'fatalities'])
-    return monthYearFromRows(rows, scope, curYear, curMonth)
+export async function monthYears(
+    src: Source,
+    scope: Scope,
+    types: VictimType[] | null,
+    curYear: number,
+    curMonth: number,
+): Promise<MonthYear[]> {
+    const rows = await parquetRows(src, '/njsp/monthly.parquet', ['county', 'cc', 'mc', 'year', 'month', 'fatalities', ...VICTIM_TYPES])
+    return monthYearFromRows(rows, scope, types, curYear, curMonth)
 }
 
 export interface HomicideYear {
@@ -214,18 +230,40 @@ export interface HomicideYear {
     homicides: number
 }
 
-/** From `njsp/crash-homicide.parquet`'s NJSP rows (statewide: blank county), years with both counts. */
-export function homicidesFromRows(rows: MonthlyRow[], scope: Scope): HomicideYear[] {
+/** From `njsp/crash-homicide.parquet`'s NJSP rows (statewide: blank county), years with both counts. With `types`,
+ * deaths are those types' only, from `njsp/year-type-county.parquet` (`ytcRows`; statewide: all counties), as
+ * `HomicidesComparisonPlot` does; a year without a row there counts 0. */
+export function homicidesFromRows(
+    rows: MonthlyRow[],
+    scope: Scope,
+    types: VictimType[] | null = null,
+    ytcRows: MonthlyRow[] = [],
+): HomicideYear[] {
+    const typed = new Map<number, number>()
+    if (types) {
+        for (const r of ytcRows) {
+            if (scope.county !== null && r.county !== scope.county) continue
+            const year = num(r.year)
+            typed.set(year, (typed.get(year) ?? 0) + types.reduce((s, t) => s + num(r[t]), 0))
+        }
+    }
     return rows
         .filter(r => r.source === 'njsp' && (scope.county !== null ? r.county === scope.county : !r.county))
         .filter(r => r.traffic_deaths != null && r.homicides != null)
-        .map(r => ({ year: num(r.year), deaths: num(r.traffic_deaths), homicides: num(r.homicides) }))
+        .map(r => ({
+            year: num(r.year),
+            deaths: types ? typed.get(num(r.year)) ?? 0 : num(r.traffic_deaths),
+            homicides: num(r.homicides),
+        }))
         .sort((a, b) => a.year - b.year)
 }
 
-export async function homicideYears(src: Source, scope: Scope): Promise<HomicideYear[]> {
-    const rows = await parquetRows(src, '/njsp/crash-homicide.parquet', ['source', 'county', 'year', 'traffic_deaths', 'homicides'])
-    return homicidesFromRows(rows, scope)
+export async function homicideYears(src: Source, scope: Scope, types: VictimType[] | null): Promise<HomicideYear[]> {
+    const [rows, ytcRows] = await Promise.all([
+        parquetRows(src, '/njsp/crash-homicide.parquet', ['source', 'county', 'year', 'traffic_deaths', 'homicides']),
+        types ? parquetRows(src, '/njsp/year-type-county.parquet', ['year', 'county', ...VICTIM_TYPES]) : [],
+    ])
+    return homicidesFromRows(rows, scope, types, ytcRows)
 }
 
 /** Crashes per year by severity: fatal, injury, other (property damage only). */
@@ -236,8 +274,14 @@ export interface SeverityYear {
     p: number
 }
 
-/** From NJDOT's per-month, per-severity files (`y`, `s`, `n`, plus `cc` / `mc` where scoped). */
-export function severityFromRows(rows: MonthlyRow[], scope: Scope): SeverityYear[] {
+/** NJSP victim type → NJDOT's per-type crash-count column (`n_o`: occupants, i.e. passengers), as `CrashPlot` maps
+ * the page's `?t=`. */
+const DOT_TYPE_COL: Record<VictimType, string> = { driver: 'n_d', passenger: 'n_o', pedestrian: 'n_p', cyclist: 'n_b' }
+const DOT_TYPE_COLS = VICTIM_TYPES.map(t => DOT_TYPE_COL[t])
+
+/** From NJDOT's per-month, per-severity files (`y`, `s`, `n`, plus `cc` / `mc` where scoped). With `types`, crashes
+ * involving each type, summed over the types (a crash involving two counts twice), as `CrashPlot` does. */
+export function severityFromRows(rows: MonthlyRow[], scope: Scope, types: VictimType[] | null = null): SeverityYear[] {
     const byYear = new Map<number, SeverityYear>()
     for (const r of rows) {
         if (scope.cc !== null && 'cc' in r && num(r.cc) !== scope.cc) continue
@@ -245,17 +289,18 @@ export function severityFromRows(rows: MonthlyRow[], scope: Scope): SeverityYear
         const year = num(r.y)
         const y = byYear.get(year) ?? { year, f: 0, i: 0, p: 0 }
         const s = r.s as 'f' | 'i' | 'p'
-        if (s in y) y[s] += num(r.n)
+        if (s in y) y[s] += types ? types.reduce((n, t) => n + num(r[DOT_TYPE_COL[t]]), 0) : num(r.n)
         byYear.set(year, y)
     }
     return [...byYear.values()].sort((a, b) => a.year - b.year)
 }
 
-export async function severityYears(src: Source, scope: Scope): Promise<SeverityYear[]> {
-    const rows = scope.mc !== null ? await parquetRows(src, `/data/njdot/ymccmcs/${scope.cc}.parquet`, ['y', 'mc', 's', 'n'])
-        : scope.cc !== null ? await parquetRows(src, '/data/njdot/ymccs.parquet', ['y', 'cc', 's', 'n'])
-        : await parquetRows(src, '/data/njdot/yms.parquet', ['y', 's', 'n'])
-    return severityFromRows(rows, scope)
+export async function severityYears(src: Source, scope: Scope, types: VictimType[] | null): Promise<SeverityYear[]> {
+    const cols = ['y', 's', types ? DOT_TYPE_COLS : 'n'].flat()
+    const rows = scope.mc !== null ? await parquetRows(src, `/data/njdot/ymccmcs/${scope.cc}.parquet`, ['mc', ...cols])
+        : scope.cc !== null ? await parquetRows(src, '/data/njdot/ymccs.parquet', ['cc', ...cols])
+        : await parquetRows(src, '/data/njdot/yms.parquet', cols)
+    return severityFromRows(rows, scope, types)
 }
 
 /** One year of the page's "Annual Statistics" (`use-year-stats.ts`): crashes, and people by worst injury. */

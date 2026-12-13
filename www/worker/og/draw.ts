@@ -42,13 +42,13 @@ export async function cardSvg(v: CardView, src: Source, cc2mc2mn: CC2MC2MN, curY
         case 'by-month-bars': {
             const date = await asOf()
             const [y, m] = date.split('-').map(Number)
-            return byMonthCard(v, { years: await monthYears(src, v.scope, y, m), curYear, asOf: date })
+            return byMonthCard(v, { years: await monthYears(src, v.scope, v.filters.types, y, m), curYear, asOf: date })
         }
         case 'vs-homicides':
-            return homicidesCard(v, { years: await homicideYears(src, v.scope), curYear, asOf: await asOf() })
+            return homicidesCard(v, { years: await homicideYears(src, v.scope, v.filters.types), curYear, asOf: await asOf() })
         case 'njdot':
-            return njdotCard(v, { years: await severityYears(src, v.scope), curYear })
+            return njdotCard(v, { years: await severityYears(src, v.scope, v.filters.types), curYear })
         case 'stats':
-            return statsCard(v, { years: await yearStats(src, v.scope) })
+            return statsCard(v, { years: await yearStats(src, v.scope), curYear })
     }
 }

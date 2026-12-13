@@ -26,9 +26,12 @@ elif [ "${CLOUDFLARE_ACCOUNT_ID:-}" != "$HCCS_ACCOUNT" ]; then
     exit 1
 fi
 
+# Set inline, these override `.env.local`'s; the tune token (`TuneAbPage`) is a
+# local-only secret, blanked so a local deploy can't ship it.
 VITE_API_URL="https://$api.hccs.dev" \
 VITE_CELLS_API_BASE="https://$cells.hccs.dev" \
 VITE_MAP_BASE_URL=https://crashes-data.hccs.dev/njdot/map \
+VITE_TUNE_TOKEN= \
     pnpm build
 # No `404.html` copy: `not_found_handling = "single-page-application"` serves
 # `index.html` for unknown paths.

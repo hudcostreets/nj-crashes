@@ -53,16 +53,17 @@ describe('loaders', () => {
         expect([0, 9, 10, 39, 40, 365].map(d => cumAt(y, d))).toEqual([0, 0, 1, 1, 2, 2])
     })
 
-    it('monthYearFromRows: missing months are 0, except this year\'s still to come', () => {
-        const rows = [
-            { county: 'Sussex', cc: 19, mc: null, year: 2025, month: 3, fatalities: 2 },
-            { county: 'Sussex', cc: 19, mc: null, year: 2026, month: 1, fatalities: 1 },
-            { county: 'Sussex', cc: 19, mc: null, year: 2026, month: 11, fatalities: 4 },
-            { county: 'Sussex', cc: 19, mc: 11, year: 2026, month: 2, fatalities: 9 },
-        ]
-        expect(monthYearFromRows(rows, sussex, 2026, 11)).toEqual([
+    it('monthYearFromRows: missing months are 0, except this year\'s still to come; of the selected types', () => {
+        const row = (mc: number | null, year: number, month: number, fatalities: number, pedestrian: number) =>
+            ({ county: 'Sussex', cc: 19, mc, year, month, fatalities, driver: fatalities - pedestrian, passenger: 0, pedestrian, cyclist: 0 })
+        const rows = [row(null, 2025, 3, 2, 1), row(null, 2026, 1, 1, 0), row(null, 2026, 11, 4, 3), row(11, 2026, 2, 9, 9)]
+        expect(monthYearFromRows(rows, sussex, null, 2026, 11)).toEqual([
             { year: 2025, months: [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
             { year: 2026, months: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, null] },
+        ])
+        expect(monthYearFromRows(rows, sussex, ['pedestrian', 'cyclist'], 2026, 11)).toEqual([
+            { year: 2025, months: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+            { year: 2026, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, null] },
         ])
     })
 
@@ -77,6 +78,24 @@ describe('loaders', () => {
         expect(homicidesFromRows(rows, sussex)).toEqual([{ year: 2024, deaths: 12, homicides: 0 }])
     })
 
+    it('homicidesFromRows: with types, their deaths from year-type-county (statewide: summed over counties)', () => {
+        const rows = [
+            { source: 'njsp', county: '', year: 2023, traffic_deaths: 606, homicides: 270 },
+            { source: 'njsp', county: '', year: 2024, traffic_deaths: 600, homicides: 250 },
+            { source: 'njsp', county: 'Sussex', year: 2024, traffic_deaths: 12, homicides: 2 },
+        ]
+        const ytc = [
+            { year: 2024, county: 'Sussex', driver: 8, passenger: 1, pedestrian: 2, cyclist: 1 },
+            { year: 2024, county: 'Essex', driver: 30, passenger: 5, pedestrian: 20, cyclist: 3 },
+        ]
+        const types = ['pedestrian', 'cyclist'] as const
+        expect(homicidesFromRows(rows, STATE, [...types], ytc)).toEqual([
+            { year: 2023, deaths: 0, homicides: 270 },
+            { year: 2024, deaths: 26, homicides: 250 },
+        ])
+        expect(homicidesFromRows(rows, sussex, [...types], ytc)).toEqual([{ year: 2024, deaths: 3, homicides: 2 }])
+    })
+
     it('severityFromRows: per year, of the scope\'s rows', () => {
         const rows = [
             { y: 2025, m: 1, cc: 19, s: 'f', n: 1 },
@@ -88,6 +107,15 @@ describe('loaders', () => {
         expect(severityFromRows(rows, sussex)).toEqual([{ year: 2025, f: 1, i: 10, p: 35 }])
         expect(severityFromRows([{ y: 2024, m: 1, mc: 11, s: 'i', n: 2 }, { y: 2024, m: 1, mc: 22, s: 'i', n: 7 }], hardyston))
             .toEqual([{ year: 2024, f: 0, i: 2, p: 0 }])
+    })
+
+    it('severityFromRows: with types, crashes involving each, summed (NJDOT `n_o`: passengers)', () => {
+        const rows = [
+            { y: 2025, m: 1, s: 'f', n: 3, n_d: 3, n_o: 1, n_p: 1, n_b: 0 },
+            { y: 2025, m: 1, s: 'i', n: 50, n_d: 48, n_o: 20, n_p: 4, n_b: 2 },
+        ]
+        expect(severityFromRows(rows, STATE, ['pedestrian', 'cyclist'])).toEqual([{ year: 2025, f: 1, i: 6, p: 0 }])
+        expect(severityFromRows(rows, STATE, ['passenger'])).toEqual([{ year: 2025, f: 1, i: 20, p: 0 }])
     })
 
     it('yearStatsFromApi: crashes over all conditions, people by condition; latest first', () => {
@@ -105,6 +133,11 @@ describe('loaders', () => {
 const YTD: YtdYear[] = [
     { year: 2025, days: [20, 200, 340, 360], cum: [1, 2, 3, 4] },
     { year: 2026, days: [30, 300], cum: [1, 2] },
+]
+
+const STATS = [
+    { year: 2025, crashes: 214, killed: 2, serious: 5, minor: 20, other: 40 },
+    { year: 2024, crashes: 149, killed: 0, serious: 3, minor: 15, other: 33 },
 ]
 
 const cards = {
@@ -126,11 +159,21 @@ const cards = {
         years: [{ year: 2024, f: 560, i: 60000, p: 205000 }, { year: 2025, f: 554, i: 58000, p: 202343 }],
         curYear: 2026,
     }),
-    stats: statsCard(view('stats', hardyston), {
-        years: [
-            { year: 2025, crashes: 214, killed: 2, serious: 5, minor: 20, other: 40 },
-            { year: 2024, crashes: 149, killed: 0, serious: 3, minor: 15, other: 33 },
-        ],
+    stats: statsCard(view('stats', hardyston), { years: STATS, curYear: 2026 }),
+    'stats-2024': statsCard(view('stats', hardyston, { years: [2001, 2024], types: null }), { years: STATS, curYear: 2026 }),
+    'vs-homicides-ped': homicidesCard(view('vs-homicides', sussex, { years: null, types: ['pedestrian'] }), {
+        years: [{ year: 2023, deaths: 3, homicides: 2 }, { year: 2024, deaths: 1, homicides: 3 }],
+        curYear: 2026,
+        asOf: '2026-12-11',
+    }),
+    'njdot-ped-cyc': njdotCard(view('njdot', STATE, { years: [2024, 2025], types: ['pedestrian', 'cyclist'] }), {
+        years: [{ year: 2024, f: 180, i: 5000, p: 900 }, { year: 2025, f: 170, i: 4800, p: 880 }],
+        curYear: 2026,
+    }),
+    'by-month-bars-ped': byMonthCard(view('by-month-bars', sussex, { years: [2025, 2026], types: ['pedestrian'] }), {
+        years: [{ year: 2025, months: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, { year: 2026, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0] }],
+        curYear: 2026,
+        asOf: '2026-12-11',
     }),
 }
 
@@ -144,6 +187,7 @@ describe('cards', () => {
 
     it('by month: the latest full month vs. its average', () => {
         expect(header(cards['by-month-bars'])).toEqual(['Sussex County · Fatalities by Month', 'Deaths per month, 2025–2026 · Nov 2026: 4, vs. 2 avg.'])
+        expect(header(cards['by-month-bars-ped'])).toEqual(['Sussex County · Pedestrian Fatalities by Month', 'Pedestrian deaths per month, 2025–2026 · Nov 2026: 3, vs. 0 avg.'])
     })
 
     it('vs. homicides', () => {
@@ -152,16 +196,22 @@ describe('cards', () => {
         expect([
             { year: 2024, deaths: 12, homicides: 0 },
             { year: 2024, deaths: 10, homicides: 25 },
-        ].map(ratioText)).toEqual([
+        ].map(h => ratioText(h))).toEqual([
             '12 traffic deaths, no homicides in 2024',
             '2.5× as many homicides as traffic deaths in 2024',
         ])
+    })
+
+    it('vs. homicides, of the selected types', () => {
+        expect(header(cards['vs-homicides-ped'])).toEqual(['Sussex County · Pedestrian Deaths vs. Homicides', '2023–2024 · 3.0× as many homicides as pedestrian deaths in 2024'])
+        expect(texts(cards['vs-homicides-ped']).slice(3, 5)).toEqual(['Pedestrian deaths', 'Homicides'])
     })
 
     it('njdot: stacked by severity', () => {
         expect(header(cards.njdot)).toEqual(['New Jersey · Reported Crashes', 'Crashes reported to police, by severity, 2024–2025 · 2025: 260,897, 554 fatal'])
         expect(texts(cards.njdot).slice(3, 6)).toEqual(['Fatal', 'Injury', 'Other'])
         expect(texts(cards.njdot).slice(-1)).toEqual(['NJ DOT crash data, 2024–2025'])
+        expect(header(cards['njdot-ped-cyc'])).toEqual(['New Jersey · Reported Crashes', 'Crashes involving a pedestrian or cyclist, by severity, 2024–2025 · 2025: 5,850, 170 fatal'])
     })
 
     it('stats: a row per year, latest first', () => {
@@ -172,6 +222,7 @@ describe('cards', () => {
             '2025', '214', '2', '5', '20', '40',
             '2024', '149', '0', '3', '15', '33',
         ])
+        expect(texts(cards['stats-2024']).slice(9, -2)).toEqual(['2024', '149', '0', '3', '15', '33'])
     })
 })
 

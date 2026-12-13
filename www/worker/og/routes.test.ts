@@ -84,19 +84,19 @@ describe('pageView: per-kind filters and scopes', () => {
 
     it.each([
         ['/c/sussex?s=ytd&y=19-25&t=e', 'ytd', { years: [2019, 2025], types: ['pedestrian'] }],
-        ['/c/sussex?s=by-month-bars&y=19-25&t=e', 'by-month-bars', { years: [2019, 2025], types: null }],
-        ['/c/sussex?s=vs-homicides&y=19-25&t=e', 'vs-homicides', { years: [2019, 2025], types: null }],
-        ['/c/sussex?s=njdot&y=19-25&t=e', 'njdot', { years: [2019, 2025], types: null }],
-        ['/c/sussex?s=stats&y=19-25&t=e', 'stats', { years: null, types: null }],
+        ['/c/sussex?s=by-month-bars&y=19-25&t=e', 'by-month-bars', { years: [2019, 2025], types: ['pedestrian'] }],
+        ['/c/sussex?s=vs-homicides&y=19-25&t=e', 'vs-homicides', { years: [2019, 2025], types: ['pedestrian'] }],
+        ['/c/sussex?s=njdot&y=19-25&t=e', 'njdot', { years: [2019, 2025], types: ['pedestrian'] }],
+        ['/c/sussex?s=stats&y=19-25&t=e', 'stats', { years: [2019, 2025], types: null }],
         ['/c/sussex?s=map&y=19-25&t=e', 'summary', { years: [2019, 2025], types: ['pedestrian'] }],
     ])('%s → %s', (u, kind, filters) => {
         expect(pv(u)).toMatchObject({ kind, filters })
     })
 
-    it('vs-homicides is county-level: a municipality gets its summary card', () => {
-        expect(pv('/hardyston?s=vs-homicides')).toMatchObject({ kind: 'summary', section: { id: 'vs-homicides' } })
+    it('vs-homicides is county-level: a municipality page has no such section, so gets its summary card', () => {
+        expect(pv('/hardyston?s=vs-homicides')).toMatchObject({ kind: 'summary', section: null })
         expect(parseCardUrl(new URL('/og/vs-homicides.png?cc=19&mc=11', 'https://x'), CC2MC2MN, CUR)).toBeNull()
-        expect(parseCardUrl(new URL('/og/vs-homicides.png?cc=19&t=e', 'https://x'), CC2MC2MN, CUR)).toEqual({ kind: 'vs-homicides', scope: sussex, filters: { years: null, types: null } })
+        expect(parseCardUrl(new URL('/og/vs-homicides.png?cc=19&t=e', 'https://x'), CC2MC2MN, CUR)).toEqual({ kind: 'vs-homicides', scope: sussex, filters: { years: null, types: ['pedestrian'] } })
     })
 })
 
@@ -145,7 +145,16 @@ describe('ogMeta', () => {
             title: 'Hardyston, Sussex County · Car Crash Deaths — NJ Car Crash Data',
             description: 'Car crash data for Hardyston, Sussex County, NJ',
             image: 'https://crashes.hccs.dev/og/per-year.png?cc=19&mc=11&t=e',
-            url: 'https://crashes.hccs.dev/hardyston?s=per-year',
+            url: 'https://crashes.hccs.dev/hardyston?s=per-year&t=e',
+        })
+    })
+
+    it('a section whose heading names the types', () => {
+        expect(meta('/c/sussex?s=by-month-bars&y=19-25&t=ec')).toEqual({
+            title: 'Sussex County · Pedestrian + Cyclist Fatalities by Month — NJ Car Crash Data',
+            description: 'Car crash data for Sussex County, NJ',
+            image: 'https://crashes.hccs.dev/og/by-month-bars.png?cc=19&t=ec&y=19-25',
+            url: 'https://crashes.hccs.dev/c/sussex?s=by-month-bars&t=ec&y=19-25',
         })
     })
 })

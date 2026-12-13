@@ -5,7 +5,7 @@
 import type { CC2MC2MN } from '../../src/county'
 import type { Crash, TypeCounts, YearDeaths } from './data'
 import { SECTIONS } from '../../src/sections'
-import { type CardView, scopeLabel, START_YEAR, VICTIM_TYPES, type VictimType } from './routes'
+import { type CardView, scopeLabel, sectionTitle, START_YEAR, VICTIM_TYPES, type VictimType } from './routes'
 import { BODY, card, type Column, legend, MUTED, stackedBars, table, W, PAD, type Series } from './svg'
 
 /** As `FatalitiesPerYearPlot` stacks them, bottom to top. */
@@ -15,7 +15,7 @@ const COLORS: Record<VictimType, string> = { cyclist: '#7c5295', driver: '#a94c9
 const PROJECTED: Record<VictimType, string> = { cyclist: '#a888c8', driver: '#c890b8', pedestrian: '#e8a0a8', passenger: '#f5c080' }
 const UNKNOWN = '#6e7681'
 const PLURAL: Record<VictimType, string> = { driver: 'Drivers', passenger: 'Passengers', pedestrian: 'Pedestrians', cyclist: 'Cyclists' }
-const SINGULAR: Record<VictimType, string> = { driver: 'driver', passenger: 'passenger', pedestrian: 'pedestrian', cyclist: 'cyclist' }
+export const SINGULAR: Record<VictimType, string> = { driver: 'driver', passenger: 'passenger', pedestrian: 'pedestrian', cyclist: 'cyclist' }
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -56,7 +56,8 @@ export interface Recent {
 /** "Sussex County · YTD Deaths": the scope, and the section's title as the page heads it (none for the summary). */
 export const title = (v: CardView) => {
     const where = scopeLabel(v.scope)
-    const what = v.kind === 'summary' ? null : SECTIONS.find(s => s.id === v.kind)?.title
+    const section = v.kind === 'summary' ? null : SECTIONS.find(s => s.id === v.kind)
+    const what = section ? sectionTitle(section, v.filters.types) : null
     return what ? `${where} · ${what}` : where
 }
 
@@ -66,7 +67,7 @@ export const yearSpan = (v: CardView, curYear: number): [number, number] => v.fi
 
 const list = (conj: string) => (xs: string[]) => xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} ${conj} ${xs[xs.length - 1]}`
 const andList = list('and')
-const orList = list('or')
+export const orList = list('or')
 
 /** "Deaths"; "Pedestrian and cyclist deaths". */
 export function deathsNoun(v: CardView): string {

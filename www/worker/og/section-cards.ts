@@ -5,7 +5,7 @@
  * `src/njdot/CrashPlot.tsx`, `src/tables/YearStatsSection.tsx`).
  */
 import type { HomicideYear, MonthYear, SeverityYear, YearStats, YtdYear } from './data'
-import { deathsNoun, longDate, MONTHS, njspSource, title, yearSpan } from './cards'
+import { deathsNoun, longDate, MONTHS, njspSource, orList, SINGULAR, title, yearSpan } from './cards'
 import type { CardView } from './routes'
 import {
     BODY, card, type Column, colorAt, type ColorScale, fmt, groupedBars, legend, type Line, lineChart, PAD,
@@ -104,7 +104,7 @@ export function byMonthCard(v: CardView, d: ByMonth): string {
     const prior = years.filter(y => y.year < ly).map(y => y.months[lm - 1] ?? 0)
     const avg = prior.length ? prior.reduce((a, b) => a + b, 0) / prior.length : null
     const detail = latest != null && avg !== null ? `${MONTHS[lm - 1]} ${ly}: ${latest}, vs. ${Math.round(avg)} avg.` : null
-    const subtitle = [`Deaths per month, ${y0}–${y1}`, detail].filter(Boolean).join(' · ')
+    const subtitle = [`${deathsNoun(v)} per month, ${y0}–${y1}`, detail].filter(Boolean).join(' · ')
     return card(
         { title: title(v), subtitle, source: njspSource(d.asOf) },
         rampLegend(INFERNO, String(y0), String(y1), W - PAD, TOP)
@@ -125,13 +125,13 @@ export interface Homicides {
     asOf: string
 }
 
-/** "2.1× as many traffic deaths as homicides in 2024". */
-export function ratioText(h: HomicideYear): string {
-    if (!h.homicides) return `${h.deaths} traffic deaths, no homicides in ${h.year}`
+/** "2.1× as many traffic deaths as homicides in 2024"; `deaths` names them ("pedestrian deaths"). */
+export function ratioText(h: HomicideYear, deaths = 'traffic deaths'): string {
+    if (!h.homicides) return `${h.deaths} ${deaths}, no homicides in ${h.year}`
     const r = h.deaths / h.homicides
     return r >= 1
-        ? `${r.toFixed(1)}× as many traffic deaths as homicides in ${h.year}`
-        : `${(1 / r).toFixed(1)}× as many homicides as traffic deaths in ${h.year}`
+        ? `${r.toFixed(1)}× as many ${deaths} as homicides in ${h.year}`
+        : `${(1 / r).toFixed(1)}× as many homicides as ${deaths} in ${h.year}`
 }
 
 /** As `HomicidesComparisonPlot` (NJSP): traffic deaths and homicides per year, side by side. */
@@ -141,14 +141,16 @@ export function homicidesCard(v: CardView, d: Homicides): string {
     const first = years[0]?.year
     const last = years[years.length - 1]
     const every = years.length > 14 ? 5 : years.length > 8 ? 2 : 1
-    const subtitle = last ? `${first}–${last.year} · ${ratioText(last)}` : 'No data'
+    // "Traffic deaths", or the types': "Pedestrian and cyclist deaths".
+    const deaths = v.filters.types ? deathsNoun(v) : 'Traffic deaths'
+    const subtitle = last ? `${first}–${last.year} · ${ratioText(last, deaths.toLowerCase())}` : 'No data'
     return card(
         { title: title(v), subtitle, source: last ? `NJ State Police data, ${first}–${last.year}` : 'NJ State Police data' },
-        legend([{ label: 'Traffic deaths', color: TRAFFIC }, { label: 'Homicides', color: HOMICIDE }], W - PAD, TOP)
+        legend([{ label: deaths, color: TRAFFIC }, { label: 'Homicides', color: HOMICIDE }], W - PAD, TOP)
         + groupedBars({
             groups: years.map((y, i) => i === 0 || i === years.length - 1 || (y.year % every === 0 && y.year - first >= every / 2 && last.year - y.year >= every / 2) ? yy(y.year) : null),
             series: [
-                { label: 'Traffic deaths', color: TRAFFIC, values: years.map(y => y.deaths) },
+                { label: deaths, color: TRAFFIC, values: years.map(y => y.deaths) },
                 { label: 'Homicides', color: HOMICIDE, values: years.map(y => y.homicides) },
             ],
         }, BODY.x, TOP + 22, BODY.w, BODY.y + BODY.h - TOP - 22),
@@ -169,6 +171,11 @@ export interface Njdot {
 
 const njdotSource = (first: number, last: number) => `NJ DOT crash data, ${first}–${last}`
 
+/** "Crashes reported to police"; "Crashes involving a pedestrian or cyclist". */
+const crashesNoun = (v: CardView) => v.filters.types
+    ? `Crashes involving a ${orList(v.filters.types.map(t => SINGULAR[t]))}`
+    : 'Crashes reported to police'
+
 /** As `CrashPlot`'s default view: crashes per year, stacked by severity. */
 export function njdotCard(v: CardView, d: Njdot): string {
     const [y0, y1] = yearSpan(v, d.curYear)
@@ -179,7 +186,7 @@ export function njdotCard(v: CardView, d: Njdot): string {
     const xs = years.map(y => y.year)
     const every = xs.length > 14 ? 5 : xs.length > 8 ? 2 : 1
     const total = (y: SeverityYear) => y.f + y.i + y.p
-    const subtitle = `Crashes reported to police, by severity, ${first}–${last.year} · ${last.year}: ${total(last).toLocaleString('en-US')}, ${last.f.toLocaleString('en-US')} fatal`
+    const subtitle = `${crashesNoun(v)}, by severity, ${first}–${last.year} · ${last.year}: ${total(last).toLocaleString('en-US')}, ${last.f.toLocaleString('en-US')} fatal`
     return card(
         { title: title(v), subtitle, source: njdotSource(first, last.year) },
         legend(SEVERITIES.map(s => ({ label: s.label, color: s.color })), W - PAD, TOP)
@@ -194,9 +201,11 @@ export function njdotCard(v: CardView, d: Njdot): string {
 
 export const STATS_ROWS = 8
 
-/** As `YearStatsSection`: the latest years' crashes, and people killed or injured. */
-export function statsCard(v: CardView, d: { years: YearStats[] }): string {
-    const years = d.years.slice(0, STATS_ROWS)
+/** As `YearStatsSection`: the latest years' crashes, and people killed or injured (in `?y=`'s range). */
+export function statsCard(v: CardView, d: { years: YearStats[]; curYear: number }): string {
+    const [y0, y1] = yearSpan(v, d.curYear)
+    const inRange = d.years.filter(y => y.year >= y0 && y.year <= y1)
+    const years = inRange.slice(0, STATS_ROWS)
     if (!years.length) return card({ title: title(v), subtitle: 'No crashes reported', source: 'NJ DOT crash data' }, '')
     const n = (x: number) => x.toLocaleString('en-US')
     const cols: Column[] = [
@@ -208,7 +217,7 @@ export function statsCard(v: CardView, d: { years: YearStats[] }): string {
         { header: 'Other injuries', align: 'end' },
     ]
     const rows = years.map(y => [String(y.year), n(y.crashes), n(y.killed), n(y.serious), n(y.minor), n(y.other)])
-    const first = d.years[d.years.length - 1].year
+    const first = inRange[inRange.length - 1].year
     return card(
         { title: title(v), subtitle: 'Crashes reported to police, and the people killed or injured in them', source: njdotSource(first, years[0].year) },
         table(cols, rows, BODY.x, BODY.y, BODY.w, 22, 40),
