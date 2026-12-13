@@ -56,7 +56,13 @@
 - **Prod** `crashes.hccs.dev` → `crashes-www` (deployed from `main` first; data files + OG tags on `/`, `/c/hudson`, `/c/hudson/jersey-city`, `/crash/123`, `/map` byte-identical to prod Pages). No gap (one-label, covered by the `*.hccs.dev` cert). SPA routes now 200 instead of Pages' 404.
 - `www/deploy.dvc`: `./deploy-worker.sh prod && ./deploy.sh` — the Worker plus the `crashes` Pages project, which still serves `crashes.hudcostreets.org` until it moves via CF for SaaS; then drop `./deploy.sh`.
 
-### Remaining cutover steps (as originally planned)
+### Cutover complete (checked 2026-12-13)
+
+- `crashes.hudcostreets.org` → `crashes-www` too, as a CF for SaaS custom hostname on `hccs.dev` (CNAME → `crashes-saas.hccs.dev`, a zone Worker route; `infra/__main__.py` `SAAS_HOSTNAMES`). Its pages carry the Worker's per-section cards.
+- `www/deploy.dvc` runs only `./deploy-worker.sh prod`.
+- The `crashes` / `crashes-dev` Pages projects have no custom domains left (only `*.pages.dev`; last deployed 2 months ago). Retiring them and `www/functions/` (step 5) waits on a go.
+
+### Remaining cutover steps (as originally planned; 1–4 done)
 
 1. **Dev domain**: add `'dev.crashes.hccs.dev': 'crashes-www-dev'` to `infra/` `WORKER_DOMAINS` (+ `deployed_workers`), remove the domain from the `crashes-dev` Pages project, `infra/pul up`. Expect a ~2 min gap (a hostname can only be active on one of Pages / Worker). Note `dev.crashes.hccs.dev` is two labels deep: Pages issued its own cert for it; check a Workers Custom Domain gets one too (Custom Domains issue per-hostname certs, so it should), before relying on it.
 2. Verify dev on its real hostname (OG curl sweep above, basemap tiles, CIC), a few days.

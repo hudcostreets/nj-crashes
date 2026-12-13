@@ -10,6 +10,7 @@ import {
 } from './data'
 import { byMonthCard, homicidesCard, njdotCard, statsCard, ytdCard } from './section-cards'
 import type { CardView } from './routes'
+import { latestNjdotCrashes, njdotCrashesCard } from './njdot-crashes-card'
 
 export async function loadCc2mc2mn(src: Source): Promise<CC2MC2MN> {
     const res = await src.asset('/njdot/cc2mc2mn.json')
@@ -50,5 +51,7 @@ export async function cardSvg(v: CardView, src: Source, cc2mc2mn: CC2MC2MN, curY
             return njdotCard(v, { years: await severityYears(src, v.scope, v.filters.types), curYear })
         case 'stats':
             return statsCard(v, { years: await yearStats(src, v.scope), curYear })
+        case 'njdot-crashes':
+            return njdotCrashesCard(v, { crashes: await latestNjdotCrashes(src, v.scope), cc2mc2mn })
     }
 }

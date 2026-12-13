@@ -10,6 +10,7 @@ import type { Source } from './data'
 import { cardSvg, loadCc2mc2mn } from './draw'
 import { ensureWasm, FONT_FILES, svgToPng } from './render'
 import { parseCardUrl } from './routes'
+import { crashCard, loadCrash, parseCrashCardUrl } from './crash-card'
 
 export interface OgEnv {
     ASSETS: Fetcher
@@ -61,9 +62,17 @@ export async function serveCard(request: Request, env: OgEnv, ctx: ExecutionCont
         const src = source(env, url.origin)
         const cc2mc2mn = await loadCc2mc2mn(src)
         const curYear = new Date().getFullYear()
-        const v = parseCardUrl(url, cc2mc2mn, curYear)
-        if (!v) return Response.redirect(STATIC_CARD, 302)
-        const [svg, fontBufs] = await Promise.all([cardSvg(v, src, cc2mc2mn, curYear), fonts(src), ensureWasm(RESVG)])
+        const svgP = async (): Promise<string | null> => {
+            const crash = parseCrashCardUrl(url)
+            if (crash) {
+                const d = await loadCrash(src, crash)
+                return d && crashCard(d, cc2mc2mn)
+            }
+            const v = parseCardUrl(url, cc2mc2mn, curYear)
+            return v && cardSvg(v, src, cc2mc2mn, curYear)
+        }
+        const [svg, fontBufs] = await Promise.all([svgP(), fonts(src), ensureWasm(RESVG)])
+        if (!svg) return Response.redirect(STATIC_CARD, 302)
         const png = svgToPng(svg, fontBufs)
         const res = new Response(png, {
             headers: { 'content-type': 'image/png', 'cache-control': `public, max-age=${MAX_AGE}` },

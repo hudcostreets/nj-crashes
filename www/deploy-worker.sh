@@ -2,8 +2,8 @@
 # Build + deploy the FE as a Worker with static Assets (W+A; see `wrangler.toml`).
 #   ./deploy-worker.sh        prod: `crashes-www` → prod workers
 #   ./deploy-worker.sh dev    dev:  `crashes-www-dev` → `*-dev` workers (prod data)
-# Not yet wired into CI: `deploy.dvc` still runs `./deploy.sh` (Pages) until the
-# domain cutover (`specs/workers-assets-and-map-ogi.md`).
+# `deploy.dvc` runs it (prod) in the daily; the Pages projects are retired once
+# nothing uses them (`specs/workers-assets-and-map-ogi.md`).
 #
 # Creds: `CF_HCCS_INFRA_TOKEN` (GH secret in CI, `.envrc` locally), or run under
 # `python3 ../infra/hccs-run ./deploy-worker.sh dev`.

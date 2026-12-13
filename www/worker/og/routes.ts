@@ -7,7 +7,7 @@
 import { type CC2MC2MN, normalize, resolveMuniSlug } from '../../src/county'
 import { SECTION_KEY, sectionOf, type Section } from '../../src/sections'
 
-export const KINDS = ['summary', 'per-year', 'njsp-crashes', 'ytd', 'vs-homicides', 'by-month-bars', 'njdot', 'stats'] as const
+export const KINDS = ['summary', 'per-year', 'njsp-crashes', 'ytd', 'vs-homicides', 'by-month-bars', 'njdot', 'stats', 'njdot-crashes'] as const
 export type Kind = typeof KINDS[number]
 
 /** The sections with a card of their own (each a kind of the same name); the rest get the scope's summary card. */
@@ -24,6 +24,8 @@ const KIND_FILTERS: Record<Kind, { years: boolean; types: boolean }> = {
     'by-month-bars': { years: true, types: true },
     'njdot': { years: true, types: true },
     'stats': { years: true, types: false },
+    // The latest reports, unfiltered (the section pages back by date).
+    'njdot-crashes': { years: false, types: false },
 }
 
 /** Sections the page shows only down to county level (municipal homicide counts aren't published). */
