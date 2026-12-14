@@ -37,6 +37,16 @@ Goal: filter and group NJDOT crash data by any combination of place, time, crash
 - **Stage**: `www/public/data/njdot/cube.dvc` (placeholder until its first run). The full build runs in CI, not on the laptop.
 - **Not yet**: `CrashPlot` reading the cube (and a make filter / stack in its UI); makes for 2024+ from the portal's vehicle table.
 
+## Phase 3 plan: people by age, sex, ZIP (asked 2026-12-13, Crashes Notebook #7)
+
+Stats on victims and participants by ZIP, age, type and condition; not linkable to plates (`plate-pages.md`).
+
+- **Sources**: legacy `occupants` (`age`, `sex`), `pedestrians` (`age`, `sex`, `zip`, `cyclist`), `drivers` (`dob`, `sex`, `zip`; age from `dob` and the crash date). Drivers' injury condition is on their `occupants` row. 2023+ from the AASHTO supplements and the portal `Person` table (columns to check).
+- **`age`** dim: val = band × condition, like `victim` is role × condition (`65-74:f`), so "killed or seriously injured by age" is one read and summing conditions gives everyone. Bands `0-15 16-20 21-24 25-34 35-44 45-54 55-64 65-74 75+ u`. Unit: person.
+- **`sex`** dim: `m` `f` `u` × condition, the same way.
+- **ZIP is where people live, not where the crash was**, so it can't share the place keys. A separate set, `cube-zip/`: rows `(zip, y, role, condition) → people`, statewide only, drivers and pedestrians (occupants have no ZIP). Out-of-state ZIPs grouped by state.
+- Check against the wide files as today: the age and sex dims must sum to the `victim` totals per row.
+
 ## Open questions
 
 - **Which years?** Legacy 2001–2023 vs. portal 2019+ overlap for 2019–2023. Pick per `njdot-portal-tables.md` step 3, then harmonize codes (vehicle type, condition) across the two.
