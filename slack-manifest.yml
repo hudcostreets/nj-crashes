@@ -1,0 +1,37 @@
+# thrds-slack-app: A05HRSMD2AH T028KKV6V4N
+display_information:
+  name: NJ Crash Bot
+  description: Daily digests of NJ State Police fatal crash reports
+  long_description: NJ State Police publish fatal crash reports daily at https://nj.gov/njsp/info/fatalacc. https://github.com/neighbor-ryan/nj-crashes analyzes and visualizes them, and posts a summary each day.
+  background_color: '#000000'
+features:
+  bot_user:
+    display_name: Crash Bot
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+    - chat:write.customize
+    - app_mentions:read
+    - channels:history
+    - channels:join
+    - channels:read
+    - chat:write
+    - chat:write.public
+    - files:write
+    - im:history
+    - im:read
+    - im:write
+    - incoming-webhook
+    - links:write
+    - metadata.message:read
+    - reactions:read
+    - reactions:write
+    - users:read
+  pkce_enabled: false
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  is_mcp_enabled: false
+  token_rotation_enabled: false
+  app_level_token_rotation_enabled: false
