@@ -17,7 +17,7 @@
 - Port `_middleware.ts` → `worker/index.ts`: `env.ASSETS.fetch(request)` for the SPA shell, then `HTMLRewriter` for the OG tags (same `resolveOgMeta` logic). Bindings as before (`NJSP_CRASHES_DB`, `OG_BUCKET`).
 - Custom domains move from the Pages projects to the Workers (`infra/` `WORKER_DOMAINS`; Pulumi, like the API workers). The cutover has the same "hostname can only be active on one thing" gap as the 2026-09-13 Pages move (~2 min); do dev first, then prod.
 - `www/deploy.sh [prod|dev]` → `wrangler deploy [--env dev]`. `deploy.dvc` keeps calling it. Preview deploys are replaced by `wrangler versions upload` (preview URLs per version) if still wanted.
-- Retire the `crashes` / `crashes-dev` Pages projects after green days.
+- Retire the `crashes` / `crashes-dev` Pages projects after green days. `www/deploy.sh` and `www/functions/` removed 2026-12-13; the projects themselves are deleted by hand (`wrangler pages project delete`).
 
 ### Implemented (2026-09-26, branch `workers-assets`)
 

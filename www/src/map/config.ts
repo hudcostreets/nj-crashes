@@ -3,7 +3,7 @@
  *  Local dev: unset → falls back to `/njdot/map`, which Vite serves
  *  directly out of `www/public/njdot/map/`.
  *
- *  Prod build: `deploy.sh` sets `VITE_MAP_BASE_URL=https://crashes-data.hccs.dev/njdot/map`
+ *  Prod build: `deploy-worker.sh` sets `VITE_MAP_BASE_URL=https://crashes-data.hccs.dev/njdot/map`
  *  so shards are fetched from R2 instead of bundled into the CFP deploy.
  */
 export const MAP_BASE_URL = (

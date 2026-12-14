@@ -1,16 +1,13 @@
 meta:
   computation:
-    # W+A Worker (`crashes-www`: crashes.hccs.dev) + the `crashes` Pages project,
-    # which still serves crashes.hudcostreets.org until its CF-for-SaaS move
-    # (specs/workers-assets-and-map-ogi.md); then drop `./deploy.sh`.
+    # W+A Worker `crashes-www`: crashes.hccs.dev and crashes.hudcostreets.org
+    # (specs/workers-assets-and-map-ogi.md).
     cmd: ./deploy-worker.sh prod
     side_effect: true
     git_deps:
       deploy-worker.sh: 5abc2e8e59bb2fac21dbb850b2ea12122440ebae
       wrangler.toml: 29928ecc1d5751e2190b3315a541402438809a91
       worker: 6a36e5a4244f699b5731044105f2175bf89cc301
-      deploy.sh: ac36bd7084941cf7db0b57772dc6524aa40173ae
       src: aa4e4d7d11150e2f3fdcfb63b5e114cdb43bb510
       public: 82548e37e2864f5bcb6e16d842afd37b80b724e9
       package.json: a8c517d7b7667741800ba25f97bce2a41ea46c64
-      functions: 48171a2aa21c60fcf33347a3e0b7c04a798e8f4d
