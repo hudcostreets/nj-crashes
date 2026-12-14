@@ -25,6 +25,7 @@ def crash_csv(path: Path, rows: list[tuple[str, str, str]]) -> Path:
     ('Crash.csv', 'Crash'),
     ('Property Damage.csv', 'PropertyDamage'),
     ('Person (1).csv', 'Person'),
+    ('Citation - Public Portal.csv', 'Citation'),
 ])
 def test_table_name(name, table):
     assert table_name(Path(name)) == table

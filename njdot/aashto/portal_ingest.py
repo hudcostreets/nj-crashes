@@ -38,8 +38,9 @@ CHANGE_COLS = ['year', 'table', 'month', 'fetched_prev', 'fetched', 'rows_prev',
 
 
 def table_name(path: Path) -> str:
-    """The schema table a download holds, from its file name: letters only, case-insensitive."""
-    stem = re.sub(r'[^a-z]', '', path.stem.lower())
+    """The schema table a download holds, from its file name: letters only, case-insensitive, minus the
+    " - Public Portal" suffix the Citation table's export carries."""
+    stem = re.sub(r'[^a-z]', '', path.stem.lower()).removesuffix('publicportal')
     for t in SCHEMA:
         if stem == t.lower():
             return t
