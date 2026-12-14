@@ -1,0 +1,13 @@
+outs:
+- md5: 1621beaee93caa0f390923b7d9d83f36
+  size: 1627503
+  hash: md5
+  path: PropertyDamage.csv
+  remote: private
+meta:
+  source:
+    url: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
+    tab: Raw Tables
+    table: PropertyDamage
+    year: 2020
+    fetched: '2026-12-13T23:14:23-05:00'

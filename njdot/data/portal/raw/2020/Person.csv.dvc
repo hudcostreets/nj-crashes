@@ -1,0 +1,13 @@
+outs:
+- md5: 11e9ff1003d80bb8a8483067e46cce65
+  size: 157459422
+  hash: md5
+  path: Person.csv
+  remote: private
+meta:
+  source:
+    url: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
+    tab: Raw Tables
+    table: Person
+    year: 2020
+    fetched: '2026-12-13T23:09:11-05:00'
