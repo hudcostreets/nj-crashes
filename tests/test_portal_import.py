@@ -78,6 +78,12 @@ def test_unlisted_column_is_an_error(run):
         run([['1', '', '', '', '', '', '', '', '201-555-0100']], header=(*SCHEMA, 'phone'))
 
 
+def test_none_in_typed_column_is_null(run):
+    """2019–22 exports write a missing date as the text "None"."""
+    _, _, rows = run([['1', '', '', '', 'None', '', '', ''], ['2', '', '', '', '2021-03-04', '', '', '']])
+    assert [(r[0], r[4]) for r in rows] == [(1, None), (2, '2021-03-04')]
+
+
 def test_value_of_wrong_type_is_an_error(run):
     with pytest.raises(duckdb.ConversionException):
         run([['1', '', '', '', 'yesterday', '', '', '']])

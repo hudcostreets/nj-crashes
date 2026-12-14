@@ -75,7 +75,8 @@ def select_expr(src: str, name: str, kind: str) -> str:
             f" AND {norm(src)} NOT IN (SELECT v FROM dropped) THEN {src} END AS {out}"
         )
     if kind in ('BIGINT', 'DOUBLE', 'DATE'):
-        return f'CAST({src} AS {kind}) AS {out}'  # strict: a value that doesn't fit is an error
+        # Strict: a value that doesn't fit is an error. Except "None", how older exports write a missing value.
+        return f"CAST(nullif({src}, 'None') AS {kind}) AS {out}"
     raise ValueError(f'{name}: unknown kind {kind!r} in {SCHEMA_PATH.name}')
 
 
