@@ -44,6 +44,8 @@ const weekOf = (d: Date) => floor(dayOfYear(d) / 7)
 const weekStart = (year: number, week: number) => new Date(Date.UTC(year, 0, 1 + 7 * week))
 const fmtDay = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
 const fmtLong = (d: Date) => `${fmtDay(d)}, ${d.getUTCFullYear()}`
+/** A fetch time (`2026-12-13T22:39:49-05:00`) → its date where it was fetched, as UTC midnight like the crash dates. */
+const fetchedDay = (fetched: string) => new Date(fetched.slice(0, 10))
 const pct = (r: number) => `${Math.round(100 * r)}%`
 /** Cell fill: clear at `COMPLETE` and above, deepening red below it. */
 const shade = (r: number | null) => {
@@ -224,7 +226,7 @@ export default function PortalPage() {
                     <tbody>{[...model.years.values()].sort((a, b) => b.year - a.year).map(y => (
                         <tr key={y.year}>
                             <td style={{ ...td, textAlign: "left" }}>{y.year}</td>
-                            <td style={td}>{fmtLong(new Date(y.fetched))}</td>
+                            <td style={td}>{fmtLong(fetchedDay(y.fetched))}</td>
                             <td style={td}>{y.crashes.toLocaleString()}</td>
                             <td style={td}>{y.fatal.toLocaleString()}</td>
                             <td style={td}>{fmtLong(y.last)}</td>
@@ -237,7 +239,7 @@ export default function PortalPage() {
                 <h2 style={h2}>Crashes per week, {cur.year} vs. {cur.year - 1}</h2>
                 <p style={p}>
                     {firstShort
-                        ? <>As exported on {fmtLong(new Date(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks (orange) have fewer, mostly because their reports haven't arrived yet.</>
+                        ? <>As exported on {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks (orange) have fewer, mostly because their reports haven't arrived yet.</>
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} />
