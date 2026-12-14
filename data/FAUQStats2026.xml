@@ -5,7 +5,7 @@
  associated case is completed by the NJSP Fatal Accident
  Investigation Unit.-->
 <FAUQSTATS>
-  <RUNDATE>Sun Dec 13 10:00:02 EST 2026</RUNDATE>
+  <RUNDATE>Mon Dec 14 10:00:00 EST 2026</RUNDATE>
   <STATSYEAR>2026</STATSYEAR>
   <COUNTY CCODE="01" CNAME="Atlantic">
   </COUNTY>
@@ -48,6 +48,19 @@
   <COUNTY CCODE="20" CNAME="Union">
   </COUNTY>
   <COUNTY CCODE="21" CNAME="Warren">
+  </COUNTY>
+  <COUNTY CCODE="01" CNAME="Atlantic">
+    <MUNICIPALITY MCODE="0105" MNAME="Buena Vista Twsp">
+      <ACCIDENT ACCID="14971" DATE="12/13/2026" TIME="0953">
+        <HIGHWAY>54</HIGHWAY>
+        <LOCATION>State Highway 54</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
   </COUNTY>
   <COUNTY CCODE="19" CNAME="Sussex">
     <MUNICIPALITY MCODE="1911" MNAME="Hardyston Twsp">
@@ -106,6 +119,19 @@
       <ACCIDENT ACCID="14967" DATE="12/08/2026" TIME="1829">
         <HIGHWAY>517</HIGHWAY>
         <LOCATION>County 517</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
+  <COUNTY CCODE="21" CNAME="Warren">
+    <MUNICIPALITY MCODE="2119" MNAME="Phillipsburg To">
+      <ACCIDENT ACCID="14972" DATE="12/06/2026" TIME="1821">
+        <STREET>Roseberry St</STREET>
+        <LOCATION>Roseberry St</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -314,19 +340,6 @@
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
-        <FATAL_B>0</FATAL_B>
-      </ACCIDENT>
-    </MUNICIPALITY>
-  </COUNTY>
-  <COUNTY CCODE="16" CNAME="Passaic">
-    <MUNICIPALITY MCODE="1611" MNAME="Ringwood Boro">
-      <ACCIDENT ACCID="14942" DATE="11/27/2026" TIME="1703">
-        <STREET>Carletondale Rd</STREET>
-        <LOCATION>Carletondale Rd</LOCATION>
-        <FATALITIES>1</FATALITIES>
-        <FATAL_D>1</FATAL_D>
-        <FATAL_P>0</FATAL_P>
-        <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
       </ACCIDENT>
     </MUNICIPALITY>
@@ -908,6 +921,19 @@
       <ACCIDENT ACCID="14885" DATE="10/30/2026" TIME="0103">
         <HIGHWAY>80</HIGHWAY>
         <LOCATION>Interstate 80</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
+  <COUNTY CCODE="18" CNAME="Somerset">
+    <MUNICIPALITY MCODE="1810" MNAME="Hillsborough Twsp">
+      <ACCIDENT ACCID="14970" DATE="10/29/2026" TIME="0749">
+        <HIGHWAY>514</HIGHWAY>
+        <LOCATION>County 514</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
@@ -4483,12 +4509,13 @@
     <MUNICIPALITY MCODE="1427" MNAME="Mount Olive Twsp">
       <ACCIDENT ACCID="14556" DATE="05/04/2026" TIME="2126">
         <HIGHWAY>206</HIGHWAY>
-        <LOCATION>State Highway 206 MP 92.6</LOCATION>
+        <LOCATION>State Highway 206 MP 93.04</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6568,7 +6595,7 @@
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
-  <TOTACCIDENTS>498</TOTACCIDENTS>
-  <TOTFATALITIES>517</TOTFATALITIES>
+  <TOTACCIDENTS>500</TOTACCIDENTS>
+  <TOTFATALITIES>519</TOTFATALITIES>
   <TOTINJURIES>82</TOTINJURIES>
 </FAUQSTATS>
