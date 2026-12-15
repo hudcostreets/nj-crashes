@@ -3,4 +3,4 @@ meta:
     cmd: njsp refresh_data --s3
     fetch:
       schedule: 30 15 * * *
-      last_run: '2026-12-14T16:08:45.730781+00:00'
+      last_run: '2026-12-15T16:08:44.866566+00:00'
