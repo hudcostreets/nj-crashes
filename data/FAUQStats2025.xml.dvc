@@ -1,8 +1,8 @@
 deps:
 - path: https://njsp.njoag.gov/wp/wp-content/plugins/fatal-crash-data/xml/FAUQStats2025.xml
-  checksum: '"4020d-662adb156defb"'
+  checksum: '"4020d-662c1cf305a56"'
   size: 262669
-  mtime: '2026-12-15T15:20:04+00:00'
+  mtime: '2026-12-16T15:20:04+00:00'
   user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
     like Gecko) Chrome/120.0.0.0 Safari/537.36
 outs:
@@ -13,4 +13,4 @@ outs:
 meta:
   git_tracked: true
   import:
-    fetched: '2026-12-15'
+    fetched: '2026-12-16'
