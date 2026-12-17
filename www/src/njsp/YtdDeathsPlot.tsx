@@ -17,6 +17,7 @@ import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, VICTIM_LABEL_SINGULAR, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
+import { enumParam, useUrlState } from "use-prms"
 
 const HEIGHT = 450
 
@@ -98,6 +99,20 @@ function dayToRefDate(dayOfYear: number): string {
     return date.toISOString().split('T')[0]
 }
 
+// Dotted vertical line at the hovered date. Plotly's own hover labels are off
+// (`hoverinfo: 'none'`): its "x unified" box is taller than the plot once
+// there are ~25 years, which cuts off the date and the first years. The
+// React tooltip drawn over the plot is used in every mode instead.
+function spikes(color: string) {
+    return {
+        showspikes: true,
+        spikemode: 'toaxis+across' as const,
+        spikethickness: 1,
+        spikedash: 'dot' as const,
+        spikecolor: color,
+    }
+}
+
 // Shared legend layout — extracted so the trailing-365 branch reuses it.
 function legendLayout(position: 'bottom' | 'right', textColor: string) {
     return {
@@ -119,7 +134,10 @@ function legendLayout(position: 'bottom' | 'right', textColor: string) {
     }
 }
 
-type ViewMode = 'ytd' | 'full-faded' | 'full' | 'trailing-365'
+const VIEW_MODES = ['12mo', 'ytd', 'faded', 'full'] as const
+type ViewMode = typeof VIEW_MODES[number]
+// `?yv=ytd|faded|full`; the default (last 12 months) is left out of the URL.
+const viewModeParam = enumParam<ViewMode>('12mo', VIEW_MODES)
 
 export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, regionLabel }: Props) {
     const db = useDb()
@@ -132,8 +150,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, 'right')
     // Opens on the last 12 months: complete, comparable windows, which don't go flat for weeks after Jan 1.
-    const [viewMode, setViewMode] = useSessionStorage<ViewMode>(`plot-${id}-view-mode`, 'trailing-365')
-    const trailing = viewMode === 'trailing-365'
+    const [viewMode, setViewMode] = useUrlState('yv', viewModeParam)
+    const trailing = viewMode === '12mo'
     const heading = trailing ? 'Last 12 Months' : 'YTD Deaths'
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const [fadeOpacity, setFadeOpacity] = useSessionStorage<number>(`plot-${id}-fade-opacity`, 0.65)
@@ -181,7 +199,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         // Trailing-365 mode: per year, cumulative deaths over the 365 days
         // ending on today's date. Unlike YTD (which compares partial Jan-1
         // slices), every line here is a complete, comparable 365-day window.
-        if (viewMode === 'trailing-365') {
+        if (viewMode === '12mo') {
             const curYear = new Date().getFullYear()
             const { xDates, series } = trailing365Series(ytdRows, new Date())
 
@@ -199,7 +217,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     customdata: s.daily.map(f => f > 0 ? ` +${f}` : ''),
                     line: { color, width: s.year === curYear ? 4 : 2 },
                     legendrank: idx,
-                    hovertemplate: `%{y}%{customdata}<extra>${yearLabel}</extra>`,
+                    hoverinfo: 'none',
                 } as PlotData
             })
 
@@ -220,9 +238,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 margin: { t: 0, b: legendPosition === 'bottom' ? 80 : 40, l: 35, r: 5 },
                 paper_bgcolor: plotColors.paperBg,
                 plot_bgcolor: plotColors.plotBg,
-                hovermode: "x unified",
+                hovermode: "x",
                 hoverdistance: -1,
-                hoverlabel: { bgcolor: '#1a1a2e', bordercolor: plotColors.gridColor, font: { color: '#ffffff' } },
                 xaxis: {
                     tickfont: { color: plotColors.textColor, size: 13 },
                     gridcolor: plotColors.gridColor,
@@ -232,7 +249,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     tickvals,
                     ticktext,
                     fixedrange: true,
-                    hoverformat: '%b %e',
+                    ...spikes(plotColors.gridColor),
                 },
                 yaxis: {
                     automargin: false,
@@ -280,7 +297,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         const currentRefDate = toRefDate(currentYear, dayOfYear)
 
         const isYtd = viewMode === 'ytd'
-        const isFaded = viewMode === 'full-faded' || viewMode === 'full'
+        const isFaded = viewMode === 'faded' || viewMode === 'full'
 
         // Build traces - use reference dates as x values for consistent alignment
         const traces: PlotData[] = []
@@ -333,7 +350,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     customdata: clipped.map(r => r.fatalities > 0 ? ` +${r.fatalities}` : ''),
                     line: { color, width: defaultWidth },
                     legendrank: idx,
-                    hovertemplate: `%{y}%{customdata}<extra>${yearLabel}</extra>`,
+                    hoverinfo: 'none',
                 } as PlotData)
             } else if (isFaded && !isCurrentYear && filledRows.length > 0) {
                 // Faded/Full mode: solid + faded future traces
@@ -376,7 +393,6 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     } as PlotData)
                 }
             } else {
-                const useCustom = isFaded
                 traces.push({
                     type: "scatter",
                     mode: "lines",
@@ -386,11 +402,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     customdata: filledRows.map(r => r.fatalities > 0 ? ` +${r.fatalities}` : ''),
                     line: { color, width: defaultWidth },
                     legendrank: idx,
-                    legendgroup: useCustom ? yearLabel : undefined,
-                    ...(useCustom
-                        ? { hoverinfo: 'none' as const }
-                        : { hovertemplate: `%{y}%{customdata}<extra>${yearLabel}</extra>` }
-                    ),
+                    legendgroup: yearLabel,
+                    hoverinfo: 'none',
                 } as PlotData)
             }
         }
@@ -468,9 +481,9 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             return `${month} ${day}`
         })
 
-        // Add a vertical line at "today" in full-faded mode
+        // Add a vertical line at "today" in Faded/Full modes
         const shapes: Layout['shapes'] = []
-        if (viewMode === 'full-faded' || viewMode === 'full') {
+        if (viewMode === 'faded' || viewMode === 'full') {
             shapes.push({
                 type: 'line',
                 x0: currentRefDate,
@@ -488,13 +501,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             margin: { t: 0, b: bottomMargin, l: 35, r: 5 },
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
-            hovermode: isFaded ? "x" : "x unified",
+            hovermode: "x",
             hoverdistance: -1,  // Always snap to nearest point (no gaps)
-            hoverlabel: {
-                bgcolor: '#1a1a2e',
-                bordercolor: plotColors.gridColor,
-                font: { color: '#ffffff' },
-            },
             xaxis: {
                 tickfont: { color: plotColors.textColor, size: 13 },
                 gridcolor: plotColors.gridColor,
@@ -504,14 +512,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 tickvals: tickvals,
                 ticktext: ticktext,
                 fixedrange: true,
-                hoverformat: '%b %e',  // "Mar  1" or "May 14" format for hover header
-                ...(isFaded ? {
-                    showspikes: true,
-                    spikemode: 'toaxis+across' as const,
-                    spikethickness: 1,
-                    spikedash: 'dot' as const,
-                    spikecolor: plotColors.gridColor,
-                } : {}),
+                ...spikes(plotColors.gridColor),
                 ...(isYtd ? { range: ['1999-12-31', currentRefDate] } : {}),
             },
             yaxis: {
@@ -562,7 +563,6 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         return () => window.clearTimeout(timer)
     }, [data.length, legendPosition])
 
-    const isFadedMode = viewMode === 'full-faded' || viewMode === 'full'
     const customHover = useCustomHover({
         data: data as any,
         groupKey: (trace: any) => trace.legendgroup ?? trace.name ?? '',
@@ -608,9 +608,10 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     activeStyle={(t: any) => ({
                         'line.width': t.showlegend === false ? 4 : 5,
                     })}
-                    {...(isFadedMode ? { onHover: customHover.handleHover, onUnhover: customHover.handleUnhover } : {})}
+                    onHover={customHover.handleHover}
+                    onUnhover={customHover.handleUnhover}
                 />
-                {isFadedMode && customHover.isActive && customHover.position && customHover.x != null && (() => {
+                {customHover.isActive && customHover.position && customHover.x != null && (() => {
                     const { groups, x, position } = customHover
                     const dateLabel = typeof x === 'string' ? (() => {
                         const d = new Date(x + 'T00:00:00')
@@ -621,12 +622,14 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     const exact = groups.filter(({ point }) => point.x === x)
                     // Sort by trace index (preserves chronological year order)
                     const sorted = [...exact].sort((a, b) => a.point.traceIndex - b.point.traceIndex)
+                    // Right half of the plot: put the box left of the cursor, so it stays inside.
+                    const flip = position.x > (wrapRef.current?.clientWidth ?? 0) / 2
                     return (
-                        <div style={{
+                        <div data-testid="ytd-hover" style={{
                             position: 'absolute',
-                            left: position.x + 10,
+                            left: flip ? position.x - 10 : position.x + 10,
                             top: HEIGHT / 2,
-                            transform: 'translateY(-50%)',
+                            transform: `translate(${flip ? '-100%' : '0'}, -50%)`,
                             background: 'var(--pltly-hover-bg, rgba(26, 26, 46, 0.95))',
                             border: '1px solid var(--pltly-hover-border, #555)',
                             borderRadius: 4,
@@ -664,7 +667,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
                     </PlotInfo>
                     <div className={css.buttonBar}>
-                        {([['trailing-365', 'Last 12 mo'], ['ytd', 'YTD'], ['full-faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
+                        {([['12mo', 'Last 12 mo'], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
                             <button
                                 key={mode}
                                 className={viewMode === mode ? css.active : ''}
@@ -711,7 +714,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         onChange={e => {
                             const v = parseFloat(e.target.value)
                             setFadeOpacity(v)
-                            if (v < 1.0 && viewMode === 'full') setViewMode('full-faded')
+                            if (v < 1.0 && viewMode === 'full') setViewMode('faded')
                         }}
                         disabled={viewMode === 'ytd'}
                         title="Opacity of rest-of-year (future) traces"
