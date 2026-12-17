@@ -1,0 +1,101 @@
+# Moving crashes off plotly.js, onto pltly's SVG renderer
+
+*(2026-12-17. Prototype on branch `svg-backend`, worktree `wt/svg-backend`. pltly side: [`svg-backend.md`][pltly-spec] on pltly's `svg` branch, and the crashes asks in [`crashes-gaps.md`][pltly-asks].)*
+
+## Decision
+
+Move off plotly, but not by building anything in this repo. pltly already has a second renderer, `<Plot backend="svg">`: React components emitting plain SVG, no plotly.js, with the same props and the same plotly-subset `data`/`layout` our charts already build. Charts move one at a time by flipping a prop. plotly.js leaves the bundle when the last chart flips.
+
+Why it's worth it here: crashes carries more plotly workarounds than any other pltly consumer, and each one goes away on SVG:
+- `CrashPlot`: per-trace `uid` to defeat `Plotly.react`'s SVG reuse, `datarevision` + `revision`, dropping `barmode` for a single trace, and hand-placed above-bar totals because `textposition: 'outside'` breaks on one trace.
+- `FatalitiesPerYearPlot`: a `MutationObserver` that rewrites `.hoverlayer` transforms to pin the hover box's height; a `key=` remount for a d3 data-join bug.
+- `YtdDeathsPlot`: a synthetic `WheelEvent` to scroll plotly's legend to the current year. Its built-in hover box also outgrew the plot at 25 years and hid the date (fixed in `3dbfc23070` by moving to the React tooltip).
+- A forked plotly.js pin (`runsascoded/plotly.js#cf90c76`) for React-interop bugs, plus `plotly-basic.d.ts` / `plotly-augment.d.ts` shims.
+
+Bundle: `pltly/svg` is 103 KB minified, 40 KB gzipped (with d3-format / d3-time-format; measured 2026-12-17), against about 1 MB / 270 KB for plotly-basic.
+
+## Where pltly stands
+
+Phase 1 of its spec is mostly done, in four slices: axes and ticks, bars and lines, legend hover/pin/solo, hover labels and spikes, category axes, tick angles, automargin, titles. Each slice is checked against plotly for exact tick values and labels, legend entries, hover rows, and mark geometry within 0.5 px.
+
+Not built yet: bar text (Phase 1), and all of Phase 2 (`yaxis2`, shapes, annotations and their events, `zorder`, pan/brush).
+
+The `svg` branch is local-only: 39 commits ahead of pltly `main`, nothing on `main` it lacks, and no `dist` build to pin. Until pltly pushes it, crashes can only use it through `pds local`, so nothing here can ship.
+
+## Prototype (branch `svg-backend`)
+
+- `lib/plot-wrapper.tsx`: `backend` and `strict` props, passed to `<Plot>`. Also a dev-only survey: `?svg` puts every chart on SVG, non-strict, minus the props SVG rejects. The console then lists what each chart loses.
+- `/harmonization`'s three-way stacked bars on `backend="svg"`. Bars, ticks, legend and the unified hover box match the plotly version on screen.
+- `?svg` on the home page: all seven charts render. Missing are exactly the gaps below: bar totals and labels, the Pop and homicide-ratio lines (second y-axis), the projected-year hatching, and the ⚠ annotations.
+- The worktree links pltly's `wt/svg` with `pds l pltly` (uncommitted `package.json` / `pnpm-workspace.yaml` / `vite.config.ts` changes), and symlinks `www/public` data from the main checkout.
+
+Found on the way: `/harmonization` was blank, live too. hyparquet reads int64 as BigInt, and a sort comparator returned one. Fixed in `useParquet` (`037a0dcafe on main`), with an e2e test.
+
+## Charts and what each one needs
+
+Nine mounted charts. The paths are what `<Plot backend="svg">` rejects today.
+
+| Chart | Ready on SVG today | Blocked by |
+|---|---|---|
+| Harmonization: three-way bars | yes (prototype) | none |
+| Harmonization: county lag (h-bars) | almost | `<b>` in hovertemplates; `layout.shapes` (one dotted line) |
+| Portal: deaths | almost | `<b>` in hovertemplates |
+| Portal: weekly | almost | `<b>`; `scatter.line.shape: 'hvh'` |
+| Car Crash Deaths, By Month | yes, without Pop | Pop: `yaxis2`. Also the pinned-height hover box (the observer matches nothing on SVG) |
+| YTD Deaths | almost | custom tooltip (`useCustomHover` gets no position from SVG hover events); right legend needs scrolling; `layout.shapes` (the "today" line); `activeStyle` dotted key |
+| Fatalities by Month | no | bar text; `zorder`; right legend at the scrolling threshold |
+| Car Crash Deaths, By Year | no | bar text; `layout.annotations` (totals); `marker.pattern` (projected hatching); `marker.opacity`; Pop: `yaxis2` |
+| Deaths vs. Homicides | no | `yaxis2` (ratio line); bar text and `zorder` on pin; `xaxis.domain`; `title.standoff`; shapes, annotations and annotation events (⚠ notes) |
+| NJDOT Crash Data (`CrashPlot`) | no | bar text; annotations, shapes and their events; `barnorm`; `layout.revision` |
+
+## Gaps, by charts blocked
+
+| Gap | Charts | Owner |
+|---|---|---|
+| Bar text (`text`, `texttemplate`, `textposition`, `textfont`, `textangle`, `constraintext`, `cliponaxis`) | 4 | pltly, Phase 1 |
+| `layout.shapes` (lines, rects; data and paper refs; `layer: 'below'`) | 4 | pltly, Phase 2 |
+| `<b>` in hovertemplates (8 strings) | 4 | pltly (small: a bold `tspan`); or crashes drops the bold |
+| `layout.annotations` | 3 | pltly, Phase 2 |
+| Annotation events | 2 | pltly, Phase 2 |
+| `yaxis2` + `trace.yaxis` | 2 | pltly, Phase 2 (first item) |
+| `zorder` | 2 | pltly, Phase 2 |
+| Legend scrolling, plus "start scrolled to the end" | 2 | pltly, unscheduled; replaces YTD's wheel hack |
+| `useCustomHover` on SVG events | 1 | pltly bug |
+| `activeStyle` dotted keys (`'line.width'`) | 1 | pltly bug; or crashes writes `{ line: { width } }` |
+| Pinned-height unified hover box | 1 | pltly option; replaces FPY's observer |
+| `marker.pattern`, `line.shape: 'hvh'`, `xaxis.domain`, `title.standoff`, `marker.opacity` | 1 each | pltly, small; most have crashes-side substitutes |
+
+## Crashes-side changes, any time (work on both renderers)
+
+- `YtdDeathsPlot` `activeStyle`: `{ line: { width } }` instead of `{ 'line.width': … }`.
+- `CrashPlot`: drop `barnorm: 'percent'` (y is already normalized) and `layout.revision`.
+- `HomicidesComparisonPlot`: drop `fadeInactiveAxis` (a no-op there: the chart has no native legend and passes no active trace); `margin.r` instead of `xaxis.domain`.
+- `FatalitiesPerYearPlot`: the hidden "Total" markers need only `marker.size: 0`.
+- Delete dead code: `njdot/VictimSeverityPlot.tsx`, `njsp/FatalitiesPerMonthPlot.tsx`, `njsp/plot.tsx`'s `NjspPlot`, `lib/plot.tsx`'s `Plot`. They're the only users of PlotWrapper's `onLegendClick`, `onLegendDoubleClick` and `onRelayout`, which can go too.
+
+## Order
+
+Each step flips charts whose gaps are closed, keeps the e2e tests passing on the new renderer, and deletes the workaround it made unnecessary.
+
+1. Harmonization three-way bars (done in the prototype).
+2. Portal deaths and weekly, Harmonization county lag: after `<b>`, `line.shape` and shapes.
+3. YTD Deaths: after the `useCustomHover` fix, legend scrolling and shapes. Deletes the wheel hack.
+4. Car Crash Deaths, By Month: after `yaxis2` and the pinned hover option. Deletes the observer.
+5. Fatalities by Month: after bar text and `zorder`.
+6. Car Crash Deaths, By Year: after annotations and `marker.pattern`.
+7. Deaths vs. Homicides: after annotation events.
+8. NJDOT Crash Data: deletes `uid`, `datarevision`/`revision`, the barmode drop and the hand-placed totals.
+9. Remove `plotly.js` (the fork pin), `@types/plotly.js`, `PlotlyProvider` and the `.d.ts` shims. Measure the bundle before and after.
+
+## Acceptance
+
+Per chart, as in pltly's spec: the same tick values and labels, legend entries and order, and hover rows as on plotly, not the same pixels. The existing e2e tests (`legend-ux`, `ytd-hover`, `harmonization`) must pass with the chart on SVG; their plotly-DOM selectors (`.js-plotly-plot`, `.legend .traces`) will need renderer-neutral replacements. Before/after screenshots for review, not as a gate. Charts are expected to differ where plotly is wrong today, e.g. above-bar totals placed by the renderer instead of by hand.
+
+## Open
+
+- pltly pushes `svg` (or merges it to `main`) so crashes can pin a `dist` build. Adopting it also changes the plotly path for charts not yet flipped (shared interaction core, hover dismissal); the e2e suite should pass first.
+- Who builds the pltly gaps: the pltly session, from [`crashes-gaps.md`][pltly-asks].
+- Keep the `?svg` survey flag for the duration of the move, then delete it with plotly.
+
+[pltly-spec]: ../../../js/pltly/wt/svg/specs/svg-backend.md
+[pltly-asks]: ../../../js/pltly/wt/svg/specs/crashes-gaps.md
