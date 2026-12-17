@@ -3,4 +3,4 @@ meta:
     cmd: njsp refresh_summaries
     fetch:
       schedule: 30 15 * * *
-      last_run: '2026-12-16T22:44:38.212202+00:00'
+      last_run: '2026-12-17T16:10:47.578131+00:00'
