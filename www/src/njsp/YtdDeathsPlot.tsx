@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useMemo, useRef, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { Layout, PlotData } from "plotly.js"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
@@ -120,6 +120,9 @@ function legendLayout(position: 'bottom' | 'right', textColor: string) {
         traceorder: 'normal' as const,
         ...(position === 'right' ? {
             orientation: 'v' as const,
+            // Never scroll: past the plot's height, the legend runs below it
+            // (`css.legendSpill`), so every year shows.
+            maxheight: 2000,
             x: 1.02,
             xanchor: 'left' as const,
             y: 1,
@@ -532,36 +535,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         return { data: traces, layout }
     }, [ytdRows, colorScale, plotColors, legendPosition, viewMode, effectiveFadeOpacity, futureDash])
 
-
     const wrapRef = useRef<HTMLDivElement | null>(null)
 
-    // Scroll the legend to bottom on initial render so the current year is
-    // visible without manual scrolling. Plotly has no public API for this;
-    // we dispatch a synthetic wheel event on the legend SVG, which goes
-    // through Plotly's own scroll handler so internal state stays consistent.
-    const legendScrolledRef = useRef(false)
-    useEffect(() => {
-        if (legendScrolledRef.current) return
-        if (!data.length) return
-        if (legendPosition !== 'right') return  // only vertical legend scrolls
-        const wrap = wrapRef.current
-        if (!wrap) return
-        const timer = window.setTimeout(() => {
-            const legend = wrap.querySelector('.legend') as SVGGElement | null
-            if (!legend) return
-            // Confirm legend is actually scrollable (only fires when items overflow)
-            const scrollbox = legend.querySelector('.scrollbox')
-            if (!scrollbox) { legendScrolledRef.current = true; return }
-            const evt = new WheelEvent('wheel', {
-                deltaY: 10000,
-                bubbles: true,
-                cancelable: true,
-            })
-            legend.dispatchEvent(evt)
-            legendScrolledRef.current = true
-        }, 200)
-        return () => window.clearTimeout(timer)
-    }, [data.length, legendPosition])
 
     const customHover = useCustomHover({
         data: data as any,
@@ -598,7 +573,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     : ''
                 return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
             })()}</div>
-            <div ref={wrapRef} style={{ position: 'relative' }}>
+            <div ref={wrapRef} className={legendPosition === 'right' ? css.legendSpill : undefined} style={{ position: 'relative' }}>
                 <PlotWrapper
                     key={viewMode}
                     id={id}

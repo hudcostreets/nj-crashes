@@ -4,6 +4,11 @@
   padding-left: 0.25em;
   position: relative;
   z-index: 10;  /* Above Plotly hover overlays */
+  // Only the controls take the pointer: a right-side legend may run down beside them.
+  pointer-events: none;
+  > * {
+    pointer-events: auto;
+  }
 
   // When plot has a horizontal bottom legend, add more space to clear it
   &.bottomLegend {
@@ -13,10 +18,6 @@
   // Pull gear up to align vertically with the bottom legend (for DOT plot)
   &.inlineWithLegend {
     margin-top: -2.5em;
-    pointer-events: none;
-    > * {
-      pointer-events: auto;
-    }
   }
 }
 

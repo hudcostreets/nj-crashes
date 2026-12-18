@@ -76,4 +76,33 @@ test.describe('YTD plot', () => {
     }
     expect(seen).toEqual(['full', 'ytd', 'faded', null])
   })
+
+  test('the legend lists every year without scrolling; the last entry, below the plot, takes the pointer', async ({ page }) => {
+    await page.goto('/?s=ytd&yv=ytd')
+    const plot = ytdPlot(page)
+    await expect.poll(() => plot.evaluate(el => (el as any).data?.length ?? 0), { timeout: 20_000 }).toBeGreaterThan(20)
+    const legend = await plot.evaluate(el => {
+      const gd = el as any
+      const items = [...el.querySelectorAll('.legend .traces')] as SVGGElement[]
+      const last = items[items.length - 1].getBoundingClientRect()
+      const hit = document.elementFromPoint(last.left + 20, last.top + last.height / 2)
+      const years = new Set((gd.data as any[]).filter(t => t.showlegend !== false).map(t => t.legendgroup ?? t.name))
+      return {
+        labels: items.map(i => i.textContent),
+        // Plotly scrolls a legend taller than its max height.
+        scrolls: gd._fullLayout.legend._height > gd._fullLayout.legend._maxHeight,
+        pastSvg: last.bottom > el.querySelector('.main-svg')!.getBoundingClientRect().bottom,
+        hitLegend: !!hit?.closest('.legend'),
+        years: [...years],
+      }
+    })
+    expect(legend).toEqual({
+      labels: legend.years,
+      scrolls: false,
+      pastSvg: true,
+      hitLegend: true,
+      // '01 through the newest year, in order.
+      years: Array.from({ length: Number(legend.years.at(-1)!.slice(1)) }, (_, i) => `'${String(i + 1).padStart(2, '0')}`),
+    })
+  })
 })

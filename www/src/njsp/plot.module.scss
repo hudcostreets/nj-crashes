@@ -86,6 +86,12 @@
   align-items: center;
 }
 
+// A right-side legend taller than the plot (`legend.maxheight` in px) runs past
+// the bottom of Plotly's SVG instead of scrolling inside it.
+.legendSpill :global(.main-svg) {
+  overflow: visible;
+}
+
 // Button bar (segmented control) for view mode, etc.
 .buttonBar {
   display: inline-flex;
