@@ -1,0 +1,23 @@
+meta:
+  computation:
+    cmd: cd "$(git rev-parse --show-toplevel)" && python njsp/three_way_match.py && python njsp/county_lag_summary.py
+    deps:
+      /njsp/data/crashes.parquet: f844dbe25a19912b57e7dfea9a51f027
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
+      /njdot/data/aashto_combined_crashes.parquet: 95ed2b9757071fb25ecdb9a46a15481a
+      /njdot/data/portal/2025/crash.parquet: 6f5673fa8e9a7366224d0c8bf2573a1d
+      /njdot/data/portal/2026/crash.parquet: 85e1ba780c8da3561669ef20a16b7f58
+      /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
+    git_deps:
+      /njsp/three_way_match.py: 46a1a4af9c735bcf600506e2b12d12f2ece88f0b
+      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
+      /njsp/county_lag_summary.py: a7ecce352171de7815072a696a76441ed2a3b025
+      /njdot/aashto/to_njdot_schema.py: 358a48b822f7e461f9d2ebef97eac0bbff04958f
+    note: |
+      `/harmonization`'s data, git-tracked in `harmonization/`:
+      `three_way_fatals.parquet` (each fatal crash, with which of NJSP, NJDOT's
+      per-table archive and NJDOT's AASHTOWare records hold it) and
+      `county_lag.json` (fatal vs injury and PDO crashes per county, newest two
+      portal years). Not in the daily: NJSP's data changes every day, but the
+      page's story moves when NJDOT's does. Rebuild after a portal refresh:
+        gh workflow run daily.yml -r <branch> -f targets=www/public/data/harmonization.dvc

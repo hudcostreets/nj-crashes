@@ -25,6 +25,15 @@ Mapping decisions:
   - dt parsed from `Date & Time of Crash` (ISO 8601).
   - cc0/mc0 set equal to cc/mc since AASHTO doesn't expose
     pre-geocoding values.
+
+`portal_crashes` maps the portal's "Raw Tables" `crash.parquet` (the
+plate-free conversion by `njdot aashto portal`; 2019+) to the subset of
+these columns the NJSP matchers read. The portal names munis
+"<name> <Township|Borough|…>, <County>"; its `municipalitycode` is NJ's
+official code, which differs from NJDOT's `mc` numbering in several
+counties, so cc/mc come from the same name lookup. The portal keeps each
+amended report as another row (new `id_cr`, later `verifieddate`), so a
+crash can appear several times; `portal_crashes` keeps its latest version.
 """
 import json
 import sys
@@ -34,7 +43,7 @@ from pathlib import Path
 import click
 import pandas as pd
 
-from njdot.paths import AASHTO_COMBINED_CRASHES, CC2MC2MN, aashto_year_path
+from njdot.paths import AASHTO_COMBINED_CRASHES, CC2MC2MN, DOT_DATA, aashto_year_path
 
 err = partial(print, file=sys.stderr)
 
@@ -218,6 +227,96 @@ def to_njdot_schema(df: pd.DataFrame, year: int, lookup: dict) -> pd.DataFrame:
                 "road_divided"):
         out[col] = pd.NA
 
+    return out
+
+
+# Portal suffixes the dashboard's names abbreviate (`lookup_cc_mc` strips the
+# short forms, and "City", "Town" and "Village" already match).
+PORTAL_SUFFIXES = {"Township": "Twp", "Borough": "Boro"}
+
+PORTAL_COLUMNS = [
+    "id_cr", "verifieddate", "countycode", "municipalitycode",
+    "casenumber", "County", "Municipality", "dateofcrash", "timeofcrash",
+    "fatalcrashind", "crashfatalitycount", "fatalitycount", "injurycount",
+    "pedestrianfatalitycount", "pedestrianinjurycount", "vehiclecount",
+    "routenumber", "streetname", "intersectstreetname", "milepost",
+    "latitude", "longitude",
+]
+
+
+def portal_crash_path(year: int) -> str:
+    return f"{DOT_DATA}/portal/{year}/crash.parquet"
+
+
+def portal_cc_mc(lookup: dict, county, muni) -> tuple:
+    """(cc, mc) for a portal (County, Municipality) pair, or (None, None)."""
+    if not isinstance(muni, str):
+        return (None, None)
+    stem = muni.rsplit(",", 1)[0].strip()
+    cc, mc = lookup_cc_mc(lookup, county, stem)
+    if cc is None:
+        for full, short in PORTAL_SUFFIXES.items():
+            if stem.endswith(" " + full):
+                return lookup_cc_mc(lookup, county, stem[:-len(full)] + short)
+    return (cc, mc)
+
+
+def latest_portal_versions(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per crash: the latest of its report versions.
+
+    Versions share county, muni, case number and date. A case number reused
+    within a muni on another date is kept as a separate crash (some are date
+    corrections, more are distinct crashes). Rows without a case number are
+    all kept.
+    """
+    df = df.sort_values(["verifieddate", "id_cr"], na_position="first")
+    key = ["countycode", "municipalitycode", "casenumber", "dateofcrash"]
+    has_case = df["casenumber"].notna()
+    latest = df[has_case].drop_duplicates(key, keep="last")
+    return pd.concat([latest, df[~has_case]]).sort_index()
+
+
+def portal_crashes(year: int, lookup: dict, path: str | None = None) -> pd.DataFrame:
+    """A portal year's crashes (latest report versions), in the NJDOT-schema
+    columns the matchers read.
+
+    Fatal status is the strict `fatalcrashind`, as `infer_severity`; `tk` is
+    `crashfatalitycount` (strict) and `tk_broad` is `fatalitycount`. `dt` is
+    local (NJ) wall time, tz-naive, like `njdot/data/crashes.parquet`'s.
+    """
+    df = pd.read_parquet(path or portal_crash_path(year), columns=PORTAL_COLUMNS)
+    n = len(df)
+    df = latest_portal_versions(df)
+    err(f"  portal {year}: {n:,} rows, {len(df):,} crashes (latest report versions)")
+    out = pd.DataFrame(index=df.index)
+    out["year"] = pd.Series(year, index=df.index, dtype="int32")
+    cc_mc = [portal_cc_mc(lookup, c, m) for c, m in zip(df["County"], df["Municipality"])]
+    out["cc"] = pd.array([c for c, _ in cc_mc], dtype="Int8")
+    out["mc"] = pd.array([m for _, m in cc_mc], dtype="Int16")
+    out["case"] = df["casenumber"].astype("string")
+    hhmm = df["timeofcrash"].fillna(0).astype(int)
+    out["dt"] = (
+        pd.to_datetime(df["dateofcrash"])
+        + pd.to_timedelta(hhmm // 100, unit="h")
+        + pd.to_timedelta(hhmm % 100, unit="m")
+    )
+    ti = df["injurycount"].fillna(0).astype(int)
+    out["severity"] = pd.Series(
+        [infer_severity(f, i) for f, i in zip(df["fatalcrashind"].fillna(""), ti)],
+        index=df.index, dtype="string",
+    )
+    out["tk"] = df["crashfatalitycount"].fillna(0).astype("int8")
+    out["tk_broad"] = df["fatalitycount"].fillna(0).astype("int8")
+    out["ti"] = ti.astype("int8")
+    out["pk"] = df["pedestrianfatalitycount"].fillna(0).astype("int8")
+    out["pi"] = df["pedestrianinjurycount"].fillna(0).astype("int8")
+    out["tv"] = df["vehiclecount"].fillna(0).astype("int8")
+    out["road"] = df["streetname"].astype("string")
+    out["cross_street"] = df["intersectstreetname"].astype("string")
+    out["route"] = df["routenumber"].astype("Int64").astype("string")
+    out["mp"] = pd.to_numeric(df["milepost"], errors="coerce").astype("float32")
+    out["olat"] = df["latitude"].astype("float32")
+    out["olon"] = df["longitude"].astype("float32")
     return out
 
 
