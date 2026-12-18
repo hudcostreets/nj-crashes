@@ -63,8 +63,15 @@ export function useParquet<T extends Record<string, unknown>>(
                     rowFormat: 'object',  // Return rows as {col: value} objects
                     onComplete: (data: unknown) => {
                         if (Array.isArray(data)) {
-                            for (const row of data as T[]) {
-                                rows.push(row)
+                            for (const row of data as Record<string, unknown>[]) {
+                                // hyparquet reads int64 as BigInt; callers' row types say `number`
+                                // (cf. DuckDB-WASM's `castBigIntToDouble`). These counts and codes
+                                // stay far below 2^53.
+                                for (const k in row) {
+                                    const v = row[k]
+                                    if (typeof v === 'bigint') row[k] = Number(v)
+                                }
+                                rows.push(row as T)
                             }
                         }
                     },
