@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 
 /**
  * `/harmonization`'s disagreement table: fatals missing from a source that
- * covers their year (DOTr through 2023, DOTa from 2023), newest first. Its int64
+ * covers their year (DOTr through 2023, DOTa from 2023), newest first. Expected
+ * values pin the data `www/public/data/harmonization.dvc` last built. Its int64
  * parquet columns arrive from hyparquet as BigInt; a BigInt sort comparator once
  * threw and blanked the whole page.
  */
@@ -22,12 +23,12 @@ test('harmonization table lists disagreements, newest first', async ({ page }) =
     first: (await cells(page, 'table tbody tr')).slice(0, 3),
   }).toEqual({
     errors: [],
-    count: '1,562',
+    count: '1,614',
     header: [['src', 'dt', 'cc·mc', 'tk', 'road / route'], ['SP', 'R', 'A']],
     first: [
-      ['S', '2025-12-29 22:26', '12·23', '1', '–', '–', 'County 677'],
-      ['S', '2025-12-22 22:44', '13·5', '1', '–', '–', 'State Highway 36'],
-      ['S', '2025-12-21 19:01', '7·14', '1', '–', '–', 'State Highway 1'],
+      ['S', '2026-12-16 11:22', '12·19', '1', '–', '–', 'Garden State Parkway'],
+      ['S', '2026-12-16 09:20', '13·30', '1', '–', '–', 'State Highway 34 MP 20'],
+      ['S', '2026-12-15 01:22', '3·15', '1', '–', '–', 'State Highway 130 MP 49.84'],
     ],
   })
 })
@@ -36,8 +37,29 @@ test('`?q=` searches county, date and road; every term must match', async ({ pag
   await page.goto('/harmonization?q=warren+i-80')
   await expect(page.locator('table tbody tr')).toHaveCount(2, { timeout: 20_000 })
   expect(await cells(page, 'table tbody tr')).toEqual([
-    ['R', '2023-06-12 21:37', '21·1', '–', '0', '–', 'I-80'],
-    ['R', '2012-05-28 16:02', '21·1', '–', '1', '–', 'I-80'],
+    ['R', '2023-06-12 21:37', '21·1', '–', '1', '–', 'I-80'],
+    ['R', '2012-05-28 16:02', '21·1', '–', '0', '–', 'I-80'],
   ])
   await expect(page.getByRole('searchbox', { name: 'Search the table' })).toHaveValue('warren i-80')
+})
+
+/** Stories 2 and 3 quote numbers computed from the page's two data files. */
+test('stories quote the data', async ({ page }) => {
+  await page.goto('/harmonization')
+  const story = (n: string) => page.locator('h3', { hasText: new RegExp(`^${n}\\.`) })
+  await expect(story('3').locator('xpath=following-sibling::p[1]')).toContainText('through', { timeout: 20_000 })
+  const paras = async (n: string) => story(n).evaluate(h => {
+    const out: string[] = []
+    for (let e = h.nextElementSibling; e?.tagName === 'P'; e = e.nextElementSibling) out.push((e as HTMLElement).innerText.trim())
+    return out
+  })
+  expect({ '2': await paras('2'), '3': await paras('3') }).toEqual({
+    '2': [
+      "NJDOT's AASHTOWare records have 574 fatal crashes and 606 deaths in 2023, exactly NJSP's counts; all three sources agree on 563 of those crashes. The per-table archive's 644 fatal crashes (672 deaths) include the broad definition's extras from story 1.",
+    ],
+    '3': [
+      "The red \"SP only\" band on 2026 is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: 111 through Dec 4, the portal's latest crash, plus 13 since. It's a lag, not a gap: NJDOT's dashboard data, as of May 2026, left 111 of NJSP's 2025 fatals unmatched; the portal's December data leaves 10.",
+      "It's not a uniform reporting lag. Through Dec 4, the portal has 78% as many fatal crashes as in the same days of 2025, but 99% as many injury crashes and 99% as many property-damage-only ones. Fatal status waits for death-certificate / 30-day-rule confirmation, and some departments are slower to upgrade: slowest are Essex (45%), Camden (51%), Salem (53%). The chart below shows each county's ratios. The homepage NJDOT plot adds NJSP's unmatched fatals to NJDOT's, so its bars reflect the true count.",
+    ],
+  })
 })

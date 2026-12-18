@@ -1,6 +1,8 @@
 /** Harmonization page — visualizes the 3-way fatal-crash agreement
- *  between NJSP (SP), NJDOT per-table archive (DOTr), and NJDOT AASHTO
- *  Crash.csv (DOTa). Backed by `three_way_fatals.parquet`.
+ *  between NJSP (SP), NJDOT's per-table archive (DOTr), and NJDOT's
+ *  AASHTOWare records (DOTa: the dashboard's Crash.csv for 2023–24, the
+ *  portal's raw tables from 2025). Backed by `three_way_fatals.parquet` and
+ *  `county_lag.json`, built by `www/public/data/harmonization.dvc`.
  */
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
@@ -67,8 +69,62 @@ function fullAgreement(year: number): Src {
 /** A fatal missing from a source that covers its year. */
 const disagrees = (r: ThreeWayRow) => r.src !== fullAgreement(Number(r.year))
 
+/** "Dec 4", from "2026-12-04". */
+const monthDay = (iso: string) =>
+    new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+
+const pct = (n: number, d: number) => `${Math.round(100 * n / d)}%`
+
+/** The numbers stories 2 and 3 quote. */
+function useStories(data: ThreeWayRow[] | null, lag: CountyLagJson | null) {
+    return useMemo(() => {
+        if (!data || !lag) return null
+        const sum = (rows: ThreeWayRow[], k: "tk_sp" | "tk_r" | "tk_a") => rows.reduce((t, r) => t + Number(r[k] ?? 0), 0)
+        const y23 = data.filter(r => Number(r.year) === 2023)
+        const r23 = y23.filter(r => r.in_r), a23 = y23.filter(r => r.in_a), sp23 = y23.filter(r => r.in_sp)
+        const [yPrev, yCur] = lag.years
+        const spOnly = (y: number) => data.filter(r => Number(r.year) === y && r.src === "S")
+        const cur = spOnly(yCur)
+        const curThrough = cur.filter(r => fmtDt(r.dt).slice(0, 10) <= lag.through).length
+        const total = (k: keyof CountyLagRow) => lag.counties.reduce((t, c) => t + c[k], 0)
+        // Slowest counties, among those with enough fatal crashes for a ratio to mean something.
+        const slowest = lag.counties
+            .filter(c => c.f_prev >= 10)
+            .sort((a, b) => a.f_cur / a.f_prev - b.f_cur / b.f_prev)
+            .slice(0, 3)
+            .map(c => `${Counties[c.cc]} (${pct(c.f_cur, c.f_prev)})`)
+        return {
+            r23: r23.length, rDeaths23: sum(r23, "tk_r"),
+            a23: a23.length, aDeaths23: sum(a23, "tk_a"),
+            sp23: sp23.length, spDeaths23: sum(sp23, "tk_sp"),
+            all3_23: y23.filter(r => r.src === "SRA").length,
+            yPrev, yCur, through: monthDay(lag.through),
+            spOnlyCur: curThrough, spOnlyCurAfter: cur.length - curThrough,
+            spOnlyPrev: spOnly(yPrev).length,
+            fPct: pct(total("f_cur"), total("f_prev")),
+            iPct: pct(total("i_cur"), total("i_prev")),
+            pPct: pct(total("p_cur"), total("p_prev")),
+            slowest,
+        }
+    }, [data, lag])
+}
+
+function useCountyLag() {
+    const [data, setData] = useState<CountyLagJson | null>(null)
+    const [error, setError] = useState<string | null>(null)
+    useEffect(() => {
+        fetch("/data/harmonization/county_lag.json")
+            .then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json() })
+            .then(j => setData(j as CountyLagJson))
+            .catch(e => setError(String(e)))
+    }, [])
+    return { data, error }
+}
+
 export default function HarmonizationPage() {
     const { data, loading, error } = useParquet<ThreeWayRow>(PARQUET_URL)
+    const lag = useCountyLag()
+    const st = useStories(data, lag.data)
     const plotColors = usePlotColors()
 
     // Pivot: year × src → count
@@ -153,7 +209,7 @@ export default function HarmonizationPage() {
             <ul style={{ fontSize: "0.92em", lineHeight: 1.5, margin: "0 0 1em 1em" }}>
                 <li><strong>SP</strong> — <Link to="/">NJSP fatal-crash feed</Link>, daily-updated, 2008+ live (with PDF backfill to 2001).</li>
                 <li><strong>DOTr</strong> — NJDOT <Link to="/raw/njdot/data">per-table archive</Link>, fixed-width <code>.txt</code> in per-county zips, 2001–2023.</li>
-                <li><strong>DOTa</strong> — NJDOT <Link to="/raw/njdot/data/2024">AASHTO Crash.csv</Link> (vendor: Numetric), denormalized JSON-in-CSV, 2023+.</li>
+                <li><strong>DOTa</strong> — NJDOT's AASHTOWare crash records: the dashboard's <Link to="/raw/njdot/data/2024">Crash.csv</Link> (vendor: Numetric; denormalized JSON-in-CSV) for 2023–24, and the portal's <Link to="/raw/njdot/data/portal">raw tables</Link> from 2025 (each crash's latest report version){st && <>, loaded through {st.through}, {st.yCur}</>}.</li>
             </ul>
             <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 1em" }}>
                 Each fatal crash is matched across the three sources via <a href="https://github.com/hudcostreets/njsp-crashes/blob/main/njsp/three_way_match.py" target="_blank" rel="noreferrer">a multi-pass matcher</a> (case-number join for DOTr↔DOTa; date+location fuzzy match for SP↔DOT). Each bar below is one year's fatal crashes; segments show which sources contain each crash.
@@ -175,16 +231,19 @@ export default function HarmonizationPage() {
                 The <strong>orange "DOTr only"</strong> band before 2023 is mostly this: per-table <code>severity='f'</code> uses the broad definition, so it includes ~10%/yr fatals NJSP doesn't count.
             </p>
 
-            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>2. 2023's per-table archive was broken</h3>
-            <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
-                The 2023 per-table extracts have an impossible 0.93 deaths-per-fatal-crash ratio (649 fatal crashes / 604 deaths). The fix was to use AASHTO 2023 instead — it matches NJSP exactly (574 / 606). All three sources agree on 555 of 574 fatals; the rest are reclassification disagreements.
-            </p>
+            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>2. 2023, the one year all three cover</h3>
+            {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
+                NJDOT's AASHTOWare records have {st.a23} fatal crashes and {st.aDeaths23} deaths in 2023, {st.a23 === st.sp23 && st.aDeaths23 === st.spDeaths23 ? "exactly NJSP's counts" : `against NJSP's ${st.sp23} and ${st.spDeaths23}`}; all three sources agree on {st.all3_23} of those crashes. The per-table archive's {st.r23} fatal crashes ({st.rDeaths23} deaths) include the broad definition's extras from story 1.
+            </p>}
 
-            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>3. AASHTO 2025 fatal-classification lag</h3>
-            <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
-                The <strong>red "SP only"</strong> band on 2025 is 111 NJSP fatals AASHTO hasn't ingested yet. It's <em>not</em> a uniform ingestion lag — AASHTO's 2025 PDO and injury counts are at ~2024 levels. It's specifically a <strong>fatal-reclassification lag</strong> concentrated in a handful of counties: fatal counts dropped to 30-60% of 2024 while their injury/PDO counts came in normal. The chart below shows per-county 2025/2024 ratios for each severity. Fatal status requires death-cert / 30-day-rule confirmation; certain agencies are slower to upgrade. The homepage NJDOT plot supplements these into AASHTO so the bar reflects the true count.
-            </p>
-            <CountyLagChart />
+            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>3. NJDOT's fatal-classification lag</h3>
+            {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
+                The <strong>red "SP only"</strong> band on {st.yCur} is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: {st.spOnlyCur} through {st.through}, the portal's latest crash, plus {st.spOnlyCurAfter} since. It's a lag, not a gap: NJDOT's dashboard data, as of May {st.yCur}, left 111 of NJSP's {st.yPrev} fatals unmatched; the portal's December data leaves {st.spOnlyPrev}.
+            </p>}
+            {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
+                It's <em>not</em> a uniform reporting lag. Through {st.through}, the portal has {st.fPct} as many fatal crashes as in the same days of {st.yPrev}, but {st.iPct} as many injury crashes and {st.pPct} as many property-damage-only ones. Fatal status waits for death-certificate / 30-day-rule confirmation, and some departments are slower to upgrade: slowest are {st.slowest.join(", ")}. The chart below shows each county's ratios. The homepage NJDOT plot adds NJSP's unmatched fatals to NJDOT's, so its bars reflect the true count.
+            </p>}
+            <CountyLagChart data={lag.data} error={lag.error} />
 
             <h2 style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Disagreement table</h2>
             <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
@@ -207,19 +266,13 @@ type CountyLagRow = {
 
 type CountyLagJson = {
     years: [number, number]
+    /** The newest year's last crash date; the older year is counted over the same days. */
+    through: string
     counties: CountyLagRow[]
 }
 
-function CountyLagChart() {
+function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: string | null }) {
     const plotColors = usePlotColors()
-    const [data, setData] = useState<CountyLagJson | null>(null)
-    const [error, setError] = useState<string | null>(null)
-    useEffect(() => {
-        fetch("/data/harmonization/county_lag.json")
-            .then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json() })
-            .then(j => setData(j as CountyLagJson))
-            .catch(e => setError(String(e)))
-    }, [])
 
     const { traces, layout } = useMemo(() => {
         if (!data) return { traces: [] as Partial<PlotData>[], layout: {} as Partial<Layout> }
@@ -270,7 +323,7 @@ function CountyLagChart() {
                 font: { color: "#ffffff" },
             },
             xaxis: {
-                title: { text: `${yCur} / ${yPrev} count ratio` },
+                title: { text: `${yCur} / ${yPrev} crashes, Jan 1 – ${monthDay(data.through)}` },
                 tickformat: ".0%",
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,
