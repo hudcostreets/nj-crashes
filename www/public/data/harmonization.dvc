@@ -9,10 +9,10 @@ meta:
       /njdot/data/portal/2026/crash.parquet: 85e1ba780c8da3561669ef20a16b7f58
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
     git_deps:
-      /njsp/three_way_match.py: 46a1a4af9c735bcf600506e2b12d12f2ece88f0b
+      /njsp/three_way_match.py: c7d9f8fac387ab64e61c2b62fc750a91b8af8516
       /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
-      /njsp/county_lag_summary.py: a7ecce352171de7815072a696a76441ed2a3b025
-      /njdot/aashto/to_njdot_schema.py: 358a48b822f7e461f9d2ebef97eac0bbff04958f
+      /njsp/county_lag_summary.py: e5f89ef547632e6ce2a1efa305dc16462c94032e
+      /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     note: |
       `/harmonization`'s data, git-tracked in `harmonization/`:
       `three_way_fatals.parquet` (each fatal crash, with which of NJSP, NJDOT's
