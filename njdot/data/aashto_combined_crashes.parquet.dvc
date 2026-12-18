@@ -7,7 +7,7 @@ meta:
   computation:
     cmd: njdot aashto schema -y 2023,2024,2025
     git_deps:
-      /njdot/aashto/to_njdot_schema.py: 358a48b822f7e461f9d2ebef97eac0bbff04958f
+      /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
       2023/crashes.parquet: affeb3aa3e962c81702877d29dbd7606
