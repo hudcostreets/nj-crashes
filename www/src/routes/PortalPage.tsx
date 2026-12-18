@@ -3,12 +3,14 @@
  *  monthly deaths. */
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
-import type { Layout, PlotData } from "plotly.js"
+import type { Layout, PlotData, Shape, Annotations } from "plotly.js"
+import { boolParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
+import css from "@/src/njsp/plot.module.scss"
 
 const { floor, max } = Math
 
@@ -35,6 +37,10 @@ const COMPLETE = 0.95
 const COUNTY_WEEKS = 10
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const DAY = 86400e3
+const BLUE = "#5b8fd9"
+const AMBER = "#e8a33d"
+const RED = "#d9534f"
+const TEAL = "#4db6ac"
 
 const toDate = (d: Date | string | number) =>
     d instanceof Date ? d : typeof d === "number" ? new Date(d) : new Date(`${d}T00:00:00Z`)
@@ -115,12 +121,16 @@ export default function PortalPage() {
         const { cur, prev, lastWeek, curW, prevW, completeThrough } = model
         const weeks = [...Array(lastWeek + 1).keys()]
         const x = weeks.map(w => weekStart(cur.year, w).toISOString().slice(0, 10))
-        const traces: Partial<PlotData>[] = [{
-            type: "bar", name: String(cur.year), x, y: weeks.map(w => curW[w]),
-            customdata: weeks.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
-            marker: { color: weeks.map(w => completeThrough === null || w <= completeThrough ? "#5b8fd9" : "#e8a33d") },
+        const complete = (w: number) => completeThrough === null || w <= completeThrough
+        const bars = (ws: number[], name: string, color: string): Partial<PlotData> => ({
+            type: "bar", name, x: ws.map(w => x[w]), y: ws.map(w => curW[w]),
+            customdata: ws.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
+            marker: { color },
             hovertemplate: `Week of %{x|%b %-d}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
-        }]
+        })
+        const traces: Partial<PlotData>[] = [bars(weeks.filter(complete), String(cur.year), BLUE)]
+        const short = weeks.filter(w => !complete(w))
+        if (short.length) traces.push(bars(short, `${cur.year}, under ${pct(COMPLETE)} of ${cur.year - 1}`, AMBER))
         if (prev && prevW) traces.push({
             type: "scatter", mode: "lines", name: String(prev.year), x, y: weeks.map(w => prevW[w]),
             line: { color: colors.textColor, width: 1.5, dash: "dot", shape: "hvh" },
@@ -133,6 +143,7 @@ export default function PortalPage() {
             xaxis: { type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor },
             yaxis: { title: { text: "Crashes per week" }, gridcolor: colors.gridColor, rangemode: "tozero" },
             legend: { orientation: "h", x: 0, y: 1.08 },
+            barmode: "overlay",
             bargap: 0.15,
         }
         return { traces, layout }
@@ -153,6 +164,7 @@ export default function PortalPage() {
         return { weeks: weeks.map(w => fmtDay(weekStart(cur.year, w))), rows, prevYear: prev.year }
     }, [model])
 
+    const [portalLines, setPortalLines] = useUrlState<boolean>("pl", boolParam)
     const deathsPlot = useMemo(() => {
         if (!model || !njsp.data) return null
         const months: string[] = []
@@ -163,36 +175,73 @@ export default function PortalPage() {
         for (const y of [...model.years.values()].sort((a, b) => a.year - b.year)) {
             const n = new Array(12).fill(0)
             for (const r of y.rows) n[r.d.getUTCMonth()] += Number(r.deaths)
-            const lastMonth = y.last.getUTCMonth()
-            for (let m = 0; m <= lastMonth; m++) {
+            // Months over before the export (the export's own month is partial).
+            const exported = fetchedDay(y.fetched).getTime()
+            for (let m = 0; m < 12 && Date.UTC(y.year, m + 1, 1) <= exported; m++) {
                 months.push(`${y.year}-${String(m + 1).padStart(2, "0")}-01`)
                 portal.push(n[m])
                 sp.push(spBy.get(`${y.year}-${m + 1}`) ?? 0)
             }
         }
+        const share = portal.map((p, i) => sp[i] ? p / sp[i] : null)
         const traces: Partial<PlotData>[] = [
-            {
-                type: "bar", name: "NJDOT portal", x: months, y: portal,
-                customdata: portal.map((p, i) => sp[i] ? pct(p / sp[i]) : ""),
-                marker: { color: "#d9534f" },
-                hovertemplate: `%{x|%b %Y}: <b>%{y}</b> deaths in the portal · %{customdata} of NJSP's<extra></extra>`,
-            },
+            portalLines
+                ? { type: "scatter", mode: "lines+markers", line: { color: RED, width: 2 }, marker: { size: 4 } }
+                : { type: "bar", marker: { color: RED } },
             {
                 type: "scatter", mode: "lines+markers", name: "NJ State Police", x: months, y: sp,
                 line: { color: colors.textColor, width: 1.5 }, marker: { size: 4 },
-                hovertemplate: `%{x|%b %Y}: <b>%{y}</b> deaths per NJSP<extra></extra>`,
+                hovertemplate: "<b>%{y}</b> NJSP<extra></extra>",
+            },
+            {
+                type: "scatter", mode: "lines", name: "Portal as % of NJSP (right axis)", x: months, y: share, yaxis: "y2",
+                line: { color: TEAL, width: 1.5, dash: "dot" },
+                hovertemplate: "<b>%{y:.0%}</b> of NJSP's<extra></extra>",
             },
         ]
+        Object.assign(traces[0], {
+            name: "NJDOT portal", x: months, y: portal,
+            hovertemplate: "<b>%{y}</b> portal<extra></extra>",
+        })
+        const years = [...new Set(months.map(m => Number(m.slice(0, 4))))]
+        // A line between years, and each year's label centred on a second row under the months.
+        const shapes: Partial<Shape>[] = [
+            ...years.slice(1).map(y => ({
+                type: "line" as const, xref: "x" as const, yref: "paper" as const, x0: `${y}-01-01`, x1: `${y}-01-01`, y0: 0, y1: 1,
+                line: { color: colors.textColor, width: 1 }, opacity: 0.3, layer: "below" as const,
+            })),
+            {
+                type: "line", xref: "paper", yref: "y2", x0: 0, x1: 1, y0: 1, y1: 1,
+                line: { color: TEAL, width: 1 }, opacity: 0.5, layer: "below",
+            },
+        ]
+        const annotations: Partial<Annotations>[] = years.map(y => ({
+            x: `${y}-07-01`, xref: "x", y: 0, yref: "paper", yanchor: "top", yshift: -42,
+            text: String(y), showarrow: false, font: { size: 13 },
+        }))
+        const [first, last] = [new Date(months[0]), new Date(months[months.length - 1])]
+        const maxShare = Math.max(1.2, ...share.filter((v): v is number => v !== null))
         const layout: Partial<Layout> = {
-            height: 340, margin: { t: 10, r: 15, b: 40, l: 55 },
+            height: 380, margin: { t: 10, r: 55, b: 70, l: 55 },
             paper_bgcolor: "transparent", plot_bgcolor: "transparent",
             font: { color: colors.textColor },
-            xaxis: { type: "date", tickformat: "%b\n%Y", dtick: "M3", gridcolor: colors.gridColor },
+            hovermode: "x unified",
+            hoverlabel: { bgcolor: "#1a1a2e", bordercolor: colors.gridColor, font: { color: "#ffffff" } },
+            xaxis: {
+                type: "date", tickformat: "%b", dtick: "M3", tickangle: -45, hoverformat: "%b %Y",
+                gridcolor: colors.gridColor,
+                range: [new Date(first.getTime() - 20 * DAY).toISOString(), new Date(last.getTime() + 20 * DAY).toISOString()],
+            },
             yaxis: { title: { text: "Deaths per month" }, gridcolor: colors.gridColor, rangemode: "tozero" },
+            yaxis2: {
+                overlaying: "y", side: "right", tickformat: ".0%", range: [0, maxShare], showgrid: false,
+                tickfont: { color: TEAL }, zeroline: false,
+            },
+            shapes, annotations,
             legend: { orientation: "h", x: 0, y: 1.1 },
         }
         return { traces, layout }
-    }, [model, njsp.data, colors])
+    }, [model, njsp.data, colors, portalLines])
 
     const p = { fontSize: "0.95em", lineHeight: 1.55, margin: "0 0 0.8em" }
     const h2 = { fontSize: "1.15em", margin: "1.8em 0 0.4em" }
@@ -239,7 +288,7 @@ export default function PortalPage() {
                 <h2 style={h2}>Crashes per week, {cur.year} vs. {cur.year - 1}</h2>
                 <p style={p}>
                     {firstShort
-                        ? <>As exported on {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks (orange) have fewer, mostly because their reports haven't arrived yet.</>
+                        ? <>As exported on {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks have fewer, mostly because their reports haven't arrived yet.</>
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} />
@@ -269,6 +318,14 @@ export default function PortalPage() {
                 <p style={p}>
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5em", fontSize: "0.9em", marginBottom: "0.4em" }}>
+                    <span style={{ opacity: 0.8 }}>Portal as</span>
+                    <div className={css.buttonBar}>
+                        {([[false, "Bars"], [true, "Line"]] as const).map(([val, label]) => (
+                            <button key={label} className={portalLines === val ? css.active : ""} onClick={() => setPortalLines(val)}>{label}</button>
+                        ))}
+                    </div>
+                </div>
                 <PlotWrapper data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} />
             </>}
         </div>
