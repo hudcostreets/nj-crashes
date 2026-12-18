@@ -3,13 +3,14 @@
 # requires-python = ">=3.11"
 # dependencies = ["click", "pandas", "pyarrow"]
 # ///
-"""Generate `www/public/data/harmonization/county_lag.json` — per-county
-fatal/injury/PDO counts for the two most-recent AASHTO years. The
-harmonization page renders this to visualize the 2025 fatal-
-classification lag concentration (Monmouth/Essex/Mercer drop to ~30-40%
-of 2024 fatal counts while their injury/PDO counts are normal).
+"""Generate `www/public/data/harmonization/county_lag.json`: per-county fatal,
+injury and PDO crash counts for the two newest NJDOT portal years, over the
+same days of each (the newest year runs only through the portal's last load).
+`/harmonization` charts the newer/older ratios: where fatal ratios fall well
+below injury and PDO ones, fatal classification lags behind reporting.
 
-Reads pure AASHTO (NOT the supplemented version) so the lag is visible.
+Reads the portal's crashes (latest report versions), not the NJSP-supplemented
+ones, so the lag is visible.
 """
 import json
 import sys
@@ -19,38 +20,44 @@ from pathlib import Path
 import click
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from njdot.aashto.to_njdot_schema import load_cc2mc2mn, portal_crashes  # type: ignore
+from njsp.three_way_match import PORTAL_YEARS  # type: ignore
+
 err = partial(print, file=sys.stderr)
 
 
 @click.command()
-@click.option("-i", "--in-parquet", default="njdot/data/aashto_combined_crashes.parquet")
 @click.option("-o", "--out-json", default="www/public/data/harmonization/county_lag.json")
-def main(in_parquet: str, out_json: str):
-    a = pd.read_parquet(in_parquet)
-    a["y"] = a["dt"].dt.year
-    g = a.groupby(["cc", "y", "severity"]).size().unstack("severity", fill_value=0).unstack("y", fill_value=0)
-    g.columns = [f"{s}_{y}" for s, y in g.columns]
+def main(out_json: str):
+    lookup = load_cc2mc2mn()
+    y_prev, y_cur = PORTAL_YEARS[-2:]
+    cur = portal_crashes(y_cur, lookup)
+    prev = portal_crashes(y_prev, lookup)
+    through = cur["dt"].max().normalize()
+    # Same days of the older year: on or before `through`'s month and day.
+    cutoff = through.replace(year=y_prev) + pd.Timedelta(days=1)
+    prev = prev[prev["dt"] < cutoff]
 
-    # Pick the two most-recent years present.
-    years = sorted({int(c.split("_")[1]) for c in g.columns})
-    y_prev, y_cur = years[-2], years[-1]
+    def counts(df: pd.DataFrame) -> pd.DataFrame:
+        df = df.dropna(subset=["cc"])
+        return df.groupby(["cc", "severity"]).size().unstack("severity", fill_value=0)
 
-    out = {"years": [y_prev, y_cur], "counties": []}
-    for cc, row in g.iterrows():
+    c, p = counts(cur), counts(prev)
+    out = {"years": [y_prev, y_cur], "through": through.strftime("%Y-%m-%d"), "counties": []}
+    for cc in sorted(set(c.index) | set(p.index)):
+        n = lambda df, s: int(df.at[cc, s]) if cc in df.index and s in df.columns else 0
         out["counties"].append({
             "cc": int(cc),
-            "f_prev": int(row[f"f_{y_prev}"]),
-            "f_cur":  int(row[f"f_{y_cur}"]),
-            "i_prev": int(row[f"i_{y_prev}"]),
-            "i_cur":  int(row[f"i_{y_cur}"]),
-            "p_prev": int(row[f"p_{y_prev}"]),
-            "p_cur":  int(row[f"p_{y_cur}"]),
+            "f_prev": n(p, "f"), "f_cur": n(c, "f"),
+            "i_prev": n(p, "i"), "i_cur": n(c, "i"),
+            "p_prev": n(p, "p"), "p_cur": n(c, "p"),
         })
 
     out_path = Path(out_json)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2) + "\n")
-    err(f"Wrote {out_path} ({len(out['counties'])} counties; {y_prev} → {y_cur})")
+    err(f"Wrote {out_path} ({len(out['counties'])} counties; {y_prev} → {y_cur}, through {out['through'][5:]})")
 
 
 if __name__ == "__main__":

@@ -9,16 +9,19 @@ Produces a single table where each row is a canonical fatal crash event, with
 flags showing which of the three sources contain it. Used to characterize
 disagreements between NJSP and NJDOT (and between NJDOT's two pipelines).
 
-Outputs:
-  - njsp/data/three_way_fatals.parquet  (long form, one row per canonical event)
-  - njsp/data/three_way_fatals.csv      (same, human-readable)
+Output: `www/public/data/harmonization/three_way_fatals.parquet` (one row per
+canonical event), which `/harmonization` reads. Built by
+`www/public/data/harmonization.dvc`, with `county_lag_summary.py`.
 
 Source semantics:
   - SP   : NJSP fatal crashes (XML feed + PDF backfill)
   - DOTr : NJDOT per-table archive (2001-2023), severity='f'
            (broad def: tk>0 OR Indicator=Y)
-  - DOTa : NJDOT AASHTO Crash.csv (2023-2025), Fatal Crash Indicator='Y'
-           (strict def, NJSP-aligned)
+  - DOTa : NJDOT's AASHTOWare records, Fatal Crash Indicator='Y' (strict def,
+           NJSP-aligned): the dashboard's Crash.csv for `DASHBOARD_YEARS`, the
+           portal's raw tables for `PORTAL_YEARS`
+
+`dt` is NJ local wall time (tz-naive) for every source.
 
 DOTr↔DOTa joined directly via case_norm (digits-only Case Number).
 SP↔DOTr and SP↔DOTa each use the existing fuzzy matcher in match_njdot.py.
@@ -31,6 +34,7 @@ import click
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from njdot.aashto.to_njdot_schema import load_cc2mc2mn, portal_crashes  # type: ignore
 from njsp.match_njdot import match  # type: ignore
 
 err = partial(print, file=sys.stderr)
@@ -40,24 +44,44 @@ def case_norm(s: pd.Series) -> pd.Series:
     return s.astype('string').str.replace(r'\D', '', regex=True)
 
 
+# DOTa years from the dashboard's Crash.csv (`aashto_combined_crashes.parquet`),
+# and from the portal's raw tables (`njdot/data/portal/<year>/crash.parquet`).
+# The portal's 2019–24 conversions aren't on the public bucket yet; once they
+# are, `PORTAL_YEARS` can take 2019–24 too (and DOTa then overlaps DOTr 2019–23).
+DASHBOARD_YEARS = (2023, 2024)
+PORTAL_YEARS = (2025, 2026)
+
+
 def load_sources():
-    err("Loading NJSP, DOTr (per-table), DOTa (AASHTO)…")
+    err("Loading NJSP, DOTr (per-table), DOTa (AASHTO dashboard + portal)…")
     sp = pd.read_parquet('njsp/data/crashes.parquet')
 
-    pertable = pd.read_parquet('njdot/data/crashes.parquet')
-    aashto = pd.read_parquet('njdot/data/aashto_combined_crashes.parquet')
-    aashto = aashto.dropna(subset=['cc'])
-
-    aashto_years = set(aashto['year'].dropna().astype(int))
-    # DOTr: per-table fatals for years NOT in AASHTO + per-table years overlapping AASHTO
-    # (we keep both sides — per-table 2023 is the broad-def DOTr signal we want to expose).
-    dotr = pertable[pertable['severity'] == 'f'].copy()
-    dota = aashto[aashto['severity'] == 'f'].copy()
+    # DOTr keeps per-table 2023 too, though DOTa covers it: it's the broad-def
+    # signal the page shows.
+    fatal = [('severity', '==', 'f')]
+    dotr = pd.read_parquet('njdot/data/crashes.parquet', filters=fatal)
+    dashboard = pd.read_parquet(
+        'njdot/data/aashto_combined_crashes.parquet',
+        filters=fatal + [('year', 'in', list(DASHBOARD_YEARS))],
+    )
+    lookup = load_cc2mc2mn()
+    portal = [portal_crashes(y, lookup) for y in PORTAL_YEARS]
+    portal = [p[p['severity'] == 'f'] for p in portal]
+    dota = pd.concat([dashboard, *portal], ignore_index=True)
+    dota = dota.dropna(subset=['cc'])
 
     err(f"  SP   : {len(sp):,} fatals  ({sp['dt'].dt.year.min()}–{sp['dt'].dt.year.max()})")
     err(f"  DOTr : {len(dotr):,} fatals  ({dotr['year'].min()}–{dotr['year'].max()})")
-    err(f"  DOTa : {len(dota):,} fatals  ({dota['year'].min()}–{dota['year'].max()})  AASHTO years={sorted(aashto_years)}")
+    err(f"  DOTa : {len(dota):,} fatals  (dashboard {DASHBOARD_YEARS}, portal {PORTAL_YEARS}; through {dota['dt'].max()})")
     return sp, dotr, dota
+
+
+def nj_wall_time(t):
+    """NJ local wall time, tz-naive. NJSP's `dt` is tz-aware (US/Eastern); NJDOT's are already naive local."""
+    if pd.isna(t):
+        return pd.NaT
+    t = pd.Timestamp(t)
+    return t.tz_convert('America/New_York').tz_localize(None) if t.tzinfo else t
 
 
 def match_sp_to_njdot(sp: pd.DataFrame, njdot: pd.DataFrame, label: str, years):
@@ -70,13 +94,14 @@ def match_sp_to_njdot(sp: pd.DataFrame, njdot: pd.DataFrame, label: str, years):
 
 
 @click.command()
+@click.option('-o', '--out-parquet', type=click.Path(path_type=Path), default=Path('www/public/data/harmonization/three_way_fatals.parquet'))
 @click.option('-y', '--start-year', type=int, default=2008)
-@click.option('-Y', '--end-year', type=int, default=2025)
-@click.option('-o', '--out-parquet', type=click.Path(path_type=Path), default=Path('njsp/data/three_way_fatals.parquet'))
-@click.option('-c', '--out-csv', type=click.Path(path_type=Path), default=Path('njsp/data/three_way_fatals.csv'))
-def main(start_year: int, end_year: int, out_parquet: Path, out_csv: Path):
-    years = list(range(start_year, end_year + 1))
+@click.option('-Y', '--end-year', type=int, help='Default: the newest year in NJSP or DOTa')
+def main(out_parquet: Path, start_year: int, end_year: int | None):
     sp, dotr, dota = load_sources()
+    if end_year is None:
+        end_year = max(int(sp['dt'].dt.year.max()), int(dota['year'].max()))
+    years = list(range(start_year, end_year + 1))
 
     # === DOTr ↔ DOTa: case_norm join ===
     err("\nDOTr↔DOTa via case_norm…")
@@ -265,9 +290,7 @@ def main(start_year: int, end_year: int, out_parquet: Path, out_csv: Path):
         })
 
     out = pd.DataFrame(rows)
-    # `dt` mixes tz-naive (NJSP) and tz-aware (DOTr/DOTa); normalize to tz-naive UTC
-    # for consistent sort order.
-    out['dt'] = pd.to_datetime(out['dt'], utc=True, errors='coerce').dt.tz_localize(None)
+    out['dt'] = pd.to_datetime(out['dt'].map(nj_wall_time))
     out = out.sort_values(['year', 'dt', 'src']).reset_index(drop=True)
 
     err(f"\nTotal canonical events: {len(out)}")
@@ -277,7 +300,7 @@ def main(start_year: int, end_year: int, out_parquet: Path, out_csv: Path):
 
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(out_parquet, index=False)
-    out.to_csv(out_csv, index=False)
+    err(f"Wrote {out_parquet}")
     err(f"\nWrote {out_parquet} ({len(out):,} rows)")
     err(f"Wrote {out_csv}")
 
