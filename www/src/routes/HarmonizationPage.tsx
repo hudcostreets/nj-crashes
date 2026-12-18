@@ -5,11 +5,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import type { Layout, PlotData } from "plotly.js"
+import { defStringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
+import { Tooltip } from "@/src/tooltip"
 
 type ThreeWayRow = {
     src: string  // S, R, A, SR, SA, RA, SRA
@@ -56,6 +58,15 @@ const SRC_COLOR: Record<Src, string> = {
 
 const PARQUET_URL = "/data/harmonization/three_way_fatals.parquet"
 
+/** The source set a fatal is in when every source covering its year has it:
+ *  DOTr ends with 2023, DOTa starts with it. */
+function fullAgreement(year: number): Src {
+    return year < 2023 ? "SR" : year === 2023 ? "SRA" : "SA"
+}
+
+/** A fatal missing from a source that covers its year. */
+const disagrees = (r: ThreeWayRow) => r.src !== fullAgreement(Number(r.year))
+
 export default function HarmonizationPage() {
     const { data, loading, error } = useParquet<ThreeWayRow>(PARQUET_URL)
     const plotColors = usePlotColors()
@@ -73,7 +84,10 @@ export default function HarmonizationPage() {
             inner.set(s, (inner.get(s) ?? 0) + 1)
         }
         const years = [...counts.keys()].sort((a, b) => a - b)
-        const traces: Partial<PlotData>[] = SRC_ORDER.map(src => {
+        // Only source sets that occur: DOTr and DOTa overlap only in 2023, and
+        // every 2023 fatal in both is also in SP, so "DOTr + DOTa" stays empty.
+        const present = SRC_ORDER.filter(src => years.some(y => counts.get(y)?.get(src)))
+        const traces: Partial<PlotData>[] = present.map(src => {
             const ys = years.map(y => counts.get(y)?.get(src) ?? 0)
             return {
                 x: years,
@@ -174,7 +188,7 @@ export default function HarmonizationPage() {
 
             <h2 style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Disagreement table</h2>
             <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
-                Per-record drill-down for fatals where the sources don't fully agree (any <code>src</code> except <code>SRA</code>). Useful for spot-checking the matcher's edge cases. <strong>{data?.filter(r => r.src !== "SRA").length.toLocaleString() ?? "…"}</strong> rows across all years.
+                Per-record drill-down for fatals missing from a source that covers their year (DOTr runs through 2023, DOTa from 2023 on). Useful for spot-checking the matcher's edge cases. <strong>{data?.filter(disagrees).length.toLocaleString() ?? "…"}</strong> rows across all years.
             </p>
             <DisagreementTable data={data} />
         </div>
@@ -245,7 +259,7 @@ function CountyLagChart() {
         const layout: Partial<Layout> = {
             barmode: "group",
             height: 560,
-            margin: { l: 110, r: 20, t: 30, b: 40 },
+            margin: { l: 110, r: 20, t: 40, b: 40 },
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             font: { color: plotColors.textColor },
@@ -275,7 +289,7 @@ function CountyLagChart() {
                 },
             ],
             legend: {
-                orientation: "h", y: -0.08, x: 0.5, xanchor: "center",
+                orientation: "h", y: 1, yanchor: "bottom", x: 0.5, xanchor: "center",
                 font: { color: plotColors.textColor, size: 11 },
             },
             showlegend: true,
@@ -306,23 +320,39 @@ function fmtDt(dt: string | Date | null | undefined): string {
     return d.toISOString().slice(0, 16).replace("T", " ")
 }
 
+/** The `tk` (deaths) sub-columns: label, tooltip. */
+const TK_COLS = [
+    ["SP", "NJSP"],
+    ["R", "DOTr: NJDOT per-table archive"],
+    ["A", "DOTa: NJDOT AASHTO"],
+] as const
+
+/** What the table's search box matches: date, county, cc·mc, road / route. */
+function searchText(r: ThreeWayRow): string {
+    const county = r.cc != null ? Counties[r.cc] ?? "" : ""
+    return [fmtDt(r.dt), county, `${r.cc ?? "-"}·${r.mc ?? "-"}`, r.road ?? "", r.route ?? ""].join(" ").toLowerCase()
+}
+
 function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
     const plotColors = usePlotColors()
     const [page, setPage] = useState(0)
     const [pageSize] = useState(25)
     const [srcFilter, setSrcFilter] = useState<Set<string>>(new Set())  // empty = all
+    const [query, setQuery] = useUrlState("q", defStringParam(""), { debounce: 200 })
 
     const rows = useMemo(() => {
         if (!data) return []
-        let filtered = data.filter(r => r.src !== "SRA")  // only disagreements
+        let filtered = data.filter(disagrees)
         if (srcFilter.size > 0) filtered = filtered.filter(r => srcFilter.has(r.src))
-        return [...filtered].sort((a, b) => {
-            // newest first
-            const ay = a.year || 0, by = b.year || 0
-            if (ay !== by) return by - ay
-            return (b.cc ?? 0) - (a.cc ?? 0)
+        const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+        if (terms.length) filtered = filtered.filter(r => {
+            const text = searchText(r)
+            return terms.every(t => text.includes(t))
         })
-    }, [data, srcFilter])
+        // Newest first.
+        const time = (r: ThreeWayRow) => r.dt ? new Date(r.dt).getTime() || 0 : 0
+        return [...filtered].sort((a, b) => time(b) - time(a))
+    }, [data, srcFilter, query])
 
     const total = rows.length
     const pageCount = Math.max(1, Math.ceil(total / pageSize))
@@ -331,8 +361,8 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
 
     const allSrcs = useMemo(() => {
         if (!data) return [] as string[]
-        const set = new Set(data.filter(r => r.src !== "SRA").map(r => r.src))
-        return SRC_ORDER.filter(s => set.has(s) && s !== "SRA")
+        const set = new Set(data.filter(disagrees).map(r => r.src))
+        return SRC_ORDER.filter(s => set.has(s))
     }, [data])
 
     if (!data) return <p style={{ opacity: 0.7 }}>Loading…</p>
@@ -352,6 +382,7 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
         textAlign: "left",
         whiteSpace: "nowrap",
     }
+    const numStyle: React.CSSProperties = { textAlign: "center", fontVariantNumeric: "tabular-nums" }
     const headerStyle: React.CSSProperties = {
         ...cellStyle,
         fontWeight: "bold",
@@ -367,10 +398,9 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
                 {allSrcs.map(src => {
                     const active = srcFilter.has(src)
                     return (
+                        <Tooltip key={src} title={SRC_LABEL[src as Src]}>
                         <button
-                            key={src}
                             onClick={() => toggleSrc(src)}
-                            title={SRC_LABEL[src as Src]}
                             style={{
                                 background: active ? SRC_BADGE_BG[src] : "transparent",
                                 color: active ? "#fff" : plotColors.textColor,
@@ -383,6 +413,7 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
                                 fontSize: "0.9em",
                             }}
                         >{src}</button>
+                        </Tooltip>
                     )
                 })}
                 {srcFilter.size > 0 && (
@@ -396,23 +427,50 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
                         }}
                     >clear</button>
                 )}
+                <input
+                    type="search"
+                    value={query}
+                    onChange={e => { setQuery(e.target.value); setPage(0) }}
+                    placeholder="Search date, county, road…"
+                    aria-label="Search the table"
+                    style={{
+                        marginLeft: "auto",
+                        minWidth: "14em",
+                        padding: "3px 8px",
+                        background: "transparent",
+                        color: plotColors.textColor,
+                        border: `1px solid ${plotColors.gridColor}`,
+                        borderRadius: 4,
+                        fontFamily: "inherit",
+                        fontSize: "0.95em",
+                    }}
+                />
             </div>
             <div style={{ overflowX: "auto", border: `1px solid ${plotColors.gridColor}`, borderRadius: 4 }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                         <tr>
-                            <th style={headerStyle}>src</th>
-                            <th style={headerStyle}>year</th>
-                            <th style={headerStyle}>dt</th>
-                            <th style={headerStyle}>cc·mc</th>
-                            <th style={headerStyle}>tk SP / R / A</th>
-                            <th style={{ ...headerStyle, width: "100%" }}>road / route</th>
+                            <th rowSpan={2} style={headerStyle}>src</th>
+                            <th rowSpan={2} style={headerStyle}>dt</th>
+                            <th rowSpan={2} style={headerStyle}>cc·mc</th>
+                            <Tooltip title="Deaths in the crash, per source">
+                                <th colSpan={3} style={{ ...headerStyle, ...numStyle }}>tk</th>
+                            </Tooltip>
+                            <th rowSpan={2} style={{ ...headerStyle, width: "100%" }}>road / route</th>
+                        </tr>
+                        <tr>
+                            {TK_COLS.map(([label, title]) => (
+                                <Tooltip key={label} title={title}>
+                                    <th style={{ ...headerStyle, ...numStyle }}>{label}</th>
+                                </Tooltip>
+                            ))}
                         </tr>
                     </thead>
                     <tbody>
                         {visible.map((r, i) => (
                             <tr key={start + i}>
                                 <td style={cellStyle}>
+                                    <Tooltip title={SRC_LABEL[r.src as Src]}>
                                     <span style={{
                                         background: SRC_BADGE_BG[r.src],
                                         color: "#fff",
@@ -421,13 +479,13 @@ function DisagreementTable({ data }: { data: ThreeWayRow[] | null }) {
                                         fontSize: "0.85em",
                                         fontWeight: "bold",
                                     }}>{r.src}</span>
+                                    </Tooltip>
                                 </td>
-                                <td style={cellStyle}>{r.year}</td>
                                 <td style={cellStyle}>{fmtDt(r.dt)}</td>
                                 <td style={cellStyle}>{r.cc ?? "-"}·{r.mc ?? "-"}</td>
-                                <td style={cellStyle}>
-                                    {r.tk_sp ?? "-"} / {r.tk_r ?? "-"} / {r.tk_a ?? "-"}
-                                </td>
+                                {[r.tk_sp, r.tk_r, r.tk_a].map((tk, j) => (
+                                    <td key={j} style={{ ...cellStyle, ...numStyle, opacity: tk == null ? 0.4 : undefined }}>{tk ?? "–"}</td>
+                                ))}
                                 <td style={cellStyle}>{r.road || r.route || "—"}</td>
                             </tr>
                         ))}
