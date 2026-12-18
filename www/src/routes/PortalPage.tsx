@@ -210,7 +210,7 @@ export default function PortalPage() {
                 description="Each NJDOT Crash Data Portal export, compared with the year before and with NJ State Police counts, to show how long crashes take to appear." />
             <h1 style={{ fontSize: "1.5em", margin: "0 0 0.4em" }}>How complete is NJDOT's crash portal?</h1>
             <p style={p}>
-                NJDOT's <a href="https://njdot.aashtowaresafety.net/njdot-crash-data-portal" target="_blank" rel="noreferrer">Crash Data Portal</a> has every police-reported crash from 2019 on, but recent weeks are always incomplete: reports arrive and get corrected for months. We keep each export the portal gives us, and compare them here with the year before and with NJ State Police fatal-crash counts.
+                NJDOT's <a href="https://njdot.aashtowaresafety.net/njdot-crash-data-portal" target="_blank" rel="noreferrer">Crash Data Portal</a> has every police-reported crash from 2019 on, but recent weeks are always incomplete: reports arrive and get corrected for months. We keep each export the portal gives us, and compare them here with the year before and with NJ State Police fatal-crash counts. A crash counts once, in its latest version: the portal lists each amended report as another row.
             </p>
             {snaps.loading && <p style={{ opacity: 0.7 }}>Loading…</p>}
             {snaps.error && <p style={{ color: "salmon" }}>Error: {snaps.error}</p>}

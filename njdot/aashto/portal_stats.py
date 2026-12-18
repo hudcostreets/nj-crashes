@@ -7,8 +7,10 @@ is and, as snapshots accumulate, how long crashes take to appear.
 
 One row per `(fetched, date, cc)`: the snapshot's fetch time (from the raw `Crash.csv`
 `.dvc`), crash date, county code, and counts of crashes, fatal crashes
-(`fatalcrashind = 'Y'`), deaths in those, and injury crashes. Rerunning replaces the
-rows of the snapshots it reads, and keeps the others.
+(`fatalcrashind = 'Y'`), deaths in those, and injury crashes. A crash counts once, in
+its latest report version (the portal keeps amended reports as extra rows; see
+`latest_portal_versions`). Rerunning replaces the rows of the snapshots it reads, and
+keeps the others.
 """
 from pathlib import Path
 
@@ -18,11 +20,16 @@ import yaml
 from click import command, option
 
 from nj_crashes.utils.log import err
+from njdot.aashto.to_njdot_schema import latest_portal_versions
 from njdot.paths import DOT_DATA
 
 PORTAL_DIR = Path(f'{DOT_DATA}/portal')
 OUT = Path('www/public/data/njdot/portal-snapshots.parquet')
 KEY = ['fetched', 'date', 'cc']
+COLUMNS = [
+    'id_cr', 'verifieddate', 'countycode', 'municipalitycode', 'casenumber', 'dateofcrash',
+    'fatalcrashind', 'fatalitycount', 'severitycode',
+]
 
 
 def fetched(year: int) -> str:
@@ -33,7 +40,9 @@ def fetched(year: int) -> str:
 
 def counts(year: int) -> pd.DataFrame:
     """Daily crash counts per county in `portal/<year>/crash.parquet`."""
-    df = duckdb.sql(f"""
+    # Read by name in the SQL below (DuckDB's replacement scan).
+    crashes = latest_portal_versions(pd.read_parquet(PORTAL_DIR / str(year) / 'crash.parquet', columns=COLUMNS))  # noqa: F841
+    df = duckdb.sql("""
         SELECT
             dateofcrash::DATE AS date,
             countycode::TINYINT AS cc,
@@ -41,7 +50,7 @@ def counts(year: int) -> pd.DataFrame:
             count(*) FILTER (fatalcrashind = 'Y')::SMALLINT AS fatal,
             coalesce(sum(fatalitycount) FILTER (fatalcrashind = 'Y'), 0)::SMALLINT AS deaths,
             count(*) FILTER (severitycode = 'I')::INT AS injury,
-        FROM '{PORTAL_DIR / str(year) / "crash.parquet"}'
+        FROM crashes
         GROUP BY ALL
         ORDER BY ALL
     """).df()
