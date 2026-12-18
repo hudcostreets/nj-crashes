@@ -24,6 +24,6 @@
     }
   },
   "include": ["src"],
-  "exclude": ["server", "node_modules", "src/dirs.ts"],
+  "exclude": ["server", "node_modules"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
