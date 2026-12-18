@@ -300,9 +300,7 @@ def main(out_parquet: Path, start_year: int, end_year: int | None):
 
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(out_parquet, index=False)
-    err(f"Wrote {out_parquet}")
     err(f"\nWrote {out_parquet} ({len(out):,} rows)")
-    err(f"Wrote {out_csv}")
 
 
 if __name__ == '__main__':
