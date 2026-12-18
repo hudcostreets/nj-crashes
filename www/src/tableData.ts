@@ -41,9 +41,8 @@ export type UseProps<T> = Url & MaybeDb & MaybeTable & HasQuery & {
 }
 
 /** Module-level dedupe so N components rendering plots that share the
- *  same CSV (e.g. `monthly.csv` is used by `FatalitiesPerYearPlot`,
- *  `FatalitiesByMonthBarsPlot`, and `FatalitiesPerMonthPlot`) all share
- *  one fetch. Browser HTTP cache helps cross-page, but in-page each
+ *  same CSV (e.g. `monthly.csv`, used by `FatalitiesPerYearPlot` and
+ *  `FatalitiesByMonthBarsPlot`) all share one fetch. Browser HTTP cache helps cross-page, but in-page each
  *  component would otherwise fire its own request. */
 const _csvTextCache = new Map<string, Promise<string>>()
 function fetchCsvText(url: string): Promise<string> {

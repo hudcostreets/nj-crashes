@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, PlotData } from "plotly.js"
+import type { Annotations, Layout, PlotData } from "plotly.js"
 import { useDb, useQuery, useQueryState } from "@/src/lib/DuckDbContext"
 import { useRegisteredDb, useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet, ProjectedCsv, YtcParquet } from "@/src/paths"
 import { fadeColor, lightenColor } from "pltly"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { Annotation } from "./plot"
 import A from "@/src/lib/a"
 import { GitHub } from "@/src/socials"
 import { loadRundate } from "@/src/lib/data"
@@ -653,7 +652,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     for (const type of enabledTypes) total += r[typesMap[type]] as number
                     return scale(total, r.year)
                 }),
-                marker: { size: 0, opacity: 0 },
+                marker: { size: 0 },
                 hovertemplate: `<b>%{y:${yFmt}}</b><extra>Total</extra>`,
             } as PlotData)
         }
@@ -735,7 +734,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         }
 
         // Build annotations (totals above bars)
-        const annotations: Annotation[] = []
+        const annotations: Partial<Annotations>[] = []
         const fmtTotal = (year: number, total: number): string => {
             const v = scale(total, year)
             return effectivePerCapita ? v.toPrecision(2) : String(Math.round(v))

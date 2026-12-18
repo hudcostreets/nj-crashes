@@ -1,12 +1,9 @@
 import React from "react"
-import type { PlotData, Layout, Margin, PlotRelayoutEvent } from "plotly.js"
+import type { PlotData, Layout, Margin } from "plotly.js"
 import { Plot } from "pltly/react"
 import type { StyleFn } from "pltly/react"
-import { LegendClickEvent } from "pltly"
 
 export type LegendHandlers = {
-    onLegendClick?: (event: LegendClickEvent) => boolean | void
-    onLegendDoubleClick?: () => boolean | void
     /** Called when active trace changes (hovered or solo'd). null = none active. */
     onActiveTrace?: (name: string | null) => void
     /** Called when hover trace changes (transient). null = not hovering. */
@@ -17,7 +14,6 @@ export type LegendHandlers = {
 }
 
 export type OtherHandlers = {
-    onRelayout?: (e: PlotRelayoutEvent) => void
     onHover?: (event: any) => void
     onUnhover?: (event: any) => void
     onClickAnnotation?: (event: { index: number; annotation: any; fullAnnotation: any }) => void
@@ -57,13 +53,10 @@ export default function PlotWrapper({
     data,
     layout,
     className,
-    onLegendClick,
-    onLegendDoubleClick,
     onActiveTrace,
     onHoverTrace,
     onSoloTrace,
     onResetSolo,
-    onRelayout,
     onHover,
     onUnhover,
     onClickAnnotation,
@@ -89,9 +82,6 @@ export default function PlotWrapper({
                 height: `${height}px`,
                 minHeight: `${height}px`,
             }}
-            onLegendClick={onLegendClick as ((data: unknown) => boolean) | undefined}
-            onLegendDoubleClick={onLegendDoubleClick as (() => boolean) | undefined}
-            onRelayout={onRelayout as any}
             onActiveTraceChange={onActiveTrace}
             onHoverTraceChange={onHoverTrace}
             onSoloTraceChange={onSoloTrace}

@@ -339,7 +339,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 onClickAnnotation={() => annOpen.setPinned(!annOpen.pinned)}
                 onHoverAnnotation={() => annOpen.setHovered(true)}
                 onUnhoverAnnotation={() => annOpen.setHovered(false)}
-                fadeInactiveAxis
             />
             <LegendRow
                 width={containerWidth}

@@ -9,7 +9,7 @@ Move off plotly, but not by building anything in this repo. pltly already has a 
 Why it's worth it here: crashes carries more plotly workarounds than any other pltly consumer, and each one goes away on SVG:
 - `CrashPlot`: per-trace `uid` to defeat `Plotly.react`'s SVG reuse, `datarevision` + `revision`, dropping `barmode` for a single trace, and hand-placed above-bar totals because `textposition: 'outside'` breaks on one trace.
 - `FatalitiesPerYearPlot`: a `MutationObserver` that rewrites `.hoverlayer` transforms to pin the hover box's height; a `key=` remount for a d3 data-join bug.
-- `YtdDeathsPlot`: a synthetic `WheelEvent` to scroll plotly's legend to the current year. Its built-in hover box also outgrew the plot at 25 years and hid the date (fixed in `3dbfc23070` by moving to the React tooltip).
+- `YtdDeathsPlot`: its built-in hover box outgrew the plot at 25 years and hid the date (now a React tooltip), and its legend scrolled (now `legend.maxheight` in px, running below the SVG via CSS `overflow: visible`).
 - A forked plotly.js pin (`runsascoded/plotly.js#cf90c76`) for React-interop bugs, plus `plotly-basic.d.ts` / `plotly-augment.d.ts` shims.
 
 Bundle: `pltly/svg` is 103 KB minified, 40 KB gzipped (with d3-format / d3-time-format; measured 2026-12-17), against about 1 MB / 270 KB for plotly-basic.
@@ -42,7 +42,7 @@ Nine mounted charts. The paths are what `<Plot backend="svg">` rejects today.
 | Portal: deaths | almost | `<b>` in hovertemplates |
 | Portal: weekly | almost | `<b>`; `scatter.line.shape: 'hvh'` |
 | Car Crash Deaths, By Month | yes, without Pop | Pop: `yaxis2`. Also the pinned-height hover box (the observer matches nothing on SVG) |
-| YTD Deaths | almost | custom tooltip (`useCustomHover` gets no position from SVG hover events); right legend needs scrolling; `layout.shapes` (the "today" line); `activeStyle` dotted key |
+| YTD Deaths | almost | custom tooltip (`useCustomHover` gets no position from SVG hover events); right legend taller than the plot (`legend.maxheight` in px, drawn past the SVG's bottom); `layout.shapes` (the "today" line); `activeStyle` dotted key |
 | Fatalities by Month | no | bar text; `zorder`; right legend at the scrolling threshold |
 | Car Crash Deaths, By Year | no | bar text; `layout.annotations` (totals); `marker.pattern` (projected hatching); `marker.opacity`; Pop: `yaxis2` |
 | Deaths vs. Homicides | no | `yaxis2` (ratio line); bar text and `zorder` on pin; `xaxis.domain`; `title.standoff`; shapes, annotations and annotation events (⚠ notes) |
@@ -59,19 +59,24 @@ Nine mounted charts. The paths are what `<Plot backend="svg">` rejects today.
 | Annotation events | 2 | pltly, Phase 2 |
 | `yaxis2` + `trace.yaxis` | 2 | pltly, Phase 2 (first item) |
 | `zorder` | 2 | pltly, Phase 2 |
-| Legend scrolling, plus "start scrolled to the end" | 2 | pltly, unscheduled; replaces YTD's wheel hack |
+| A legend taller than the plot: `legend.maxheight` in px, drawn past the SVG (YTD); or scrolling (FBM) | 2 | pltly, unscheduled |
 | `useCustomHover` on SVG events | 1 | pltly bug |
-| `activeStyle` dotted keys (`'line.width'`) | 1 | pltly bug; or crashes writes `{ line: { width } }` |
+| `activeStyle` dotted keys (`'line.width'`) | 1 | pltly bug. crashes can't write `{ line: { width } }`: on plotly that restyles the whole `line`, color included |
 | Pinned-height unified hover box | 1 | pltly option; replaces FPY's observer |
 | `marker.pattern`, `line.shape: 'hvh'`, `xaxis.domain`, `title.standoff`, `marker.opacity` | 1 each | pltly, small; most have crashes-side substitutes |
 
-## Crashes-side changes, any time (work on both renderers)
+## Crashes-side changes (work on both renderers)
 
-- `YtdDeathsPlot` `activeStyle`: `{ line: { width } }` instead of `{ 'line.width': … }`.
-- `CrashPlot`: drop `barnorm: 'percent'` (y is already normalized) and `layout.revision`.
-- `HomicidesComparisonPlot`: drop `fadeInactiveAxis` (a no-op there: the chart has no native legend and passes no active trace); `margin.r` instead of `xaxis.domain`.
-- `FatalitiesPerYearPlot`: the hidden "Total" markers need only `marker.size: 0`.
-- Delete dead code: `njdot/VictimSeverityPlot.tsx`, `njsp/FatalitiesPerMonthPlot.tsx`, `njsp/plot.tsx`'s `NjspPlot`, `lib/plot.tsx`'s `Plot`. They're the only users of PlotWrapper's `onLegendClick`, `onLegendDoubleClick` and `onRelayout`, which can go too.
+Done (2026-12-17):
+- `HomicidesComparisonPlot`: dropped `fadeInactiveAxis` (checked: neither axis faded while hovering its legend items).
+- `FatalitiesPerYearPlot`: the hidden "Total" markers have only `marker.size: 0`.
+- Deleted dead code: `njdot/VictimSeverityPlot.tsx`, `njsp/FatalitiesPerMonthPlot.tsx`, `njsp/plot.tsx` (with `projections.ts` and `ytc.ts`, which only it used), `lib/plot.tsx`, `lib/data.ts`'s `loadPlot`/`loadPlots`/`loadCounties`, and PlotWrapper's `onLegendClick`, `onLegendDoubleClick` and `onRelayout`.
+
+Not crashes-side after all:
+- `activeStyle` dotted keys: see the gaps table.
+- `CrashPlot`'s `layout.revision` forces plotly's layout redraw; pltly's SVG path should ignore it (like `datarevision`) until CrashPlot flips.
+- `CrashPlot`'s `barnorm: 'percent'` isn't provably redundant: a stack mode that leaves rows out of every trace sums below 100, and plotly re-normalizes. Keep it; pltly supports `barnorm` or CrashPlot drops it when it flips.
+- `HomicidesComparisonPlot`'s `xaxis.domain` → `margin.r` moves the plot; leave it for pltly (`xaxis.domain` is small).
 
 ## Order
 
@@ -79,7 +84,7 @@ Each step flips charts whose gaps are closed, keeps the e2e tests passing on the
 
 1. Harmonization three-way bars (done in the prototype).
 2. Portal deaths and weekly, Harmonization county lag: after `<b>`, `line.shape` and shapes.
-3. YTD Deaths: after the `useCustomHover` fix, legend scrolling and shapes. Deletes the wheel hack.
+3. YTD Deaths: after the `useCustomHover` fix, a legend that can run past the plot, and shapes.
 4. Car Crash Deaths, By Month: after `yaxis2` and the pinned hover option. Deletes the observer.
 5. Fatalities by Month: after bar text and `zorder`.
 6. Car Crash Deaths, By Year: after annotations and `marker.pattern`.
