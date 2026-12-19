@@ -11,6 +11,7 @@ LAZY_COMMANDS = {
     'backtest_projections': ('backtest_projections', 'Backtest year-end projection models against final NJSP counts.'),
     'bsky': ('bsky', 'Manage @crashes.hudcostreets.org on Bluesky.'),
     'crash_log': ('crash_log', 'Maintain a history of crash-records adds/updates/deletes.'),
+    'fetch_cde_homicides': ('fetch_cde_homicides', 'Fetch monthly NJ homicides from the FBI Crime Data Explorer.'),
     'export_match_review': ('export_match_review', 'Export NJSP↔NJDOT match-review data as JSON for the frontend UI.'),
     'harmonize_muni_codes': ('harmonize_muni_codes', 'Harmonize county/muni codes between NJDOT and NJSP, output cc2mc2mn.json'),
     'match_njdot': ('match_njdot', 'Multi-pass match NJSP ↔ NJDOT fatal crashes.'),

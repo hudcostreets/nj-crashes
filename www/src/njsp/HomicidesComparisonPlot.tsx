@@ -26,6 +26,7 @@ const SOURCES: DataSource[] = [
     { label: "NJ State Police", href: "https://njsp.njoag.gov/fatal-crash-statistics/", note: "Car crash deaths" },
     { label: "NJ State Police UCR", href: "https://njsp.njoag.gov/crime-reports/", note: "Homicide data" },
     { label: "Disaster Center", href: "https://www.disastercenter.com/crime/njcrimn.htm", note: "Historical homicide data" },
+    { label: "FBI Crime Data Explorer", href: "https://cde.ucr.cjis.gov/", note: "Preliminary homicides (hatched) for years NJSP hasn't published" },
 ]
 
 // Original colors from the JSON spec
@@ -51,6 +52,10 @@ type CrashHomicideRow = {
     traffic_deaths: number
     homicides: number
     ratio: number | null
+    /** `fbi`: the FBI's preliminary count, for a year NJSP hasn't published. */
+    homicide_source: 'njsp' | 'fbi'
+    /** FBI years: share of NJ's population whose police agencies reported. */
+    homicide_coverage: number | null
 }
 
 // Per-year, per-victim-type NJSP fatal counts. Used to override the
@@ -66,7 +71,7 @@ type YtcRow = {
 
 // Query to get crash-homicide data (filtered by county and source)
 const crashHomicideQueryFn = (county: string | null, source: CrashSource) => `
-    SELECT year, traffic_deaths, homicides, ratio
+    SELECT year, traffic_deaths, homicides, ratio, homicide_source, homicide_coverage
     FROM read_parquet('crash_homicide')
     WHERE source = '${source}'
       AND (${county ? `county = '${county}'` : `county IS NULL OR county = ''`})
@@ -135,7 +140,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 for (const t of selectedTypes) filtered += (y as unknown as Record<VictimType, number>)[t] ?? 0
             }
             const ratio = r.homicides > 0 ? filtered / r.homicides : null
-            return { year: r.year, traffic_deaths: filtered, homicides: r.homicides, ratio }
+            return { ...r, traffic_deaths: filtered, ratio }
         })
     }, [rowsRaw, ytcRows, typesActive, selectedTypes])
 
@@ -145,6 +150,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         () => yearRange ? rowsAll.filter(r => r.year >= yearRange[0] && r.year <= yearRange[1]) : rowsAll,
         [rowsAll, yearRange],
     )
+
+    const fbiRows = useMemo(() => rows.filter(r => r.homicide_source === 'fbi'), [rows])
 
     // Pin/hover state for the custom legend (`pltly`'s `useLegendPin`),
     // matching `FatalitiesPerYearPlot`.
@@ -186,13 +193,18 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         // Traces: pltly handles fade, we add extras (width, text, zorder) for active trace
         const barTrace = (
             name: string, ys: number[], color: string, hoverLabel: string,
+            { hatched, notes }: { hatched?: boolean[], notes?: string[] } = {},
         ): PlotData => ({
             type: "bar",
             name,
             x: years,
             y: ys,
-            marker: { color },
-            hovertemplate: `%{y} ${hoverLabel}<extra></extra>`,
+            marker: {
+                color,
+                ...(hatched?.some(h => h) && { pattern: { shape: hatched.map(h => h ? '/' : ''), fillmode: 'overlay', fgcolor: 'rgba(0, 0, 0, 0.5)', solidity: 0.35 } }),
+            },
+            customdata: notes,
+            hovertemplate: `%{y} ${hoverLabel}${notes ? '%{customdata}' : ''}<extra></extra>`,
             text: isActive(name) ? ys.map(String) : undefined,
             textposition: isActive(name) ? 'outside' : undefined,
             textfont: isActive(name) ? { color: '#ffffff', size: 11 } : undefined,
@@ -205,7 +217,10 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
 
         const traces: PlotData[] = [
             barTrace('Car crash deaths', trafficDeaths, TRAFFIC_COLOR, 'car crash deaths'),
-            barTrace('Homicides', homicides, HOMICIDE_COLOR, 'homicides'),
+            barTrace('Homicides', homicides, HOMICIDE_COLOR, 'homicides', {
+                hatched: rows.map(r => r.homicide_source === 'fbi'),
+                notes: rows.map(r => r.homicide_source === 'fbi' ? ' (FBI, preliminary)' : ''),
+            }),
             // Ratio line (secondary y-axis)
             {
                 type: "scatter",
@@ -390,6 +405,13 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                             <br />In {highlightRow.year}, crashes killed <b>{hlBold}</b> {hlRest} {homNoun}.
                         </>
                     })()}
+                </p>
+            )}
+            {fbiRows.length > 0 && (
+                <p className={css.plotStats}>
+                    {fbiRows.map(r => r.year).join(', ')} homicides (hatched): the FBI's preliminary count, from police
+                    covering {Math.round(Math.min(...fbiRows.map(r => Number(r.homicide_coverage))) * 100)}% of NJ.
+                    NJSP hasn't published {fbiRows.length > 1 ? 'those years' : 'that year'} yet.
                 </p>
             )}
         </div>

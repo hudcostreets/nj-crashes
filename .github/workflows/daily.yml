@@ -31,6 +31,7 @@ env:
   CF_HCCS_INFRA_TOKEN: ${{ secrets.CF_HCCS_INFRA_TOKEN }}
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+  CDE_API_KEY: ${{ secrets.CDE_API_KEY }}
   SLACK_CI_CHANNEL_ID: ${{ vars.SLACK_CI_CHANNEL_ID }}
 jobs:
   run:
@@ -117,6 +118,10 @@ jobs:
       - name: Aggregate NJDOT crashes for FE
         if: ${{ !inputs.targets }}
         run: $DVX www/public/data/njdot/ymccmc.dvc www/public/data/njdot/ymccmcs.dvc www/public/data/njdot/cube.dvc
+      # FBI monthly NJ homicides; `update_www_data` uses them for full years NJSP's reports don't have yet.
+      - name: Fetch FBI homicides
+        if: ${{ !inputs.targets }}
+        run: $DVX data/cde_homicides.dvc
       - name: Update www CSVs
         if: ${{ !inputs.targets }}
         run: $DVX www/public/njsp/csvs.dvc

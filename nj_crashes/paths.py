@@ -14,6 +14,7 @@ PKG_NAME = basename(PKG_DIR)
 
 HOMICIDES_PQT = join(DATA_DIR, 'homicides.parquet')
 COUNTY_HOMICIDES_PQT = join(DATA_DIR, 'county_homicides.parquet')
+CDE_HOMICIDES_PQT = join(DATA_DIR, 'cde_homicides.parquet')
 
 COUNTY_CITY_CODES_PQT = join(DATA_DIR, 'county-city-codes.parquet')
 

@@ -200,9 +200,14 @@ def update_www_data(force):
     crash_homicide_path = join(WWW_NJSP, 'crash-homicide.parquet')
     err(f"Generating {crash_homicide_path}...")
     try:
-        from nj_crashes.paths import COUNTY_HOMICIDES_PQT, HOMICIDES_PQT
+        from nj_crashes.paths import CDE_HOMICIDES_PQT, COUNTY_HOMICIDES_PQT, HOMICIDES_PQT
+        from njsp.homicides import statewide_homicides
 
-        homicides = pd.read_parquet(HOMICIDES_PQT)['homicides']
+        # NJSP's counts, then the FBI's preliminary ones for full years NJSP hasn't published.
+        statewide = statewide_homicides(pd.read_parquet(HOMICIDES_PQT)['homicides'], pd.read_parquet(CDE_HOMICIDES_PQT))
+        for year, r in statewide[statewide.homicide_source == 'fbi'].iterrows():
+            err(f"  {year} homicides: {r.homicides} (FBI, {r.homicide_coverage:.1%} of population covered)")
+        homicides = statewide['homicides']
         parts = []
 
         def make_cmp(td, hom, county='', source='njsp'):
@@ -218,7 +223,13 @@ def update_www_data(force):
             )
             cmp['county'] = county
             cmp['source'] = source
-            return cmp.reset_index()
+            cmp = cmp.reset_index()
+            if county:
+                cmp['homicide_source'] = 'njsp'
+                cmp['homicide_coverage'] = float('nan')
+            else:
+                cmp = cmp.merge(statewide[['homicide_source', 'homicide_coverage']], left_on='year', right_index=True)
+            return cmp
 
         # --- Statewide NJSP ---
         sp_td = crashes.groupby('year')['fatalities'].sum()
@@ -254,7 +265,7 @@ def update_www_data(force):
             err(f"  Warning: Could not generate county-level crash-homicide data: {e}")
 
         result = pd.concat(parts, ignore_index=True)
-        result = result[['source', 'county', 'year', 'traffic_deaths', 'homicides', 'ratio']]
+        result = result[['source', 'county', 'year', 'traffic_deaths', 'homicides', 'ratio', 'homicide_source', 'homicide_coverage']]
         result.to_parquet(crash_homicide_path, compression='snappy', index=False)
         err(f"  Wrote {len(result)} rows")
     except Exception as e:
