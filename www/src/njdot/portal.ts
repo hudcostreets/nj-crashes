@@ -1,9 +1,17 @@
 /** NJDOT Crash Data Portal exports (`portal-snapshots.parquet`, `njdot aashto portal-stats`) and their report
  *  histories (`portal-history/<year>.parquet`, `njdot aashto portal-history`), for `/njdot/portal`. */
 
-const { floor } = Math
+const { floor, min } = Math
+
+/** Each export's crashes per day and county (`njdot aashto portal-stats`). */
+export const PORTAL_SNAPSHOTS = "/data/njdot/portal-snapshots.parquet"
 
 export const DAY = 86400e3
+/** Portal snapshots count as complete for a week with at least this share of last year's crashes. */
+export const COMPLETE = 0.95
+/** The last week charted: week 52 is a stub (Dec 31; Dec 30–31 in leap years), so a year's last bar would always look
+ * short next to the year before's. */
+export const LAST_WEEK = 51
 
 export type SnapRow = {
     fetched: string
@@ -95,4 +103,26 @@ export function weekly(y: Year, cc?: number): number[] {
     const n = new Array(53).fill(0)
     for (const r of y.rows) if (cc === undefined || r.cc === cc) n[weekOf(r.d)] += Number(r.crashes)
     return n
+}
+
+export interface Completeness {
+    /** The last week `cur` covers in full. */
+    lastWeek: number
+    /** Crashes per week. */
+    curW: number[]
+    prevW: number[] | null
+    /** The last week, counting back from `lastWeek`, with at least `COMPLETE` of the year before's crashes; -1: none
+     * has; null: no year before to compare with. */
+    completeThrough: number | null
+}
+
+/** How far `cur`'s weeks have filled in, against `prev` (the year before). */
+export function completeness(cur: Year, prev: Year | undefined): Completeness {
+    const next = new Date(cur.last.getTime() + DAY)
+    const lastWeek = min(LAST_WEEK, next.getUTCFullYear() > cur.year ? weekOf(cur.last) : weekOf(next) - 1)
+    const curW = weekly(cur)
+    const prevW = prev ? weekly(prev) : null
+    let completeThrough: number | null = prevW ? -1 : null
+    if (prevW) for (let w = lastWeek; w >= 0; w--) if (curW[w] >= COMPLETE * prevW[w]) { completeThrough = w; break }
+    return { lastWeek, curW, prevW, completeThrough }
 }

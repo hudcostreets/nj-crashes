@@ -14,6 +14,7 @@ import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
 import { Tooltip } from "@/src/tooltip"
+import { fullAgreement, type Src, THREE_WAY_PARQUET, SRC_COLOR, SRC_LABEL, SRC_ORDER } from "@/src/harmonization"
 
 type ThreeWayRow = {
     src: string  // S, R, A, SR, SA, RA, SRA
@@ -33,38 +34,7 @@ type ThreeWayRow = {
     mp?: number | null
 }
 
-// Source-set categories in stacking order (bottom → top).
-const SRC_ORDER = ["SRA", "SR", "SA", "RA", "S", "R", "A"] as const
-type Src = typeof SRC_ORDER[number]
-
-const SRC_LABEL: Record<Src, string> = {
-    SRA: "All 3 (SP+DOTr+DOTa)",
-    SR:  "SP + DOTr",
-    SA:  "SP + DOTa",
-    RA:  "DOTr + DOTa (no SP)",
-    S:   "SP only",
-    R:   "DOTr only",
-    A:   "DOTa only",
-}
-
-// Color palette: agreement = green, partial = amber, single-source = red
-const SRC_COLOR: Record<Src, string> = {
-    SRA: "#3a8c3a",  // green — all 3 agree
-    SR:  "#7ab87a",
-    SA:  "#9bd09b",
-    RA:  "#c3e0c3",
-    S:   "#d9534f",  // SP-only — fatal not yet in either DOT
-    R:   "#f0ad4e",  // DOTr-only — broad-fatal medical-event etc.
-    A:   "#5bc0de",  // DOTa-only
-}
-
-const PARQUET_URL = "/data/harmonization/three_way_fatals.parquet"
-
-/** The source set a fatal is in when every source covering its year has it:
- *  DOTr ends with 2023, DOTa starts with it. */
-function fullAgreement(year: number): Src {
-    return year < 2023 ? "SR" : year === 2023 ? "SRA" : "SA"
-}
+const PARQUET_URL = THREE_WAY_PARQUET
 
 /** A fatal missing from a source that covers its year. */
 const disagrees = (r: ThreeWayRow) => r.src !== fullAgreement(Number(r.year))
@@ -221,9 +191,9 @@ export default function HarmonizationPage() {
                 <PlotWrapper data={traces as PlotData[]} layout={layout} />
             )}
 
-            <h2 style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Stories the data tells</h2>
+            <h2 id="stories" style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Stories the data tells</h2>
 
-            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>1. Two fatal definitions, ~10%/yr apart</h3>
+            <h3 id="fatal-definitions" style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>1. Two fatal definitions, ~10%/yr apart</h3>
             <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
                 AASHTO carries both a <strong>strict</strong> flag (<code>Fatal Crash Indicator='Y'</code>, MMUCC/federal-reportable, NJSP-aligned) and a <strong>broad</strong> count (<code>Total Killed&nbsp;&gt;&nbsp;0</code>, includes ~10%/yr extra deaths where the crash didn't <em>cause</em> the fatality — typically drivers having medical emergencies and striking objects with no traffic injuries). The site uses strict everywhere.
             </p>
@@ -231,12 +201,12 @@ export default function HarmonizationPage() {
                 The <strong>orange "DOTr only"</strong> band before 2023 is mostly this: per-table <code>severity='f'</code> uses the broad definition, so it includes ~10%/yr fatals NJSP doesn't count.
             </p>
 
-            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>2. 2023, the one year all three cover</h3>
+            <h3 id="year-2023" style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>2. 2023, the one year all three cover</h3>
             {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
                 NJDOT's AASHTOWare records have {st.a23} fatal crashes and {st.aDeaths23} deaths in 2023, {st.a23 === st.sp23 && st.aDeaths23 === st.spDeaths23 ? "exactly NJSP's counts" : `against NJSP's ${st.sp23} and ${st.spDeaths23}`}; all three sources agree on {st.all3_23} of those crashes. The per-table archive's {st.r23} fatal crashes ({st.rDeaths23} deaths) include the broad definition's extras from story 1.
             </p>}
 
-            <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>3. NJDOT's fatal-classification lag</h3>
+            <h3 id="fatal-lag" style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>3. NJDOT's fatal-classification lag</h3>
             {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
                 The <strong>red "SP only"</strong> band on {st.yCur} is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: {st.spOnlyCur} through {st.through}, the portal's latest crash, plus {st.spOnlyCurAfter} since. It's a lag, not a gap: NJDOT's dashboard data, as of mid-April {st.yCur}, left 111 of NJSP's {st.yPrev} fatals unmatched; the portal's December data leaves {st.spOnlyPrev}.
             </p>}
@@ -245,7 +215,7 @@ export default function HarmonizationPage() {
             </p>}
             <CountyLagChart data={lag.data} error={lag.error} />
 
-            <h2 style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Disagreement table</h2>
+            <h2 id="disagreements" style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Disagreement table</h2>
             <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
                 Per-record drill-down for fatals missing from a source that covers their year (DOTr runs through 2023, DOTa from 2023 on). Useful for spot-checking the matcher's edge cases. <strong>{data?.filter(disagrees).length.toLocaleString() ?? "…"}</strong> rows across all years.
             </p>

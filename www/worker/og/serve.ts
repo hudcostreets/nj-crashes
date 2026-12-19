@@ -11,6 +11,7 @@ import { cardSvg, loadCc2mc2mn } from './draw'
 import { ensureWasm, FONT_FILES, svgToPng } from './render'
 import { parseCardUrl } from './routes'
 import { crashCard, loadCrash, parseCrashCardUrl } from './crash-card'
+import { pageCardOfUrl, pageCardSvg } from './page-cards'
 
 export interface OgEnv {
     ASSETS: Fetcher
@@ -68,6 +69,8 @@ export async function serveCard(request: Request, env: OgEnv, ctx: ExecutionCont
                 const d = await loadCrash(src, crash)
                 return d && crashCard(d, cc2mc2mn)
             }
+            const page = pageCardOfUrl(url)
+            if (page) return pageCardSvg(page, src)
             const v = parseCardUrl(url, cc2mc2mn, curYear)
             return v && cardSvg(v, src, cc2mc2mn, curYear)
         }

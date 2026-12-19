@@ -33,7 +33,8 @@ test('`?pl` draws the portal as a line', async ({ page }) => {
   await page.goto('/njdot/portal')
   await expect(page.locator('.js-plotly-plot')).toHaveCount(2, { timeout: 20_000 })
   await page.getByRole('button', { name: 'Line' }).click()
-  await expect(page).toHaveURL(/\/njdot\/portal\?pl$/)
+  // The click scrolls the deaths chart into view, so the scroll spy names it too.
+  await expect(page).toHaveURL(/\/njdot\/portal\?s=portal-deaths&pl$/)
   expect((await plots(page))[1].map(t => t.type)).toEqual(['scatter', 'scatter', 'scatter'])
 })
 

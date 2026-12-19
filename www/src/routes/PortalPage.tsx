@@ -11,10 +11,10 @@ import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
-import { DAY, type HistRow, type SnapRow, asOfYear, isoDay, latestByYear, weekOf, weekStart, weekly } from "@/src/njdot/portal"
+import { COMPLETE, DAY, type HistRow, type SnapRow, asOfYear, completeness, isoDay, latestByYear, PORTAL_SNAPSHOTS, weekStart, weekly } from "@/src/njdot/portal"
 import css from "@/src/njsp/plot.module.scss"
 
-const { max, min } = Math
+const { max } = Math
 
 type NjspMonth = {
     cc: number | null
@@ -23,15 +23,10 @@ type NjspMonth = {
     fatalities: number | bigint
 }
 
-/** Portal snapshots count as complete for a week with at least this share of last year's crashes. */
-const COMPLETE = 0.95
 /** The first year whose portal rows carry a `verifieddate` (`portal-history`); earlier years can't be time-travelled. */
 const FIRST_HISTORY_YEAR = 2023
 /** Play: one frame (a week) every this many ms. */
 const FRAME_MS = 300
-/** The last week charted: week 52 is a stub (Dec 31; Dec 30–31 in leap years), so a year's last bar would always look
- * short next to the year before's. */
-const LAST_WEEK = 51
 /** Weeks shown in the county table, ending with the snapshot's last. */
 const COUNTY_WEEKS = 10
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -60,7 +55,7 @@ const shade = (r: number | null) => {
 }
 
 export default function PortalPage() {
-    const snaps = useParquet<SnapRow>("/data/njdot/portal-snapshots.parquet")
+    const snaps = useParquet<SnapRow>(PORTAL_SNAPSHOTS)
     const njsp = useParquet<NjspMonth>("/njsp/monthly.parquet", ["cc", "mc", "year", "month", "fatalities"])
     const colors = usePlotColors()
 
@@ -95,15 +90,7 @@ export default function PortalPage() {
         }
         const cur = years.get(year)!
         const prev = years.get(cur.year - 1)
-        // Weeks the current snapshot covers in full.
-        const next = new Date(cur.last.getTime() + DAY)
-        const lastWeek = min(LAST_WEEK, next.getUTCFullYear() > cur.year ? weekOf(cur.last) : weekOf(next) - 1)
-        const curW = weekly(cur)
-        const prevW = prev ? weekly(prev) : null
-        // The first week, counting back from the last, that's at least `COMPLETE` of last year's.
-        // -1: no week is; null: no year before to compare with.
-        let completeThrough: number | null = prevW ? -1 : null
-        if (prevW) for (let w = lastWeek; w >= 0; w--) if (curW[w] >= COMPLETE * prevW[w]) { completeThrough = w; break }
+        const { lastWeek, curW, prevW, completeThrough } = completeness(cur, prev)
         // The y-axis top while time-travelling: the export's busiest week, so the axis holds still as weeks fill in.
         const exportW = weekly(exports.get(year)!)
         const yTop = 1.05 * max(...exportW, ...(prevW ?? []))

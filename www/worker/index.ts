@@ -12,6 +12,7 @@ import { ogMeta, pageView, SITE_NAME, type OgMeta } from './og/routes'
 import { loadCc2mc2mn } from './og/draw'
 import { crashKeyOfPath, crashMeta, loadCrash } from './og/crash-card'
 import { reviewPage } from './og/review'
+import { pageMeta, pageOfPath } from './og/page-cards'
 import { type OgEnv, serveCard, source, STATIC_CARD } from './og/serve'
 
 interface Env extends OgEnv {
@@ -38,6 +39,8 @@ function cc2mc2mn(url: URL, env: Env): Promise<CC2MC2MN> {
 }
 
 async function resolveOgMeta(url: URL, env: Env): Promise<OgMeta> {
+    const page = pageOfPath(url.pathname)
+    if (page) return pageMeta(page, url, url.origin)
     try {
         const names = await cc2mc2mn(url, env)
         const crash = crashKeyOfPath(url.pathname)

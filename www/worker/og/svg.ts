@@ -109,6 +109,8 @@ export interface Bars {
     xLabel?: (x: number, i: number) => string | null
     /** The total printed above each bar; default: the stack's height. */
     barLabel?: (i: number) => string | null
+    /** A dashed step line over the bars, level across each bar's slot (e.g. the same weeks a year before). */
+    line?: { color: string; values: number[] }
 }
 
 export const fmt = (n: number): string => n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US')
@@ -144,7 +146,7 @@ export function stackedBars(b: Bars, x: number, y: number, w: number, h: number,
     const n = b.x.length
     const sum = (ss: Series[] | undefined, i: number) => (ss ?? []).reduce((s, v) => s + v.values[i], 0)
     const heights = b.x.map((_, i) => sum(b.series, i) + sum(b.caps, i))
-    const { plotX, plotW, yOf, svg } = yAxis(Math.max(...heights), x, y, w, h, labelSize)
+    const { plotX, plotW, yOf, svg } = yAxis(Math.max(...heights, ...(b.line?.values ?? [])), x, y, w, h, labelSize)
     const slot = plotW / n
     const barW = slot * 0.74
     const out: string[] = [svg]
@@ -163,6 +165,11 @@ export function stackedBars(b: Bars, x: number, y: number, w: number, h: number,
         const xl = b.xLabel ? b.xLabel(xv, i) : String(xv)
         if (xl) out.push(text(bx + barW / 2, y + h, xl, labelSize, { fill: MUTED, anchor: 'middle' }))
     })
+    if (b.line) {
+        const pts = b.line.values.flatMap((v, i) => [[plotX + i * slot, yOf(v)], [plotX + (i + 1) * slot, yOf(v)]])
+            .map(([px, py]) => `${r1(px)},${r1(py)}`).join(' ')
+        out.push(`<polyline points="${pts}" fill="none" stroke="${b.line.color}" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round"/>`)
+    }
     return out.join('')
 }
 

@@ -4,6 +4,7 @@
  */
 import type { CC2MC2MN } from '../../src/county'
 import { crashCardPath, crashKeyOfPath } from './crash-card'
+import { pageMeta, pageOfPath } from './page-cards'
 import { ogMeta, pageView } from './routes'
 import { esc } from './svg'
 
@@ -33,6 +34,8 @@ export const REVIEW_PAGES = [
     '/hardyston',
     '/hardyston?s=njdot',
     '/hardyston?s=map',
+    '/njdot/portal',
+    '/harmonization?s=fatal-lag',
 ]
 
 export function reviewPage(url: URL, cc2mc2mn: CC2MC2MN, curYear: number): Response {
@@ -48,9 +51,10 @@ export function reviewPage(url: URL, cc2mc2mn: CC2MC2MN, curYear: number): Respo
   <figcaption><a href="${esc(p)}">${esc(p)}</a><br><code>${esc(image)}</code></figcaption>
 </figure>`
         }
-        const pv = pageView(page, cc2mc2mn, curYear)
-        if (!pv) return `<figure><figcaption><a href="${esc(p)}">${esc(p)}</a>: no card</figcaption></figure>`
-        const meta = ogMeta(pv, url.origin, page)
+        const kind = pageOfPath(page.pathname)
+        const pv = kind ? null : pageView(page, cc2mc2mn, curYear)
+        if (!kind && !pv) return `<figure><figcaption><a href="${esc(p)}">${esc(p)}</a>: no card</figcaption></figure>`
+        const meta = kind ? pageMeta(kind, page, url.origin) : ogMeta(pv!, url.origin, page)
         return `<figure>
   <a href="${esc(p)}"><img src="${esc(meta.image)}" width="600" height="315" loading="lazy" alt=""></a>
   <figcaption><a href="${esc(p)}">${esc(p)}</a><br>${esc(meta.title)}<br><code>${esc(new URL(meta.image).pathname + new URL(meta.image).search)}</code></figcaption>

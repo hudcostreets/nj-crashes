@@ -14,6 +14,7 @@ import { ensureWasm, svgToPng } from './render'
 import { REVIEW_PAGES } from './review'
 import { pageView } from './routes'
 import { cardSvg, loadCc2mc2mn } from './draw'
+import { pageCardSvg, pageOfPath } from './page-cards'
 import type { Source } from './data'
 
 const SITE = process.env.OG_LIVE
@@ -34,9 +35,11 @@ describe.skipIf(!SITE)('live cards', () => {
         const cc2mc2mn = await loadCc2mc2mn(src)
         const curYear = new Date().getFullYear()
         for (const page of PAGES) {
-            const pv = pageView(new URL(page, SITE), cc2mc2mn, curYear)
-            expect(pv, page).not.toBeNull()
-            const png = svgToPng(await cardSvg(pv!, src, cc2mc2mn, curYear), fonts)
+            const url = new URL(page, SITE)
+            const kind = pageOfPath(url.pathname)
+            const pv = kind ? null : pageView(url, cc2mc2mn, curYear)
+            expect(kind ?? pv, page).not.toBeNull()
+            const png = svgToPng(kind ? await pageCardSvg(kind, src) : await cardSvg(pv!, src, cc2mc2mn, curYear), fonts)
             const name = page.replace(/^\//, '').replace(/[/?&=]+/g, '_') || 'index'
             writeFileSync(join(out, `live-${name}.png`), png)
         }

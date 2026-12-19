@@ -36,10 +36,28 @@ export function sectionOf(sp: URLSearchParams): Section | null {
 /** `/crash/:id` page sections (`CrashDetailPage`), in page order. */
 export const CRASH_SECTION_IDS = ['location', 'conditions', 'casualties', 'vehicles', 'pedestrians'] as const
 
+/** `/njdot/portal` sections (`PortalPage`), in page order; titles for the page's OG meta. */
+export const PORTAL_SECTIONS: readonly Section[] = [
+    { id: 'portal-weekly', title: 'Crashes per Week' },
+    { id: 'portal-counties', title: 'By County' },
+    { id: 'portal-deaths', title: 'Deaths per Month' },
+]
+
+/** `/harmonization` sections (`HarmonizationPage`), in page order. */
+export const HARMONIZATION_SECTIONS: readonly Section[] = [
+    { id: 'stories', title: 'Stories the Data Tells' },
+    { id: 'fatal-definitions', title: 'Two Fatal Definitions' },
+    { id: 'year-2023', title: '2023, the One Year All Three Cover' },
+    { id: 'fatal-lag', title: "NJDOT's Fatal-Classification Lag" },
+    { id: 'disagreements', title: 'Disagreement Table' },
+]
+
 /**
  * Every page's sections, for the scroll spy. Listed rather than discovered
  * from the DOM, so a deep link (`?s=`, or an older `#id`, which the spy moves
  * into `?s=`) is recognized before its lazily-mounted section exists. Pages'
  * ids are disjoint, and the spy skips ids missing from the page.
  */
-export const SPY_IDS: readonly string[] = [...SECTIONS.map(s => s.id), ...CRASH_SECTION_IDS]
+export const SPY_IDS: readonly string[] = [
+    ...SECTIONS.map(s => s.id), ...CRASH_SECTION_IDS, ...PORTAL_SECTIONS.map(s => s.id), ...HARMONIZATION_SECTIONS.map(s => s.id),
+]

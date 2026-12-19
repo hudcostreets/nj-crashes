@@ -159,7 +159,7 @@ export async function rundate(src: Source): Promise<string> {
     return rundate.slice(0, 10)
 }
 
-async function parquetRows(src: Source, path: string, columns: string[]): Promise<MonthlyRow[]> {
+export async function parquetRows(src: Source, path: string, columns: string[]): Promise<MonthlyRow[]> {
     const file = await (await ok(src.asset(path), path)).arrayBuffer()
     return await parquetReadObjects({ file, columns }) as MonthlyRow[]
 }
