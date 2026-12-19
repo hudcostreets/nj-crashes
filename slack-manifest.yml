@@ -1,8 +1,8 @@
 # thrds-slack-app: A05HRSMD2AH T028KKV6V4N
 display_information:
   name: NJ Crash Bot
-  description: Daily digests of NJ State Police fatal crash reports
-  long_description: NJ State Police publish fatal crash reports daily at https://nj.gov/njsp/info/fatalacc. https://github.com/neighbor-ryan/nj-crashes analyzes and visualizes them, and posts a summary each day.
+  description: Posts each fatal crash in NJ State Police's daily reports
+  long_description: NJ State Police publish fatal crash reports daily at https://njsp.njoag.gov/fatal-crash-statistics/. This bot posts each new or updated crash. Hudson County Complete Streets maps and analyzes them, with NJDOT's crash data, at https://crashes.hccs.dev (code at https://github.com/hudcostreets/nj-crashes).
   background_color: '#000000'
 features:
   bot_user:
