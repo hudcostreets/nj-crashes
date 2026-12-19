@@ -47,13 +47,13 @@ test('`?q=` searches county, date and road; every term must match', async ({ pag
 test('stories quote the data', async ({ page }) => {
   await page.goto('/harmonization')
   const story = (n: string) => page.locator('h3', { hasText: new RegExp(`^${n}\\.`) })
-  await expect(story('3').locator('xpath=following-sibling::p[1]')).toContainText('through', { timeout: 20_000 })
   const paras = async (n: string) => story(n).evaluate(h => {
     const out: string[] = []
     for (let e = h.nextElementSibling; e?.tagName === 'P'; e = e.nextElementSibling) out.push((e as HTMLElement).innerText.trim())
     return out
   })
-  expect({ '2': await paras('2'), '3': await paras('3') }).toEqual({
+  // Polled: each story renders once its data file loads, and the two files arrive separately.
+  await expect.poll(async () => ({ '2': await paras('2'), '3': await paras('3') }), { timeout: 20_000 }).toEqual({
     '2': [
       "NJDOT's AASHTOWare records have 574 fatal crashes and 606 deaths in 2023, exactly NJSP's counts; all three sources agree on 563 of those crashes. The per-table archive's 644 fatal crashes (672 deaths) include the broad definition's extras from story 1.",
     ],
