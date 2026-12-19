@@ -238,7 +238,7 @@ export default function HarmonizationPage() {
 
             <h3 style={{ fontSize: "1em", margin: "1em 0 0.3em" }}>3. NJDOT's fatal-classification lag</h3>
             {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
-                The <strong>red "SP only"</strong> band on {st.yCur} is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: {st.spOnlyCur} through {st.through}, the portal's latest crash, plus {st.spOnlyCurAfter} since. It's a lag, not a gap: NJDOT's dashboard data, as of May {st.yCur}, left 111 of NJSP's {st.yPrev} fatals unmatched; the portal's December data leaves {st.spOnlyPrev}.
+                The <strong>red "SP only"</strong> band on {st.yCur} is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: {st.spOnlyCur} through {st.through}, the portal's latest crash, plus {st.spOnlyCurAfter} since. It's a lag, not a gap: NJDOT's dashboard data, as of mid-April {st.yCur}, left 111 of NJSP's {st.yPrev} fatals unmatched; the portal's December data leaves {st.spOnlyPrev}.
             </p>}
             {st && <p style={{ fontSize: "0.92em", lineHeight: 1.55, margin: "0 0 0.6em" }}>
                 It's <em>not</em> a uniform reporting lag. Through {st.through}, the portal has {st.fPct} as many fatal crashes as in the same days of {st.yPrev}, but {st.iPct} as many injury crashes and {st.pPct} as many property-damage-only ones. Fatal status waits for death-certificate / 30-day-rule confirmation, and some departments are slower to upgrade: slowest are {st.slowest.join(", ")}. The chart below shows each county's ratios. The homepage NJDOT plot adds NJSP's unmatched fatals to NJDOT's, so its bars reflect the true count.

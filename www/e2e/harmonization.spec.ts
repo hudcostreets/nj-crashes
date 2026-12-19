@@ -58,7 +58,7 @@ test('stories quote the data', async ({ page }) => {
       "NJDOT's AASHTOWare records have 574 fatal crashes and 606 deaths in 2023, exactly NJSP's counts; all three sources agree on 563 of those crashes. The per-table archive's 644 fatal crashes (672 deaths) include the broad definition's extras from story 1.",
     ],
     '3': [
-      "The red \"SP only\" band on 2026 is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: 111 through Dec 4, the portal's latest crash, plus 13 since. It's a lag, not a gap: NJDOT's dashboard data, as of May 2026, left 111 of NJSP's 2025 fatals unmatched; the portal's December data leaves 10.",
+      "The red \"SP only\" band on 2026 is mostly NJSP fatals that NJDOT's portal doesn't list as fatal yet: 111 through Dec 4, the portal's latest crash, plus 13 since. It's a lag, not a gap: NJDOT's dashboard data, as of mid-April 2026, left 111 of NJSP's 2025 fatals unmatched; the portal's December data leaves 10.",
       "It's not a uniform reporting lag. Through Dec 4, the portal has 78% as many fatal crashes as in the same days of 2025, but 99% as many injury crashes and 99% as many property-damage-only ones. Fatal status waits for death-certificate / 30-day-rule confirmation, and some departments are slower to upgrade: slowest are Essex (45%), Camden (51%), Salem (53%). The chart below shows each county's ratios. The homepage NJDOT plot adds NJSP's unmatched fatals to NJDOT's, so its bars reflect the true count.",
     ],
   })
