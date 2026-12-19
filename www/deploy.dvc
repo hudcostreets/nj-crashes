@@ -11,6 +11,6 @@ meta:
       worker: 6a36e5a4244f699b5731044105f2175bf89cc301
       deploy.sh: ac36bd7084941cf7db0b57772dc6524aa40173ae
       src: 3e04c4b21ab2be07e00c4da2bd87aad74b137cf7
-      public: 889ef95b7c94739b0837fdf3393a74619501d87d
+      public: 0ad91227b83a6a8384a534809bbbd6f0f8afe16a
       package.json: a8c517d7b7667741800ba25f97bce2a41ea46c64
       functions: 48171a2aa21c60fcf33347a3e0b7c04a798e8f4d
