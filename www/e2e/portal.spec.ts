@@ -36,3 +36,32 @@ test('`?pl` draws the portal as a line', async ({ page }) => {
   await expect(page).toHaveURL(/\/njdot\/portal\?pl$/)
   expect((await plots(page))[1].map(t => t.type)).toEqual(['scatter', 'scatter', 'scatter'])
 })
+
+const summaryRows = (page: Page) => page.locator('table').first().locator('tbody tr').evaluateAll(trs =>
+  trs.map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent)))
+
+test('`?yr` and `?at` show a year as the portal had it on an earlier date', async ({ page }) => {
+  await page.goto('/njdot/portal?yr=2025&at=2026-02-01')
+  await expect(page.locator('.js-plotly-plot')).toHaveCount(2, { timeout: 20_000 })
+  await expect(page.getByText('as of Feb 1, 2026', { exact: true }).first()).toBeVisible()
+  // 2025 rebuilt from its report history (`portal-history/2025.parquet`); 2026 hadn't started.
+  expect(await summaryRows(page)).toEqual([
+    ['2025', 'as of Feb 1, 2026', '258,438', '383', 'Dec 31, 2025'],
+    ['2024', 'Dec 14, 2026', '267,850', '644', 'Dec 31, 2024'],
+    ['2023', 'Dec 13, 2026', '247,749', '574', 'Dec 31, 2023'],
+    ['2022', 'Dec 13, 2026', '244,501', '645', 'Dec 31, 2022'],
+    ['2021', 'Dec 13, 2026', '228,837', '668', 'Dec 31, 2021'],
+    ['2020', 'Dec 13, 2026', '197,684', '551', 'Dec 31, 2020'],
+    ['2019', 'Dec 13, 2026', '287,076', '524', 'Dec 31, 2019'],
+  ])
+  // The slider's last stop is the export itself, and drops `?at`.
+  const slider = page.getByRole('slider', { name: 'As of' })
+  await slider.fill(await slider.getAttribute('max') ?? '')
+  await expect(page).toHaveURL(/\/njdot\/portal\?yr=2025$/)
+  // Every export again, 2025 still the year charted.
+  expect((await summaryRows(page)).slice(0, 2)).toEqual([
+    ['2026', 'Dec 11, 2026', '239,093', '394', 'Dec 4, 2026'],
+    ['2025', 'Dec 11, 2026', '262,584', '542', 'Dec 31, 2025'],
+  ])
+  await expect(page.locator('#portal-weekly')).toHaveText('Crashes per week, 2025 vs. 2024')
+})

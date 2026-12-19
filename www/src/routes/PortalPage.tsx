@@ -1,29 +1,20 @@
 /** `/njdot/portal`: how complete each NJDOT Crash Data Portal snapshot looks.
  *  Backed by `portal-snapshots.parquet` (`njdot aashto portal-stats`) and NJSP's
  *  monthly deaths. */
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import type { Layout, PlotData, Shape, Annotations } from "plotly.js"
 import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react"
-import { boolParam, useUrlState } from "use-prms"
+import { boolParam, optIntParam, stringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
+import { DAY, type HistRow, type SnapRow, asOfYear, isoDay, latestByYear, weekOf, weekStart, weekly } from "@/src/njdot/portal"
 import css from "@/src/njsp/plot.module.scss"
 
-const { floor, max } = Math
-
-type SnapRow = {
-    fetched: string
-    date: Date | string | number
-    cc: number
-    crashes: number
-    fatal: number
-    deaths: number
-    injury: number
-}
+const { max, min } = Math
 
 type NjspMonth = {
     cc: number | null
@@ -34,10 +25,16 @@ type NjspMonth = {
 
 /** Portal snapshots count as complete for a week with at least this share of last year's crashes. */
 const COMPLETE = 0.95
+/** The first year whose portal rows carry a `verifieddate` (`portal-history`); earlier years can't be time-travelled. */
+const FIRST_HISTORY_YEAR = 2023
+/** Play: one frame (a week) every this many ms. */
+const FRAME_MS = 300
+/** The last week charted: week 52 is a stub (Dec 31; Dec 30–31 in leap years), so a year's last bar would always look
+ * short next to the year before's. */
+const LAST_WEEK = 51
 /** Weeks shown in the county table, ending with the snapshot's last. */
 const COUNTY_WEEKS = 10
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const DAY = 86400e3
 const BLUE = "#5b8fd9"
 const AMBER = "#e8a33d"
 const RED = "#d9534f"
@@ -50,12 +47,6 @@ type WeeklyItem = typeof WEEKLY_ITEMS[number]
 const DEATHS_ITEMS = ["portal", "njsp", "share"] as const
 type DeathsItem = typeof DEATHS_ITEMS[number]
 
-const toDate = (d: Date | string | number) =>
-    d instanceof Date ? d : typeof d === "number" ? new Date(d) : new Date(`${d}T00:00:00Z`)
-const dayOfYear = (d: Date) => floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY)
-/** Week of the year: week 0 is Jan 1–7, so a week covers the same days every year. */
-const weekOf = (d: Date) => floor(dayOfYear(d) / 7)
-const weekStart = (year: number, week: number) => new Date(Date.UTC(year, 0, 1 + 7 * week))
 const fmtDay = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
 const fmtLong = (d: Date) => `${fmtDay(d)}, ${d.getUTCFullYear()}`
 /** A fetch time (`2026-12-13T22:39:49-05:00`) → its date where it was fetched, as UTC midnight like the crash dates. */
@@ -68,61 +59,56 @@ const shade = (r: number | null) => {
     return `rgba(217, 83, 79, ${(0.15 + 0.7 * a).toFixed(2)})`
 }
 
-type Year = {
-    year: number
-    fetched: string
-    crashes: number
-    fatal: number
-    last: Date
-    rows: (SnapRow & { d: Date })[]
-}
-
-/** Each year's latest snapshot. */
-function latestByYear(data: SnapRow[]): Map<number, Year> {
-    const years = new Map<number, Year>()
-    for (const r of data) {
-        const d = toDate(r.date)
-        const year = d.getUTCFullYear()
-        let y = years.get(year)
-        if (y && y.fetched > r.fetched) continue
-        if (!y || y.fetched < r.fetched) {
-            y = { year, fetched: r.fetched, crashes: 0, fatal: 0, last: d, rows: [] }
-            years.set(year, y)
-        }
-        y.crashes += Number(r.crashes)
-        y.fatal += Number(r.fatal)
-        if (d > y.last) y.last = d
-        y.rows.push({ ...r, d })
-    }
-    return years
-}
-
-/** Crashes per week of the year, optionally for one county. */
-function weekly(y: Year, cc?: number): number[] {
-    const n = new Array(53).fill(0)
-    for (const r of y.rows) if (cc === undefined || r.cc === cc) n[weekOf(r.d)] += Number(r.crashes)
-    return n
-}
-
 export default function PortalPage() {
     const snaps = useParquet<SnapRow>("/data/njdot/portal-snapshots.parquet")
     const njsp = useParquet<NjspMonth>("/njsp/monthly.parquet", ["cc", "mc", "year", "month", "fatalities"])
     const colors = usePlotColors()
 
+    // Time travel: `?yr=` picks a year (default: the latest), `?at=` a week of its report history (default: the export).
+    const [yearParam, setYearParam] = useUrlState<number | null>("yr", optIntParam)
+    const [atParam, setAtParam] = useUrlState<string | undefined>("at", stringParam(), { debounce: 250 })
+    const exports = useMemo(() => snaps.data ? latestByYear(snaps.data) : null, [snaps.data])
+    const latestYear = exports ? max(...exports.keys()) : null
+    const year = yearParam !== null && exports?.has(yearParam) ? yearParam : latestYear
+    const hist = useParquet<HistRow>(year !== null && year >= FIRST_HISTORY_YEAR ? `/data/njdot/portal-history/${year}.parquet` : null)
+    /** The history's weeks (each a Sunday), in order; the last one's counts are the export's. */
+    const frames = useMemo(() => [...new Set((hist.data ?? []).map(h => isoDay(h.verified)))].sort(), [hist.data])
+    // `?at=` between frames means the frame before it; before the first, the first.
+    const frame = atParam && frames.length ? max(0, frames.filter(f => f <= atParam).length - 1) : frames.length - 1
+    const at = frame >= 0 && frame < frames.length - 1 ? frames[frame] : null
+    const [playing, setPlaying] = useState(false)
+    const setFrame = (i: number) => setAtParam(i >= frames.length - 1 ? undefined : frames[i])
+    useEffect(() => {
+        if (!playing) return
+        if (frame >= frames.length - 1) { setPlaying(false); return }
+        const t = setTimeout(() => setFrame(frame + 1), FRAME_MS)
+        return () => clearTimeout(t)
+    }, [playing, frame, frames])  // eslint-disable-line react-hooks/exhaustive-deps
+
     const model = useMemo(() => {
-        if (!snaps.data) return null
-        const years = latestByYear(snaps.data)
-        const cur = years.get(max(...years.keys()))!
+        if (!exports || year === null) return null
+        const years = new Map(exports)
+        if (at && hist.data) {
+            years.set(year, asOfYear(year, hist.data, at))
+            // Later years hadn't started.
+            for (const y of years.keys()) if (y > year) years.delete(y)
+        }
+        const cur = years.get(year)!
         const prev = years.get(cur.year - 1)
         // Weeks the current snapshot covers in full.
-        const lastWeek = weekOf(new Date(cur.last.getTime() + DAY)) - 1
+        const next = new Date(cur.last.getTime() + DAY)
+        const lastWeek = min(LAST_WEEK, next.getUTCFullYear() > cur.year ? weekOf(cur.last) : weekOf(next) - 1)
         const curW = weekly(cur)
         const prevW = prev ? weekly(prev) : null
         // The first week, counting back from the last, that's at least `COMPLETE` of last year's.
-        let completeThrough: number | null = null
+        // -1: no week is; null: no year before to compare with.
+        let completeThrough: number | null = prevW ? -1 : null
         if (prevW) for (let w = lastWeek; w >= 0; w--) if (curW[w] >= COMPLETE * prevW[w]) { completeThrough = w; break }
-        return { years, cur, prev, lastWeek, curW, prevW, completeThrough }
-    }, [snaps.data])
+        // The y-axis top while time-travelling: the export's busiest week, so the axis holds still as weeks fill in.
+        const exportW = weekly(exports.get(year)!)
+        const yTop = 1.05 * max(...exportW, ...(prevW ?? []))
+        return { years, cur, prev, lastWeek, curW, prevW, completeThrough, yTop }
+    }, [exports, year, at, hist.data])
 
     const weeklyLegend = useLegendPin<WeeklyItem>(WEEKLY_ITEMS)
     const deathsLegend = useLegendPin<DeathsItem>(DEATHS_ITEMS)
@@ -155,8 +141,15 @@ export default function PortalPage() {
             height: 380, margin: { t: 10, r: 15, b: 40, l: 55 },
             paper_bgcolor: "transparent", plot_bgcolor: "transparent",
             font: { color: colors.textColor },
-            xaxis: { type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor },
-            yaxis: { title: { text: "Crashes per week" }, gridcolor: colors.gridColor, rangemode: "tozero" },
+            xaxis: {
+                type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor,
+                // While time-travelling, the whole year, so weeks fill in from the left.
+                ...(cur.asOf && { range: [new Date(Date.UTC(cur.year, 0, -2)).toISOString(), new Date(Date.UTC(cur.year, 11, 31)).toISOString()] }),
+            },
+            yaxis: {
+                title: { text: "Crashes per week" }, gridcolor: colors.gridColor, rangemode: "tozero",
+                ...(cur.asOf && { range: [0, model.yTop] }),
+            },
             showlegend: false,
             barmode: "overlay",
             bargap: 0.15,
@@ -288,9 +281,9 @@ export default function PortalPage() {
                         <th style={th}>Latest crash</th>
                     </tr></thead>
                     <tbody>{[...model.years.values()].sort((a, b) => b.year - a.year).map(y => (
-                        <tr key={y.year}>
+                        <tr key={y.year} style={{ fontWeight: y.year === year ? 600 : undefined }}>
                             <td style={{ ...td, textAlign: "left" }}>{y.year}</td>
-                            <td style={td}>{fmtLong(fetchedDay(y.fetched))}</td>
+                            <td style={td}>{y.asOf ? <i>as of {fmtLong(fetchedDay(y.fetched))}</i> : fmtLong(fetchedDay(y.fetched))}</td>
                             <td style={td}>{y.crashes.toLocaleString()}</td>
                             <td style={td}>{y.fatal.toLocaleString()}</td>
                             <td style={td}>{fmtLong(y.last)}</td>
@@ -299,11 +292,41 @@ export default function PortalPage() {
                 </table>
             )}
 
+            {exports && year !== null && frames.length > 0 && <>
+                <p style={{ ...p, marginBottom: "0.3em" }}>
+                    <b>Time travel</b>: each export keeps every amended report as another row, with the date it was verified, so it shows what NJDOT had at any earlier date. Pick a year and drag, or press Play to watch it fill in.
+                </p>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6em", margin: "0 0 1em", fontSize: "0.92em" }}>
+                    <label>Year{" "}
+                        <select value={year} aria-label="Year" onChange={e => {
+                            const y = Number(e.target.value)
+                            setPlaying(false)
+                            setYearParam(y === latestYear ? null : y)
+                            setAtParam(undefined)
+                        }}>
+                            {[...exports.keys()].filter(y => y >= FIRST_HISTORY_YEAR).sort((a, b) => b - a).map(y => <option key={y} value={y}>{y}</option>)}
+                        </select>
+                    </label>
+                    <button style={{ minWidth: "5.5em" }} onClick={() => {
+                        if (!playing && frame >= frames.length - 1) setFrame(0)
+                        setPlaying(!playing)
+                    }}>{playing ? "❚❚ Pause" : "▶ Play"}</button>
+                    <input type="range" min={0} max={frames.length - 1} value={frame} aria-label="As of"
+                        onChange={e => { setPlaying(false); setFrame(Number(e.target.value)) }}
+                        style={{ flex: "1 1 180px" }} />
+                    <span style={{ minWidth: "12em" }}>
+                        {at ? <>as of <b>{fmtLong(fetchedDay(at))}</b></> : <>as exported, <b>{fmtLong(fetchedDay(exports.get(year)!.fetched))}</b></>}
+                    </span>
+                </div>
+            </>}
+
             {weeklyPlot && cur && model?.prev && <>
-                <h2 style={h2}>Crashes per week, {cur.year} vs. {cur.year - 1}</h2>
+                <h2 id="portal-weekly" style={h2}>Crashes per week, {cur.year} vs. {cur.year - 1}</h2>
                 <p style={p}>
-                    {firstShort
-                        ? <>As exported on {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks have fewer, mostly because their reports haven't arrived yet.</>
+                    {completeThrough === -1
+                        ? <>{cur.asOf ? "As of" : "As exported on"} {fmtLong(fetchedDay(cur.fetched))}, no week has {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1} yet.</>
+                        : firstShort
+                        ? <>{cur.asOf ? "As of" : "As exported on"} {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks have fewer, mostly because their reports haven't arrived yet.</>
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <div ref={weeklyWidth.ref}>
@@ -320,7 +343,7 @@ export default function PortalPage() {
             </>}
 
             {countyTable && <>
-                <h2 style={h2}>By county: share of {countyTable.prevYear}'s crashes, last {COUNTY_WEEKS} weeks</h2>
+                <h2 id="portal-counties" style={h2}>By county: share of {countyTable.prevYear}'s crashes, last {COUNTY_WEEKS} weeks</h2>
                 <p style={p}>Each cell is a week's crashes as a share of the same week of {countyTable.prevYear}. Counties whose police departments report slowly fall behind first; slowest at the top.</p>
                 <div style={{ overflowX: "auto" }}>
                     <table style={{ borderCollapse: "collapse", fontSize: "0.82em" }}>
@@ -339,7 +362,7 @@ export default function PortalPage() {
             </>}
 
             {deathsPlot && <>
-                <h2 style={h2}>Deaths per month: portal vs. NJ State Police</h2>
+                <h2 id="portal-deaths" style={h2}>Deaths per month: portal vs. NJ State Police</h2>
                 <p style={p}>
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>

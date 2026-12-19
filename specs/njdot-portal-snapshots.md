@@ -36,7 +36,7 @@ Data: `njdot/data/portal/snapshots.parquet` (snapshot × year × month × county
 
 ## Time travel: one export holds its own history (checked 2026-12-19)
 
-The portal doesn't overwrite a report: an amendment is another `crash` row, with a new `id_cr` and a later `verifieddate`. So one export, cut to rows verified by a date D (each crash in its latest version as of D), approximates what NJDOT's system held on D. That's enough for an "as of" slider on the freshness page, or an animation of a year filling in, going back to 2019 without older snapshots.
+The portal doesn't overwrite a report: an amendment is another `crash` row, with a new `id_cr` and a later `verifieddate`. So one export, cut to rows verified by a date D (each crash in its latest version as of D), approximates what NJDOT's system held on D. That's enough for an "as of" slider on the freshness page, or an animation of a year filling in, without older snapshots.
 
 **Checked against an independent export**: the dashboard's 2025 `Crash.csv` (in the pipeline by 2026-05-08, DVX-tracked 2026-07-08; 261,173 rows, 441 fatal), joined to the 2026-12-11 portal export on case number, crash date and county:
 
@@ -61,7 +61,10 @@ The portal doesn't overwrite a report: an amendment is another `crash` row, with
 - `verifieddate` is a date, so frames are daily at best.
 - Changes NJDOT makes in place, without a new version (deletions, silent corrections), don't show. Successive snapshots measure how often that happens, which is one reason to keep taking them.
 - The public portal shows only what its last load included, so "verified by D" runs ahead of "visible on the portal on D" by up to one load interval (at least ten days in December 2026).
+- Only 2023 on: older rows mostly have no `verifieddate` (2019: none, 2020: 0.1%, 2021: 0.6%, 2022: 21.8%). 2023's history starts in April 2023.
 
-**To build**: per year, counts by (crash week, county, week first verified, severity as of that version), a small file, from each year's latest export. The weekly chart then takes an "as of" date: a slider, and a play button that steps a week at a time.
+**Built (2026-12-19)**: `njdot aashto portal-history` writes `www/public/data/njdot/portal-history/<year>.parquet` (2023–26, 90–190 KB each, git-tracked like `portal-snapshots.parquet`). Each row is the change one week's verified versions make to one crash day and county: `(date, cc, verified, crashes, fatal, deaths, injury)`, `verified` being the Sunday ending that week. A crash adds +1 at its first version; each later version adds the change in its fatal flag, deaths and injuries. Summing rows with `verified ≤ D` gives the year as of D; summing all of them must equal `portal_stats.counts(year)` (the command raises otherwise). The weekly rows match the table above at its weekly dates (2026-02-01: 258,438 / 383 / 406; 2026-05-31: 261,129 / 522 / 554).
+
+`/njdot/portal` reads it (`www/src/njdot/portal.ts` `asOfYear`, unit-tested in `portal.test.ts`): a year picker (`?yr=`), a slider over the year's weeks (`?at=YYYY-MM-DD`, dropped at the last stop, which is the export) and a Play button stepping a week every 300 ms. As of D, the summary table, weekly chart, county table and deaths chart show that year as of D, with the year before from its latest export and later years left out. The weekly chart's axes hold still while it plays.
 
 [portal]: https://njdot.aashtowaresafety.net/njdot-crash-data-portal
