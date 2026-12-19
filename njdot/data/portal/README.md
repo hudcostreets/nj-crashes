@@ -1,15 +1,28 @@
 # NJDOT Crash Data Portal tables
 
-Six linked tables from the "Raw Tables" tab of [NJDOT's Crash Data Portal][portal], which covers 2019 to the present. Downloaded 2026-12-11.
+Six linked tables per year from the "Raw Tables" tab of [NJDOT's Crash Data Portal][portal], which covers 2019 to the present. Downloaded 2026-12-11 (2025–26), 2026-12-13 (2019–23) and 2026-12-14 (2024).
 
-| File | One row per | Links to | 2025 | 2026 (to early Dec) |
-|---|---|---|---|---|
-| `crash` | Crash | | 262,965 | 242,425 |
-| `unit` | Vehicle, pedestrian or cyclist in a crash | `crashreportid` → `crash.id_cr` | 500,175 | 463,207 |
-| `vehicle` | Vehicle | `crashreportid`; `unitid` → `unit.id_u` | 492,653 | 456,660 |
-| `person` | Driver, passenger, pedestrian or cyclist | `crashreportid`; `unitid` | 645,625 | 597,522 |
-| `citation` | Citation | `crashreportid`; `personid` → `person.id_p` | 281,176 | 235,570 |
-| `property_damage` | Damaged property (other than vehicles) | `crashreportid`; `personid` | 27,571 | 24,468 |
+| File | One row per | Links to |
+|---|---|---|
+| `crash` | Crash | |
+| `unit` | Vehicle, pedestrian or cyclist in a crash | `crashreportid` → `crash.id_cr` |
+| `vehicle` | Vehicle | `crashreportid`; `unitid` → `unit.id_u` |
+| `person` | Driver, passenger, pedestrian or cyclist | `crashreportid`; `unitid` |
+| `citation` | Citation | `crashreportid`; `personid` → `person.id_p` |
+| `property_damage` | Damaged property (other than vehicles) | `crashreportid`; `personid` |
+
+Rows per year (2026 runs to early December):
+
+| Year | `crash` | `unit` | `vehicle` | `person` | `citation` | `property_damage` |
+|---|---:|---:|---:|---:|---:|---:|
+| [2019](2019/) | 287,076 | 553,738 | 545,642 | 717,314 | 133,660 | 27,067 |
+| [2020](2020/) | 197,693 | 372,135 | 366,539 | 475,022 | 95,454 | 23,741 |
+| [2021](2021/) | 229,658 | 437,517 | 431,365 | 564,102 | 102,491 | 24,437 |
+| [2022](2022/) | 244,661 | 468,298 | 461,217 | 605,888 | 102,346 | 25,551 |
+| [2023](2023/) | 248,503 | 476,913 | 469,405 | 615,274 | 156,614 | 24,832 |
+| [2024](2024/) | 268,432 | 512,760 | 504,674 | 666,336 | 257,378 | 27,365 |
+| [2025](2025/) | 262,965 | 500,175 | 492,653 | 645,625 | 281,176 | 27,571 |
+| [2026](2026/) | 242,425 | 463,207 | 456,660 | 597,522 | 235,570 | 24,468 |
 
 Coded columns come in pairs: `weatherconditioncode` is the code, `Weather Condition` its meaning.
 

@@ -1,0 +1,5 @@
+outs:
+- md5: f34fbf9231103bea23b3739d1e4776c8
+  size: 14338235
+  hash: md5
+  path: crash.parquet

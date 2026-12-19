@@ -1,0 +1,5 @@
+outs:
+- md5: e707f3d4b01f5ff51ba6db2debf08ee5
+  size: 215334
+  hash: md5
+  path: property_damage.parquet

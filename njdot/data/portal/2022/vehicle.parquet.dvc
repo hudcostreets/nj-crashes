@@ -1,0 +1,5 @@
+outs:
+- md5: 46d66cc797365a7b3f89c382bff069e9
+  size: 12886488
+  hash: md5
+  path: vehicle.parquet
