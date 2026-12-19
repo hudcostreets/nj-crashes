@@ -2,8 +2,8 @@ meta:
   computation:
     cmd: njsp update_projections
     deps:
-      /njsp/data/crashes.parquet: f844dbe25a19912b57e7dfea9a51f027
-      /njsp/data/crash-log.parquet: 43736580b10949c028e0344acfff7bb0
+      /njsp/data/crashes.parquet: dc4fa843f3ea114e9a9dd6be5ca4f562
+      /njsp/data/crash-log.parquet: 9ef8c0f87141b6990b110954f162a591
     git_deps:
       /njsp/cli/update_projections.py: 7a3a9a4a50877a03041d7ecd00a9f9442c61ee82
       /njsp/ytd.py: 29d48e50594880368c2fdf7ef90be8af988165d2
