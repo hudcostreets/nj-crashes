@@ -34,4 +34,34 @@ Public, aggregate-only, built from the snapshots. Proposed route `/njdot/portal`
 
 Data: `njdot/data/portal/snapshots.parquet` (snapshot × year × month × county → crashes, fatal crashes, people, killed), on the public bucket.
 
+## Time travel: one export holds its own history (checked 2026-12-19)
+
+The portal doesn't overwrite a report: an amendment is another `crash` row, with a new `id_cr` and a later `verifieddate`. So one export, cut to rows verified by a date D (each crash in its latest version as of D), approximates what NJDOT's system held on D. That's enough for an "as of" slider on the freshness page, or an animation of a year filling in, going back to 2019 without older snapshots.
+
+**Checked against an independent export**: the dashboard's 2025 `Crash.csv` (in the pipeline by 2026-05-08, DVX-tracked 2026-07-08; 261,173 rows, 441 fatal), joined to the 2026-12-11 portal export on case number, crash date and county:
+
+- Every dashboard crash is in the portal export.
+- The 1,595 portal crashes it lacks were all first verified on or after 2026-04-16; none earlier.
+- Fatal flags: 438 agree. Every portal crash first flagged fatal by March 2026 is fatal in the dashboard; of those first flagged in April, 9 are and 33 aren't; none flagged from May on is. Five disagree otherwise (two fatal only in the dashboard, two the reverse, one flag the portal dropped).
+- So NJDOT's dashboard had last loaded around 2026-04-15/16, up to three weeks before we downloaded it. `/harmonization` dated it by the download ("as of May"); it now says mid-April, the date of its newest data.
+
+2025 as rebuilt from the 2026-12-11 export (crashes in latest version, fatal crashes, deaths):
+
+| As of | Crashes | Fatal | Deaths |
+|---|---|---|---|
+| 2026-01-31 | 258,438 | 383 | 406 |
+| 2026-03-31 | 260,951 | 431 | 459 |
+| 2026-04-15 | 260,981 | 440 | 469 |
+| 2026-05-31 | 261,129 | 522 | 554 |
+| 2026-07-08 | 261,163 | 535 | 568 |
+| 2026-08-31 | 261,318 | 542 | 576 |
+| 2026-12-11 | 262,584 | 542 | 576 |
+
+**Limits**:
+- `verifieddate` is a date, so frames are daily at best.
+- Changes NJDOT makes in place, without a new version (deletions, silent corrections), don't show. Successive snapshots measure how often that happens, which is one reason to keep taking them.
+- The public portal shows only what its last load included, so "verified by D" runs ahead of "visible on the portal on D" by up to one load interval (at least ten days in December 2026).
+
+**To build**: per year, counts by (crash week, county, week first verified, severity as of that version), a small file, from each year's latest export. The weekly chart then takes an "as of" date: a slider, and a play button that steps a week at a time.
+
 [portal]: https://njdot.aashtowaresafety.net/njdot-crash-data-portal

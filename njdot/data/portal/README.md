@@ -19,7 +19,7 @@ Coded columns come in pairs: `weatherconditioncode` is the code, `Weather Condit
 - **A crash can appear more than once.** The portal keeps each amended report as another `crash` row, with a new `id_cr` and a later `verifieddate`: 2025's 262,965 rows are 262,584 crashes, and 2026's 477 fatal rows are 394 fatal crashes. To count crashes, keep the row with the latest `verifieddate` per `countycode`, `municipalitycode`, `casenumber` and `dateofcrash` (as the counts below do). A case number recurring on another date is usually a different crash.
 - **Count fatal crashes with `fatalcrashind = 'Y'`** (542 in 2025), not `fatalitycount > 0` (622). The second includes deaths from natural causes, suicides, deaths on private property, and deaths more than 30 days later.
 - **`property_damage.personid` often has no match in `person`** (about 1 in 5): property owners who weren't in the crash aren't listed there.
-- **The site's plots mostly use older exports:** the [2024](../2024/) and [2025](../2025/) `Crash.csv` files, downloaded in July 2026. Those have 261,174 crashes in 2025, 440 of them fatal, against 262,584 and 542 here. The [fatal-crash harmonization](https://crashes.hccs.dev/harmonization) page uses these tables from 2025 on.
+- **The site's plots mostly use older exports:** the [2024](../2024/) and [2025](../2025/) `Crash.csv` files, downloaded by early May 2026, with data through mid-April. Those have 261,174 crashes in 2025, 440 of them fatal, against 262,584 and 542 here. The [fatal-crash harmonization](https://crashes.hccs.dev/harmonization) page uses these tables from 2025 on.
 
 ## Changes from NJDOT's files
 
