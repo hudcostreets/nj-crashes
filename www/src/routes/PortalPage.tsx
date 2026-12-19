@@ -4,6 +4,7 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import type { Layout, PlotData, Shape, Annotations } from "plotly.js"
+import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react"
 import { boolParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -41,6 +42,13 @@ const BLUE = "#5b8fd9"
 const AMBER = "#e8a33d"
 const RED = "#d9534f"
 const TEAL = "#4db6ac"
+/** Opacity of the traces a hovered or pinned legend item isn't. */
+const FADED = 0.25
+
+const WEEKLY_ITEMS = ["cur", "short", "prev"] as const
+type WeeklyItem = typeof WEEKLY_ITEMS[number]
+const DEATHS_ITEMS = ["portal", "njsp", "share"] as const
+type DeathsItem = typeof DEATHS_ITEMS[number]
 
 const toDate = (d: Date | string | number) =>
     d instanceof Date ? d : typeof d === "number" ? new Date(d) : new Date(`${d}T00:00:00Z`)
@@ -116,23 +124,30 @@ export default function PortalPage() {
         return { years, cur, prev, lastWeek, curW, prevW, completeThrough }
     }, [snaps.data])
 
+    const weeklyLegend = useLegendPin<WeeklyItem>(WEEKLY_ITEMS)
+    const deathsLegend = useLegendPin<DeathsItem>(DEATHS_ITEMS)
+    const weeklyWidth = useContainerWidth()
+    const deathsWidth = useContainerWidth()
+    const weeklyOpacity = (k: WeeklyItem) => weeklyLegend.activeItem && weeklyLegend.activeItem !== k ? FADED : 1
+    const deathsOpacity = (k: DeathsItem) => deathsLegend.activeItem && deathsLegend.activeItem !== k ? FADED : 1
+
     const weeklyPlot = useMemo(() => {
         if (!model) return null
         const { cur, prev, lastWeek, curW, prevW, completeThrough } = model
         const weeks = [...Array(lastWeek + 1).keys()]
         const x = weeks.map(w => weekStart(cur.year, w).toISOString().slice(0, 10))
         const complete = (w: number) => completeThrough === null || w <= completeThrough
-        const bars = (ws: number[], name: string, color: string): Partial<PlotData> => ({
-            type: "bar", name, x: ws.map(w => x[w]), y: ws.map(w => curW[w]),
+        const bars = (ws: number[], name: string, color: string, k: WeeklyItem): Partial<PlotData> => ({
+            type: "bar", name, x: ws.map(w => x[w]), y: ws.map(w => curW[w]), opacity: weeklyOpacity(k),
             customdata: ws.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
             marker: { color },
             hovertemplate: `Week of %{x|%b %-d}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
         })
-        const traces: Partial<PlotData>[] = [bars(weeks.filter(complete), String(cur.year), BLUE)]
+        const traces: Partial<PlotData>[] = [bars(weeks.filter(complete), String(cur.year), BLUE, "cur")]
         const short = weeks.filter(w => !complete(w))
-        if (short.length) traces.push(bars(short, `${cur.year}, under ${pct(COMPLETE)} of ${cur.year - 1}`, AMBER))
+        if (short.length) traces.push(bars(short, `${cur.year}, under ${pct(COMPLETE)} of ${cur.year - 1}`, AMBER, "short"))
         if (prev && prevW) traces.push({
-            type: "scatter", mode: "lines", name: String(prev.year), x, y: weeks.map(w => prevW[w]),
+            type: "scatter", mode: "lines", name: String(prev.year), x, y: weeks.map(w => prevW[w]), opacity: weeklyOpacity("prev"),
             line: { color: colors.textColor, width: 1.5, dash: "dot", shape: "hvh" },
             hovertemplate: `Same week of ${prev.year}: <b>%{y:,}</b><extra></extra>`,
         })
@@ -142,12 +157,12 @@ export default function PortalPage() {
             font: { color: colors.textColor },
             xaxis: { type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor },
             yaxis: { title: { text: "Crashes per week" }, gridcolor: colors.gridColor, rangemode: "tozero" },
-            legend: { orientation: "h", x: 0, y: 1.08 },
+            showlegend: false,
             barmode: "overlay",
             bargap: 0.15,
         }
-        return { traces, layout }
-    }, [model, colors])
+        return { traces, layout, hasShort: short.length > 0 }
+    }, [model, colors, weeklyLegend.activeItem])
 
     const countyTable = useMemo(() => {
         if (!model?.prev) return null
@@ -186,16 +201,16 @@ export default function PortalPage() {
         const share = portal.map((p, i) => sp[i] ? p / sp[i] : null)
         const traces: Partial<PlotData>[] = [
             portalLines
-                ? { type: "scatter", mode: "lines+markers", line: { color: RED, width: 2 }, marker: { size: 4 } }
-                : { type: "bar", marker: { color: RED } },
+                ? { type: "scatter", mode: "lines+markers", line: { color: RED, width: 2 }, marker: { size: 4 }, opacity: deathsOpacity("portal") }
+                : { type: "bar", marker: { color: RED }, opacity: deathsOpacity("portal") },
             {
                 type: "scatter", mode: "lines+markers", name: "NJ State Police", x: months, y: sp,
-                line: { color: colors.textColor, width: 1.5 }, marker: { size: 4 },
+                line: { color: colors.textColor, width: 1.5 }, marker: { size: 4 }, opacity: deathsOpacity("njsp"),
                 hovertemplate: "<b>%{y}</b> NJSP<extra></extra>",
             },
             {
                 type: "scatter", mode: "lines", name: "Portal as % of NJSP (right axis)", x: months, y: share, yaxis: "y2",
-                line: { color: TEAL, width: 1.5, dash: "dot" },
+                line: { color: TEAL, width: 1.5, dash: "dot" }, opacity: deathsOpacity("share"),
                 hovertemplate: "<b>%{y:.0%}</b> of NJSP's<extra></extra>",
             },
         ]
@@ -238,10 +253,10 @@ export default function PortalPage() {
                 tickfont: { color: TEAL }, zeroline: false,
             },
             shapes, annotations,
-            legend: { orientation: "h", x: 0, y: 1.1 },
+            showlegend: false,
         }
         return { traces, layout }
-    }, [model, njsp.data, colors, portalLines])
+    }, [model, njsp.data, colors, portalLines, deathsLegend.activeItem])
 
     const p = { fontSize: "0.95em", lineHeight: 1.55, margin: "0 0 0.8em" }
     const h2 = { fontSize: "1.15em", margin: "1.8em 0 0.4em" }
@@ -291,7 +306,17 @@ export default function PortalPage() {
                         ? <>As exported on {fmtLong(fetchedDay(cur.fetched))}, weeks through {fmtDay(new Date(firstShort.getTime() - DAY))} have at least {pct(COMPLETE)} as many crashes as the same weeks of {cur.year - 1}; later weeks have fewer, mostly because their reports haven't arrived yet.</>
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
-                <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} />
+                <div ref={weeklyWidth.ref}>
+                    <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
+                    <LegendRow
+                        width={weeklyWidth.width}
+                        center={<>
+                            <LegendItem color={BLUE} label={String(cur.year)} {...weeklyLegend.getItemProps("cur")} />
+                            {weeklyPlot.hasShort && <LegendItem color={AMBER} label={`${cur.year}, under ${pct(COMPLETE)} of ${cur.year - 1}`} {...weeklyLegend.getItemProps("short")} />}
+                            <LegendItem type="line" color={colors.textColor} label={String(cur.year - 1)} {...weeklyLegend.getItemProps("prev")} />
+                        </>}
+                    />
+                </div>
             </>}
 
             {countyTable && <>
@@ -318,15 +343,28 @@ export default function PortalPage() {
                 <p style={p}>
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5em", fontSize: "0.9em", marginBottom: "0.4em" }}>
-                    <span style={{ opacity: 0.8 }}>Portal as</span>
-                    <div className={css.buttonBar}>
-                        {([[false, "Bars"], [true, "Line"]] as const).map(([val, label]) => (
-                            <button key={label} className={portalLines === val ? css.active : ""} onClick={() => setPortalLines(val)}>{label}</button>
-                        ))}
-                    </div>
+                <div ref={deathsWidth.ref}>
+                    <PlotWrapper data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
+                    <LegendRow
+                        width={deathsWidth.width}
+                        breakpoint={760}
+                        center={<>
+                            <LegendItem color={RED} label="NJDOT portal" {...deathsLegend.getItemProps("portal")} />
+                            <LegendItem type="line" color={colors.textColor} label="NJ State Police" {...deathsLegend.getItemProps("njsp")} />
+                            <LegendItem type="line" color={TEAL} label="Portal as % of NJSP (right axis)" {...deathsLegend.getItemProps("share")} />
+                        </>}
+                        right={
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.5em", fontSize: "0.9em" }}>
+                                <span style={{ opacity: 0.8 }}>Portal as</span>
+                                <div className={css.buttonBar}>
+                                    {([[false, "Bars"], [true, "Line"]] as const).map(([val, label]) => (
+                                        <button key={label} className={portalLines === val ? css.active : ""} onClick={() => setPortalLines(val)}>{label}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        }
+                    />
                 </div>
-                <PlotWrapper data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} />
             </>}
         </div>
     )
