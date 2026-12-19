@@ -129,8 +129,12 @@ export function homicidesCard(v: CardView, d: Homicides): string {
     // "Traffic deaths", or the types': "Pedestrian and cyclist deaths".
     const deaths = v.filters.types ? deathsNoun(v) : 'Traffic deaths'
     const subtitle = last ? `${first}–${last.year} · ${ratioText(last, deaths.toLowerCase())}` : 'No data'
+    const fbi = years.filter(y => y.fbi).map(y => y.year)
+    const source = last
+        ? `NJ State Police data, ${first}–${last.year}${fbi.length ? ` · ${fbi.join(', ')} homicides: FBI, preliminary` : ''}`
+        : 'NJ State Police data'
     return card(
-        { title: title(v), subtitle, source: last ? `NJ State Police data, ${first}–${last.year}` : 'NJ State Police data' },
+        { title: title(v), subtitle, source },
         legend([{ label: deaths, color: TRAFFIC }, { label: 'Homicides', color: HOMICIDE }], W - PAD, TOP)
         + groupedBars({
             groups: years.map((y, i) => i === 0 || i === years.length - 1 || (y.year % every === 0 && y.year - first >= every / 2 && last.year - y.year >= every / 2) ? yy(y.year) : null),

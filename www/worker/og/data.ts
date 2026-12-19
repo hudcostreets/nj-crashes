@@ -243,6 +243,8 @@ export interface HomicideYear {
     year: number
     deaths: number
     homicides: number
+    /** Homicides are the FBI's preliminary count (NJSP hasn't published the year; `njsp/homicides.py`). */
+    fbi?: true
 }
 
 /** From `njsp/crash-homicide.parquet`'s NJSP rows (statewide: blank county), years with both counts. With `types`,
@@ -269,13 +271,14 @@ export function homicidesFromRows(
             year: num(r.year),
             deaths: types ? typed.get(num(r.year)) ?? 0 : num(r.traffic_deaths),
             homicides: num(r.homicides),
+            ...r.homicide_source === 'fbi' && { fbi: true as const },
         }))
         .sort((a, b) => a.year - b.year)
 }
 
 export async function homicideYears(src: Source, scope: Scope, types: VictimType[] | null): Promise<HomicideYear[]> {
     const [rows, ytcRows] = await Promise.all([
-        parquetRows(src, '/njsp/crash-homicide.parquet', ['source', 'county', 'year', 'traffic_deaths', 'homicides']),
+        parquetRows(src, '/njsp/crash-homicide.parquet', ['source', 'county', 'year', 'traffic_deaths', 'homicides', 'homicide_source']),
         types ? parquetRows(src, '/njsp/year-type-county.parquet', ['year', 'county', ...VICTIM_TYPES]) : [],
     ])
     return homicidesFromRows(rows, scope, types, ytcRows)

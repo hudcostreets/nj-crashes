@@ -80,6 +80,17 @@ describe('loaders', () => {
         expect(homicidesFromRows(rows, sussex)).toEqual([{ year: 2024, deaths: 12, homicides: 0 }])
     })
 
+    it("homicidesFromRows: marks the FBI's years", () => {
+        const rows = [
+            { source: 'njsp', county: '', year: 2024, traffic_deaths: 684, homicides: 231, homicide_source: 'njsp' },
+            { source: 'njsp', county: '', year: 2025, traffic_deaths: 581, homicides: 184, homicide_source: 'fbi' },
+        ]
+        expect(homicidesFromRows(rows, STATE)).toEqual([
+            { year: 2024, deaths: 684, homicides: 231 },
+            { year: 2025, deaths: 581, homicides: 184, fbi: true },
+        ])
+    })
+
     it('homicidesFromRows: with types, their deaths from year-type-county (statewide: summed over counties)', () => {
         const rows = [
             { source: 'njsp', county: '', year: 2023, traffic_deaths: 606, homicides: 270 },
@@ -173,6 +184,11 @@ const cards = {
     }),
     stats: statsCard(view('stats', hardyston), { years: STATS, curYear: 2026 }),
     'stats-2024': statsCard(view('stats', hardyston, { years: [2001, 2024], types: null }), { years: STATS, curYear: 2026 }),
+    'vs-homicides-fbi': homicidesCard(view('vs-homicides', STATE, { years: [2024, 2025], types: null }), {
+        years: [{ year: 2024, deaths: 684, homicides: 231 }, { year: 2025, deaths: 581, homicides: 184, fbi: true }],
+        curYear: 2026,
+        asOf: '2026-12-11',
+    }),
     'vs-homicides-ped': homicidesCard(view('vs-homicides', sussex, { years: null, types: ['pedestrian'] }), {
         years: [{ year: 2023, deaths: 3, homicides: 2 }, { year: 2024, deaths: 1, homicides: 3 }],
         curYear: 2026,
@@ -205,6 +221,7 @@ describe('cards', () => {
     it('vs. homicides', () => {
         expect(header(cards['vs-homicides'])).toEqual(['New Jersey · Car Crash Deaths vs. Homicides', '2023–2024 · 2.7× as many traffic deaths as homicides in 2024'])
         expect(texts(cards['vs-homicides']).slice(-1)).toEqual(['NJ State Police data, 2023–2024'])
+        expect(texts(cards['vs-homicides-fbi']).slice(-1)).toEqual(['NJ State Police data, 2024–2025 · 2025 homicides: FBI, preliminary'])
         expect([
             { year: 2024, deaths: 12, homicides: 0 },
             { year: 2024, deaths: 10, homicides: 25 },
