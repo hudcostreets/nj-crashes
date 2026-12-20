@@ -8,6 +8,8 @@ import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type Victim
 import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { PlotInfo, DataSource } from "@/src/icons"
+import A from "@/src/lib/a"
+import { FbiCde, NjspUcr } from "@/src/urls"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
@@ -27,9 +29,8 @@ type CrashSource = 'njsp' | 'njdot'
 // Data sources for this plot
 const SOURCES: DataSource[] = [
     { label: "NJ State Police", href: "https://njsp.njoag.gov/fatal-crash-statistics/", note: "Car crash deaths" },
-    { label: "NJ State Police UCR", href: "https://njsp.njoag.gov/crime-reports/", note: "Homicide data" },
-    { label: "Disaster Center", href: "https://www.disastercenter.com/crime/njcrimn.htm", note: "Historical homicide data" },
-    { label: "FBI Crime Data Explorer", href: "https://cde.ucr.cjis.gov/", note: "Monthly homicides per police department, 2001–" },
+    { label: "NJ State Police UCR", href: NjspUcr, note: "Homicides per town (2001–2017) and per police department (2018–)" },
+    { label: "FBI Crime Data Explorer", href: FbiCde, note: "Monthly homicides per police department, 2001–" },
 ]
 
 // Original colors from the JSON spec
@@ -461,8 +462,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 </p>
             )}
             <p className={css.plotStats}>
-                Homicides: NJSP's annual crime reports
-                {fbiYears.length > 0 && <>; for {fbiYears.join(', ')}, which NJSP hasn't published yet, the FBI's monthly counts per police department</>}.
+                Homicides: <A href={NjspUcr}>NJSP's annual crime reports</A>
+                {fbiYears.length > 0 && <>; for {fbiYears.join(', ')}, which NJSP hasn't published yet, <A href={FbiCde}>the FBI's monthly counts</A> per police department</>}.
                 {filledTotal >= 0.05 && (patrolled
                     ? <> Hatched: estimated. The State Police patrol {region}, and from 2018 report their cases per county; this is the town's share by population.</>
                     : <> Hatched: estimated, for months a police department didn't report.</>

@@ -271,7 +271,7 @@ export function PlotInfo({ source, showLegendHint = true, children, className }:
     )
 
     return (
-        <Tooltip title={tooltipContent}>
+        <Tooltip title={tooltipContent} interactive>
             <MuiInfo
                 className={`${css.icon} ${css.info} ${css.plotInfoIcon} ${className ?? ''}`}
                 fontSize="medium"
