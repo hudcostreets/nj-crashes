@@ -196,79 +196,50 @@ def update_www_data(force):
     ytc.to_parquet(ytc_path, compression='snappy', index=False)
     err(f"  Wrote {len(ytc)} rows")
 
-    # 5. Crash-homicide comparison (NJSP + NJDOT traffic deaths vs UCR homicides)
+    # 5. Crash-homicide comparison: traffic deaths (NJSP; statewide also NJDOT) vs the homicide model's estimates
     crash_homicide_path = join(WWW_NJSP, 'crash-homicide.parquet')
     err(f"Generating {crash_homicide_path}...")
-    try:
-        from nj_crashes.paths import CDE_HOMICIDES_PQT, COUNTY_HOMICIDES_PQT, HOMICIDES_PQT
-        from njsp.homicides import statewide_homicides
+    from nj_crashes.paths import HOMICIDE_ESTIMATES_PQT
+    est = pd.read_parquet(HOMICIDE_ESTIMATES_PQT)
+    est = est.assign(homicides_filled=est.imputed + est.allocated)
+    years = sorted(est.year.unique())
+    # Years resting on NJSP's annual reports; later ones (not yet published) on the FBI's monthly counts
+    sp_years = set(est[(est.level == 'agency') & (est.source == 'sp')].year)
 
-        # NJSP's counts, then the FBI's preliminary ones for full years NJSP hasn't published.
-        statewide = statewide_homicides(pd.read_parquet(HOMICIDES_PQT)['homicides'], pd.read_parquet(CDE_HOMICIDES_PQT))
-        for year, r in statewide[statewide.homicide_source == 'fbi'].iterrows():
-            err(f"  {year} homicides: {r.homicides} (FBI, {r.homicide_coverage:.1%} of population covered)")
-        homicides = statewide['homicides']
-        parts = []
+    njsp_years = range(crashes.year.min(), crashes.year.max() + 1)
+    cm = pd.read_parquet(join('njdot', 'data', 'cm.pqt'))
+    dot_td = cm.groupby(cm['Date'].dt.year)['Total Killed'].sum()
 
-        def make_cmp(td, hom, county='', source='njsp'):
-            cmp = pd.DataFrame({
-                'traffic_deaths': td,
-                'homicides': hom,
-            }).dropna().astype(int)
-            if cmp.empty:
-                return None
-            cmp['ratio'] = cmp.apply(
-                lambda r: round(r['traffic_deaths'] / r['homicides'], 2) if r['homicides'] > 0 else None,
-                axis=1,
-            )
-            cmp['county'] = county
-            cmp['source'] = source
-            cmp = cmp.reset_index()
-            if county:
-                cmp['homicide_source'] = 'njsp'
-                cmp['homicide_coverage'] = float('nan')
-            else:
-                cmp = cmp.merge(statewide[['homicide_source', 'homicide_coverage']], left_on='year', right_index=True)
-            return cmp
+    def make_cmp(td: pd.Series, hom: pd.DataFrame, source: str, county: str = '', mc=None) -> pd.DataFrame:
+        """One row per year with a homicide estimate that `source` covers; `td` (traffic deaths by year) is 0 where
+        it has no row."""
+        covered = njsp_years if source == 'njsp' else dot_td.index
+        hom = hom[hom.year.isin(covered)]
+        cmp = hom.set_index('year')[['homicides', 'homicides_filled']].round(1)
+        cmp['traffic_deaths'] = td.reindex(cmp.index, fill_value=0).astype(int)
+        # No ratio against a fraction of a homicide (a town's share of an estimate): 2 deaths / 0.1 isn't "20x"
+        cmp['ratio'] = (cmp.traffic_deaths / cmp.homicides).where(cmp.homicides >= 1).round(2)
+        cmp['homicides_source'] = ['njsp' if y in sp_years else 'fbi' for y in cmp.index]
+        cmp['njsp_patrolled'] = bool(hom.njsp_patrolled.iloc[0]) if mc is not None else None
+        return cmp.reset_index().assign(source=source, county=county, mc=mc)
 
-        # --- Statewide NJSP ---
-        sp_td = crashes.groupby('year')['fatalities'].sum()
-        sp_td.index.name = 'year'
-        sp_cmp = make_cmp(sp_td, homicides, source='njsp')
-        if sp_cmp is not None:
-            parts.append(sp_cmp)
-
-        # --- Statewide NJDOT ---
-        try:
-            cm = pd.read_parquet(join('njdot', 'data', 'cm.pqt'))
-            dot_td = cm.groupby(cm['Date'].dt.year)['Total Killed'].sum()
-            dot_td.index.name = 'year'
-            dot_cmp = make_cmp(dot_td, homicides, source='njdot')
-            if dot_cmp is not None:
-                parts.append(dot_cmp)
-        except Exception as e:
-            err(f"  Warning: Could not load NJDOT cm.pqt for statewide: {e}")
-
-        # --- Per-county (NJSP + UCR homicides) ---
-        try:
-            county_hom = pd.read_parquet(COUNTY_HOMICIDES_PQT)
-            county_td = crashes.groupby(['year', 'county'])['fatalities'].sum().reset_index()
-            county_td = county_td.rename(columns={'fatalities': 'traffic_deaths'})
-
-            for cn in sorted(CC2CN.values()):
-                td = county_td[county_td['county'] == cn].set_index('year')['traffic_deaths']
-                hom = county_hom[county_hom['county'] == cn].set_index('year')['murders']
-                cmp = make_cmp(td, hom, county=cn, source='njsp')
-                if cmp is not None:
-                    parts.append(cmp)
-        except Exception as e:
-            err(f"  Warning: Could not generate county-level crash-homicide data: {e}")
-
-        result = pd.concat(parts, ignore_index=True)
-        result = result[['source', 'county', 'year', 'traffic_deaths', 'homicides', 'ratio', 'homicide_source', 'homicide_coverage']]
-        result.to_parquet(crash_homicide_path, compression='snappy', index=False)
-        err(f"  Wrote {len(result)} rows")
-    except Exception as e:
-        err(f"  Warning: Could not generate crash-homicide data: {e}")
+    parts = []
+    state = est[est.level == 'state']
+    parts.append(make_cmp(crashes.groupby('year')['fatalities'].sum(), state, 'njsp'))
+    parts.append(make_cmp(dot_td, state, 'njdot'))
+    county_td = crashes.groupby(['cc', 'year'])['fatalities'].sum()
+    for cc, hom in est[est.level == 'county'].groupby('cc'):
+        td = county_td.xs(cc) if cc in county_td.index.get_level_values(0) else pd.Series(dtype=int)
+        parts.append(make_cmp(td, hom, 'njsp', county=CC2CN[cc]))
+    town_td = crashes.groupby(['cc', 'mc', 'year'])['fatalities'].sum()
+    for (cc, mc), hom in est[est.level == 'town'].groupby(['cc', 'mc']):
+        td = town_td.xs((cc, mc)) if (cc, mc) in town_td.index.droplevel(2) else pd.Series(dtype=int)
+        parts.append(make_cmp(td, hom, 'njsp', county=CC2CN[cc], mc=mc))
+    result = pd.concat(parts, ignore_index=True)
+    result['mc'] = result['mc'].astype('Int16')
+    result['njsp_patrolled'] = result['njsp_patrolled'].astype('boolean')
+    result = result[['source', 'county', 'mc', 'year', 'traffic_deaths', 'homicides', 'homicides_filled', 'homicides_source', 'njsp_patrolled', 'ratio']]
+    result.to_parquet(crash_homicide_path, compression='snappy', index=False)
+    err(f"  Wrote {len(result)} rows, {years[0]}–{years[-1]}")
 
     return "Update www data Parquets"

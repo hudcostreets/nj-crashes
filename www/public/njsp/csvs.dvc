@@ -24,7 +24,7 @@ meta:
     cmd: njsp update_www_data -f
     deps:
       /njsp/data/crashes.parquet: 1c1bc30043cbd69d521f3e5df198fe92
-      /data/cde_homicides.parquet: de7b4c692bf269098536643f569590a5
+      /crime/data/homicide_estimates.parquet: 944e205470cf0229a3ddcc1c215c9022
+      /njdot/data/cm.pqt: 98d51e653cb299c5e16e72770336c68a
     git_deps:
-      /njsp/cli/update_www_data.py: 950a0ecc02d31b48f372fea16068276eccda64f5
-      /njsp/homicides.py: 574ae2a75fdaf23cd0802267ac608df95503ff9d
+      /njsp/cli/update_www_data.py: 150b52689e45b5e2f4af5e1f7b60399ddb0a111a

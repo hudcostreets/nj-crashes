@@ -1,0 +1,30 @@
+outs:
+- md5: 009f2269880193ea167cb4fe9cf42f3e
+  size: 75593
+  hash: md5
+  path: sp_towns.parquet
+meta:
+  computation:
+    cmd: njsp ucr_towns
+    deps:
+      /crime/2001_crime_report.pdf: e0dd742314273f4b933eb62587dc1b07
+      /crime/2002_crime_report.pdf: 87ccd5c919285cb338387d59ef0fbcac
+      /crime/2003_crime_report.pdf: 8106fcabb16b174e281100bd494c6e44
+      /crime/2004_ucr_whole.pdf: ebe6d87818e30b77db294a5f6fcea5a7
+      /crime/2005-ucr.pdf: 0a7e680dfd87f6436483a9d4f8e0e4f1
+      /crime/2006-Uniform-Crime-Report.pdf: 7ad4b0fd21e0074c12b54b6dc989ddea
+      /crime/2007-uniform-crime-report.pdf: f6702e31fae4550bc1c47e007eee3c3a
+      /crime/2008-uniform-crime-report.pdf: 1299e725bb77451be0bd9fd4b952e5b6
+      /crime/2009_uniform_crime_report_b.pdf: 03c7088bf9144d6d195f564e400ae3e1
+      /crime/2010_ucr_091712.pdf: 1e559115bf7b3cd11e5624efba2ca959
+      /crime/2011_uniform_crime_report.pdf: a930f924e89e8b26ba651743faee0cc7
+      /crime/2012_uniform_crime_rpt.pdf: 4c73bb39e9ec35773d84195ac7f4e76e
+      /crime/2013_ucrfull.pdf: 92925138ff75c49ef604ea9e31314836
+      /crime/2014_uniform_crime_report.pdf: 168070c8ce3eb1b3e193161bcf9fa3ed
+      /crime/2015b_uniform_crime_report.pdf: c0590bdafa5f1926f4b0013203b56a83
+      /crime/2016a_uniform_crime_report.pdf: 0e4994ab644fef4c210ab1d8b14d1319
+      /crime/2017_Uniform_Crime_Report.pdf: e9a5b2f9d87a268a451c9b2e93e1db90
+      /data/county-city-codes.parquet: 67b0327a0b64884dbf829d176fdffdb7
+    git_deps:
+      /njsp/cli/ucr_towns.py: 2bcf3fa1129627e875bdbe2be6929aa293de5a74
+      /njsp/crime/agencies.py: 3f8e9622b71ef5da6aea0bebbbedbdc4a627e506

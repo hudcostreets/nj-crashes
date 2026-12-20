@@ -1,0 +1,5 @@
+meta:
+  computation:
+    cmd: njsp fetch_cde_agencies
+    fetch:
+      schedule: 30 15 * * 1

@@ -118,13 +118,23 @@ jobs:
       - name: Aggregate NJDOT crashes for FE
         if: ${{ !inputs.targets }}
         run: $DVX www/public/data/njdot/ymccmc.dvc www/public/data/njdot/ymccmcs.dvc www/public/data/njdot/cube.dvc
-      # FBI monthly NJ homicides; `update_www_data` uses them for full years NJSP's reports don't have yet.
+      # FBI monthly NJ homicides (statewide), a check on the homicide model's statewide sums.
       # An FBI outage (HTTP 503 on 2026-12-20) mustn't hold up the deploy: later stages don't rerun a due fetch,
-      # so they use the last fetched file, and the fetch retries on the next run.
+      # so they use the last fetched file, and the fetch retries on the next run. Same for the agency fetch below.
       - name: Fetch FBI homicides
         if: ${{ !inputs.targets }}
         continue-on-error: true
         run: $DVX data/cde_homicides.dvc
+      # The FBI's monthly homicides per NJ police agency (weekly, `fetch.schedule`).
+      - name: Fetch FBI agency homicides
+        if: ${{ !inputs.targets }}
+        continue-on-error: true
+        run: $DVX crime/data/fbi.dvc
+      # Best-guess homicides per police agency, town, county and state, from NJSP's annual reports and the FBI's
+      # monthly per-agency counts (`specs/homicide-harmonization.md`).
+      - name: Homicide model
+        if: ${{ !inputs.targets }}
+        run: $DVX crime/data/model.dvc
       - name: Update www CSVs
         if: ${{ !inputs.targets }}
         run: $DVX www/public/njsp/csvs.dvc

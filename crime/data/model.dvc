@@ -1,0 +1,27 @@
+outs:
+- md5: 944e205470cf0229a3ddcc1c215c9022
+  size: 47228
+  hash: md5
+  path: homicide_estimates.parquet
+- md5: 0dee1983f439bda636677cf43a60d8a8
+  size: 16711
+  hash: md5
+  path: agency_units.parquet
+meta:
+  computation:
+    cmd: njsp homicide_model
+    deps:
+      sp_agencies.parquet: d7b61358bfdf6582e5a86ebae07ac98a
+      sp_towns.parquet: 009f2269880193ea167cb4fe9cf42f3e
+      fbi_agencies.parquet: 3b20f122f76aaf35e84a9246c725048b
+      fbi_agency_months.parquet: 9b934be940393fb1d4a09de0527e2bd0
+      /data/county-city-codes.parquet: 67b0327a0b64884dbf829d176fdffdb7
+      /njsp/data/muni_codes.parquet: 53133a7e3f7e7bca771342f467659948
+      /www/public/census/population.parquet: 43f4984abe9bfc9f9b6d6d79d6ab7fbf
+      /data/cde_homicides.parquet: de7b4c692bf269098536643f569590a5
+      /data/homicides.parquet: 7cc20cb091bad3d82e84a1a4c42e4212
+      /data/county_homicides.parquet: ee1092b410e0cf9bb521c0eebcdec6d7
+    git_deps:
+      /njsp/cli/homicide_model.py: 876700ce9c1d22b8274c0539ed627718e70f230c
+      /njsp/crime/model.py: c464bc11a4bccedc66d7a4bc829fea588a56af3e
+      /njsp/crime/agencies.py: 3f8e9622b71ef5da6aea0bebbbedbdc4a627e506

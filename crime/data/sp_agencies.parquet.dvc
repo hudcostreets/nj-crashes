@@ -1,0 +1,20 @@
+outs:
+- md5: d7b61358bfdf6582e5a86ebae07ac98a
+  size: 37807
+  hash: md5
+  path: sp_agencies.parquet
+meta:
+  computation:
+    cmd: njsp ucr_agencies
+    deps:
+      /crime/2018_Uniform_Crime_Report.xlsx: b89cebf6b81b6b47714cb9af0212f23a
+      /crime/2019_Uniform_Crime_Report.xlsx: c491bd5d89c242b7efa42d36a2c1cc97
+      /crime/2020_Uniform_Crime_Report.xlsx: 610a1625e9658117928a6335b31164d4
+      /crime/2021_Uniform_Crime_Report.xlsx: 6e3b332e2d95743105b39bed6e0555ea
+      /crime/2022_Uniform_Crime_Report.xlsx: e2ae2d9eb4b441b42fcc41a38162ef85
+      /crime/2023_Uniform_Crime_Report.xlsx: 0f90c78d392f6827234ff4df41e5375a
+      /crime/2024-AGENCY-GROUPS-OFFENSE-SUMMARY-REPORT.xlsx: e2154bc8fc884a25f5f8a50534b23b4a
+    git_deps:
+      /njsp/cli/ucr_agencies.py: 3200419792432075391ce777a7725e65945898c2
+      /njsp/xlsx.py: 63ccce12347adc77116ea7cd89d079aa478cd4a3
+      /njsp/crime/agencies.py: 3f8e9622b71ef5da6aea0bebbbedbdc4a627e506

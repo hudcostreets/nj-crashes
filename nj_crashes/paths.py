@@ -16,6 +16,16 @@ HOMICIDES_PQT = join(DATA_DIR, 'homicides.parquet')
 COUNTY_HOMICIDES_PQT = join(DATA_DIR, 'county_homicides.parquet')
 CDE_HOMICIDES_PQT = join(DATA_DIR, 'cde_homicides.parquet')
 
+# Homicide model (`specs/homicide-harmonization.md`): NJSP's Uniform Crime Reports live in `crime/`, the tables parsed
+# or fetched from them and from the FBI in `crime/data/`.
+CRIME_DIR = join(ROOT_DIR, 'crime')
+CRIME_DATA_DIR = join(CRIME_DIR, 'data')
+SP_AGENCIES_PQT = join(CRIME_DATA_DIR, 'sp_agencies.parquet')
+SP_TOWNS_PQT = join(CRIME_DATA_DIR, 'sp_towns.parquet')
+FBI_AGENCIES_PQT = join(CRIME_DATA_DIR, 'fbi_agencies.parquet')
+FBI_AGENCY_MONTHS_PQT = join(CRIME_DATA_DIR, 'fbi_agency_months.parquet')
+HOMICIDE_ESTIMATES_PQT = join(CRIME_DATA_DIR, 'homicide_estimates.parquet')
+
 COUNTY_CITY_CODES_PQT = join(DATA_DIR, 'county-city-codes.parquet')
 
 MUNIS_GEOJSON = join(PUBLIC_DIR, "Municipal_Boundaries_of_NJ.geojson")
