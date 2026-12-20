@@ -13,8 +13,8 @@ The model works per agency (ORI) and year, the same way in every year:
 4. In 2022–2023 NJSP reported its own cases statewide (`NJNSP2200`), with no per-county rows; that count is split
    among its county agencies in proportion to their expected counts (`allocated`).
 
-Towns are sums of their police departments; towns NJSP patrols get their 2001–2017 counts from the PDFs, and later
-a population share of NJSP's count in their county (`allocated`). Counties and the state are sums of agencies.
+Towns are sums of their police departments; towns NJSP patrols get their 2001–2016 counts from the PDFs (the 2017
+report is per agency), and later a population share of NJSP's count in their county (`allocated`). Counties and the state are sums of agencies.
 """
 from dataclasses import dataclass
 

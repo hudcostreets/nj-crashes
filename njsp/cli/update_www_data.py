@@ -202,6 +202,21 @@ def update_www_data(force):
     from nj_crashes.paths import HOMICIDE_ESTIMATES_PQT
     est = pd.read_parquet(HOMICIDE_ESTIMATES_PQT)
     est = est.assign(homicides_filled=est.imputed + est.allocated)
+    # Towns the State Police patrol, in years it reports per county: its count for the county's patrolled towns (the
+    # sum of their shares), and each town's share of it (by population, the same every year). The rounded town counts
+    # can't give these back: 0.15 of 1.24 is 12%, 0.2 of 1.3 is 15%.
+    patrolled = est[(est.level == 'town') & est.njsp_patrolled.astype('boolean').fillna(False)]
+    share_from = patrolled[patrolled.allocated > 0].year.min()
+    njsp_county = (
+        patrolled[patrolled.year >= share_from]
+        .groupby(['cc', 'year']).allocated.sum().rename('njsp_county_homicides')
+    )
+    shares = (
+        patrolled.join(njsp_county, on=['cc', 'year'])
+        .query('njsp_county_homicides > 0')
+        .assign(njsp_share=lambda d: d.allocated / d.njsp_county_homicides)
+        .groupby(['cc', 'mc']).njsp_share.first()
+    )
     years = sorted(est.year.unique())
     # Years resting on NJSP's annual reports; later ones (not yet published) on the FBI's monthly counts
     sp_years = set(est[(est.level == 'agency') & (est.source == 'sp')].year)
@@ -221,6 +236,12 @@ def update_www_data(force):
         cmp['ratio'] = (cmp.traffic_deaths / cmp.homicides).where(cmp.homicides >= 1).round(2)
         cmp['homicides_source'] = ['njsp' if y in sp_years else 'fbi' for y in cmp.index]
         cmp['njsp_patrolled'] = bool(hom.njsp_patrolled.iloc[0]) if mc is not None else None
+        key = (int(hom.cc.iloc[0]), mc) if mc is not None else None
+        if key is not None and key in shares.index:
+            cmp['njsp_county_homicides'] = njsp_county.xs(key[0]).reindex(cmp.index).round(2)
+            cmp['njsp_share'] = round(float(shares[key]), 4)
+        else:
+            cmp['njsp_county_homicides'] = cmp['njsp_share'] = float('nan')
         return cmp.reset_index().assign(source=source, county=county, mc=mc)
 
     parts = []
@@ -238,7 +259,9 @@ def update_www_data(force):
     result = pd.concat(parts, ignore_index=True)
     result['mc'] = result['mc'].astype('Int16')
     result['njsp_patrolled'] = result['njsp_patrolled'].astype('boolean')
-    result = result[['source', 'county', 'mc', 'year', 'traffic_deaths', 'homicides', 'homicides_filled', 'homicides_source', 'njsp_patrolled', 'ratio']]
+    result['njsp_county_homicides'] = result['njsp_county_homicides'].astype('Float64')
+    result['njsp_share'] = result['njsp_share'].astype('Float64')
+    result = result[['source', 'county', 'mc', 'year', 'traffic_deaths', 'homicides', 'homicides_filled', 'homicides_source', 'njsp_patrolled', 'njsp_county_homicides', 'njsp_share', 'ratio']]
     result.to_parquet(crash_homicide_path, compression='snappy', index=False)
     err(f"  Wrote {len(result)} rows, {years[0]}–{years[-1]}")
 

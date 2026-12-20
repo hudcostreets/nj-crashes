@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { Layout, PlotData } from "plotly.js"
 import { useDb, useQuery } from "@/src/lib/DuckDbContext"
@@ -11,6 +11,7 @@ import { PlotInfo, DataSource } from "@/src/icons"
 import A from "@/src/lib/a"
 import { FbiCde, NjspUcr } from "@/src/urls"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
+import { useElementWidth } from "@/src/hooks/useElementWidth"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
 import { toPlotLayers } from "@/src/annotations/plot"
@@ -42,6 +43,51 @@ const HOMICIDE_COLOR = '#60a0e0'  // Light blue
 const LEGEND_ITEMS = ['Car crash deaths', 'Homicides', 'Ratio'] as const
 type LegendKey = typeof LEGEND_ITEMS[number]
 
+/** First year towns the State Police patrol get a population share of its county count (the PDFs before it are by
+ *  town; the 2017 report is by police agency). */
+const PATROL_SHARE_FROM = 2017
+
+/** Ratio windows (years) offered by the picker. */
+const RATIO_WINDOWS = [1, 3, 5]
+/** Homicides per window below which the ratio is mostly noise: a count's relative error is about 1/√n, ±32% at 10. */
+const MIN_WINDOW_HOMICIDES = 10
+
+type Window = { first: number, deaths: number, homicides: number }
+type Counts = { year: number, traffic_deaths: number, homicides: number }
+
+/** Trailing `n`-year sums of crash deaths and homicides, for each year whose `n` years are all in `rows`. */
+function trailing(rows: Counts[], n: number): Map<number, Window> {
+    const byYear = new Map(rows.map(r => [r.year, r]))
+    const out = new Map<number, Window>()
+    for (const { year } of rows) {
+        let deaths = 0, homicides = 0, full = true
+        for (let y = year - n + 1; y <= year; y++) {
+            const r = byYear.get(y)
+            if (!r) { full = false; break }
+            deaths += r.traffic_deaths
+            homicides += r.homicides
+        }
+        if (full) out.set(year, { first: year - n + 1, deaths, homicides })
+    }
+    return out
+}
+
+/** The shortest window whose homicide sums are typically (median) at least `MIN_WINDOW_HOMICIDES`; else the longest. */
+function autoRatioWindow(rows: Counts[]): number {
+    for (const n of RATIO_WINDOWS) {
+        const sums = [...trailing(rows, n).values()].map(w => w.homicides).sort((a, b) => a - b)
+        if (sums.length && sums[Math.floor(sums.length / 2)] >= MIN_WINDOW_HOMICIDES) return n
+    }
+    return RATIO_WINDOWS[RATIO_WINDOWS.length - 1]
+}
+
+const fmtPct = (x: number) => x < 0.01 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`
+
+const selectStyle: CSSProperties = {
+    background: 'transparent', color: 'inherit', border: 'none', borderBottom: '1px dotted currentColor',
+    fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer', padding: 0,
+}
+
 export type Props = {
     id?: string
     county?: string | null
@@ -59,13 +105,17 @@ type CrashHomicideRow = {
     homicides: number
     ratio: number | null
     /** The part of `homicides` the model estimated rather than counted: months a police department didn't report,
-     *  and (towns NJSP patrols, from 2018) the town's share of NJSP's county count. Absent from files built before the
+     *  and (towns NJSP patrols, from 2017) the town's share of NJSP's county count. Absent from files built before the
      *  model (`njsp homicide_model`). */
     homicides_filled?: number
     /** `fbi`: a year NJSP hasn't published, so the FBI's monthly counts per police department. */
     homicides_source?: 'njsp' | 'fbi'
-    /** Town rows: patrolled by the State Police, whose counts from 2018 are per county. */
+    /** Town rows: patrolled by the State Police, whose counts from 2017 are per county. */
     njsp_patrolled?: boolean | null
+    /** Patrolled towns, from 2017: the State Police's count for the county's patrolled towns. */
+    njsp_county_homicides?: number | null
+    /** Patrolled towns: the town's share of that count (of their population). Null where the count was always 0. */
+    njsp_share?: number | null
     /** Town code; null on state and county rows. Absent from files without town rows. */
     mc?: number | null
 }
@@ -173,8 +223,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             if (y) {
                 for (const t of selectedTypes) filtered += (y as unknown as Record<VictimType, number>)[t] ?? 0
             }
-            const ratio = r.homicides >= 1 ? filtered / r.homicides : null
-            return { ...r, traffic_deaths: filtered, ratio }
+            return { ...r, traffic_deaths: filtered }
         })
     }, [rowsRaw, ytcRows, typesActive, selectedTypes])
 
@@ -185,6 +234,30 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         [rowsAll, yearRange],
     )
 
+    // Ratio line: crash deaths over homicides, each summed over a trailing window. Where homicides are few, one year's
+    // ratio is mostly noise, so the default window is the shortest that typically holds `MIN_WINDOW_HOMICIDES`.
+    const autoRatioYears = useMemo(() => autoRatioWindow(rowsAll), [rowsAll])
+    const [ratioYearsPicked, setRatioYears] = useState<number | null>(null)
+    useEffect(() => setRatioYears(null), [county, cc, mc])
+    const ratioYears = ratioYearsPicked ?? autoRatioYears
+    const ratioWindows = useMemo(() => trailing(rowsAll, ratioYears), [rowsAll, ratioYears])
+    const ratios = useMemo(() => rows.map(r => {
+        const w = ratioWindows.get(r.year)
+        return w && w.homicides >= 1 ? w.deaths / w.homicides : null
+    }), [rows, ratioWindows])
+    const hasRatio = useMemo(
+        () => RATIO_WINDOWS.some(n => [...trailing(rowsAll, n).values()].some(w => w.homicides >= 1)),
+        [rowsAll],
+    )
+
+    // Towns the State Police patrol, from `PATROL_SHARE_FROM`: a population share of the State Police's count for the
+    // county's patrolled towns. The query returns the county's other towns too, to count the patrolled ones.
+    const patrol = useMemo(() => {
+        if (!isTown || !rowsRaw.some(r => r.njsp_patrolled)) return null
+        const towns = new Set(rowsQueried.filter(r => r.mc != null && r.njsp_patrolled).map(r => r.mc)).size
+        return { towns, share: rowsRaw.find(r => r.njsp_share != null)?.njsp_share ?? null }
+    }, [isTown, rowsQueried, rowsRaw])
+
     const filledTotal = useMemo(() => rows.reduce((s, r) => s + (r.homicides_filled ?? 0), 0), [rows])
     const fbiYears = useMemo(() => rows.filter(r => r.homicides_source === 'fbi').map(r => r.year), [rows])
     const patrolled = rows.some(r => r.njsp_patrolled)
@@ -194,27 +267,18 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const legend = useLegendPin<LegendKey>(LEGEND_ITEMS)
     useResetSolo(legend.clear)
 
-    const containerRef = useRef<HTMLDivElement>(null)
-    const [containerWidth, setContainerWidth] = useState(800)
-    useEffect(() => {
-        const el = containerRef.current
-        if (!el) return
-        const update = () => setContainerWidth(el.clientWidth)
-        update()
-        const obs = new ResizeObserver(update)
-        obs.observe(el)
-        return () => obs.disconnect()
-    }, [])
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const containerWidth = useElementWidth(container, 800)
 
     // Pre-compute value arrays for dual-axis alignment hook (must be unconditional)
     const deathValues = useMemo(() => rows.flatMap(r => [r.traffic_deaths, r.homicides]), [rows])
-    const ratioValues = useMemo(() => rows.filter(r => r.ratio != null).map(r => Number(r.ratio)).filter(isFinite), [rows])
+    const ratioValues = useMemo(() => ratios.filter((v): v is number => v != null), [ratios])
     const axisAlignment = useAlignedDualAxes({ values1: deathValues, values2: ratioValues })
 
     // Build plot data
     const { data, layout, highlightRow, avgRatio } = useMemo(() => {
         if (!rows.length) {
-            return { data: [] as PlotData[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: 0 }
+            return { data: [] as PlotData[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null }
         }
 
         const years = rows.map(r => r.year)
@@ -223,11 +287,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         // Homicide bars stack the counted part under the estimated part (hatched)
         const filled = rows.map(r => r.homicides_filled ?? 0)
         const counted = rows.map((r, i) => r.homicides - filled[i])
-        // Gaps where there's no ratio (no homicides, or under one), rather than dropping to 0
-        const ratios = rows.map(r => {
-            const v = r.ratio == null ? NaN : Number(r.ratio)
-            return isFinite(v) ? v : null
-        })
         const isActive = (name: string) => legend.activeItem === name
 
         // Traces: pltly handles fade, we add extras (width, text, zorder) for active trace
@@ -265,7 +324,13 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 labels: trafficDeaths.map(String),
             }),
             barTrace('Homicides', counted, HOMICIDE_COLOR, 'homicides', {
-                hover: rows.map((r, i) => `${fmtCount(r.homicides)} homicides${filled[i] >= 0.05 ? ` (${fmtCount(filled[i])} estimated)` : ''}`),
+                hover: rows.map((r, i) => {
+                    const h = `${fmtCount(r.homicides)} homicides`
+                    if (r.njsp_county_homicides != null && r.njsp_county_homicides >= 0.05 && r.njsp_share != null) {
+                        return `${h}, est.: ${fmtPct(r.njsp_share)} of the State Police's ${fmtCount(r.njsp_county_homicides)}`
+                    }
+                    return filled[i] >= 0.05 ? `${h} (${fmtCount(filled[i])} estimated)` : h
+                }),
             }),
             barTrace('Homicides', filled, HOMICIDE_COLOR, 'homicides', {
                 base: counted,
@@ -284,7 +349,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     color: plotColors.textColor,
                     width: 5,
                 },
-                hovertemplate: `%{y:.2f}x<extra>Ratio</extra>`,
+                customdata: rows.map(r => ratioYears > 1 ? `, ${ratioWindows.get(r.year)?.first ?? ''}–${r.year}` : ''),
+                hovertemplate: `%{y:.2f}x%{customdata}<extra>Ratio</extra>`,
                 zorder: isActive('Ratio') ? 100 : undefined,
             } as any as PlotData,
         ]
@@ -337,7 +403,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 side: "right",
                 ...axisAlignment?.yaxis2,
                 title: {
-                    text: "Ratio",
+                    text: ratioYears > 1 ? `Ratio, ${ratioYears}-yr` : "Ratio",
                     font: { color: plotColors.textColor },
                     standoff: 5,
                 },
@@ -345,20 +411,20 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             dragmode: false,
         }
 
-        // Compute stats for caption (using configurable window)
-        const validRatios = rows
-            .filter(r => r.ratio != null)
-            .map(r => ({ ...r, ratio: Number(r.ratio) }))
-            .filter(r => isFinite(r.ratio))
-        const recentN = validRatios.slice(-avgYears)
-        const avgRatio = recentN.length
-            ? recentN.reduce((s, r) => s + r.ratio, 0) / recentN.length
-            : 0
+        // Caption: the last `avgYears` years' crash deaths over their homicides. A ratio of sums, which a year with few
+        // homicides doesn't swing the way it swings an average of yearly ratios.
+        const recent = rows.slice(-avgYears)
+        const recentHomicides = recent.reduce((s, r) => s + r.homicides, 0)
+        const avgRatio = recentHomicides >= 1 ? recent.reduce((s, r) => s + r.traffic_deaths, 0) / recentHomicides : null
+        const recentN = recent
+            .filter(r => r.homicides >= 1)
+            .map(r => ({ ...r, ratio: r.traffic_deaths / r.homicides }))
 
-        // Pick a notable year: highest in the window, or most recent if close
+        // One year to name, where the ratio is shown yearly: the latest, or the window's peak if well above it. Not
+        // where it's smoothed: one year's ratio there is mostly noise.
         const latestYear = recentN.length ? recentN[recentN.length - 1] : null
         const recentMax = recentN.length ? recentN.reduce((a, b) => b.ratio > a.ratio ? b : a) : null
-        const highlightRow = (recentMax && latestYear && recentMax.ratio > latestYear.ratio * 1.2)
+        const highlightRow = ratioYears > 1 ? null : (recentMax && latestYear && recentMax.ratio > latestYear.ratio * 1.2)
             ? recentMax
             : latestYear
 
@@ -372,7 +438,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         }
 
         return { data: traces, layout, highlightRow, avgRatio }
-    }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, avgYears, plotAnnotations])
+    }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, ratios, ratioYears, ratioWindows, avgYears, plotAnnotations])
 
 
     if (!data.length) {
@@ -380,6 +446,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     }
 
     const region = regionLabel ?? (county ? `${county} County` : 'NJ')
+    // "Frankford, Sussex County" → "Frankford"
+    const town = regionLabel?.split(', ')[0] ?? region
     const minYear = rows.length ? rows[0].year : 2001
     const maxYear = rows.length ? rows[rows.length - 1].year : 2024
     // Title-cased phrase (e.g. `"Pedestrian"`, `"Pedestrian + Cyclist"`)
@@ -394,7 +462,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const filteredNoun = typesActive && typeLabels.length === 1 ? `${typeLabels[0]}s` : 'people'
 
     return (
-        <div ref={containerRef}>
+        <div ref={setContainer}>
             <h2 id={id}><SectionLink id={id}>{titleText}</SectionLink></h2>
             <div className={css.subtitle}>
                 {minYear}–{maxYear}{regionLabel || county ? ` · ${region}` : ''}
@@ -418,11 +486,21 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 center={<>
                     <LegendItem color={TRAFFIC_COLOR} label="Car crash deaths" {...legend.getItemProps('Car crash deaths')} />
                     <LegendItem color={HOMICIDE_COLOR} label="Homicides" {...legend.getItemProps('Homicides')} />
-                    {ratioValues.length > 0 && <LegendItem type="line" color="#fff" label="Ratio" {...legend.getItemProps('Ratio')} />}
+                    {ratioValues.length > 0 && <LegendItem type="line" color="#fff" label={ratioYears > 1 ? `Ratio, ${ratioYears}-yr` : 'Ratio'} {...legend.getItemProps('Ratio')} />}
                 </>}
+                right={hasRatio && (
+                    <label>
+                        Ratio:{' '}
+                        <select value={ratioYears} onChange={e => setRatioYears(parseInt(e.target.value))} style={selectStyle}>
+                            {RATIO_WINDOWS.map(n => (
+                                <option key={n} value={n}>{n === 1 ? 'yearly' : `${n}-yr`}{n === autoRatioYears ? ' (default)' : ''}</option>
+                            ))}
+                        </select>
+                    </label>
+                )}
             />
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
-            {highlightRow && (
+            {avgRatio != null && (
                 <p className={css.plotStats}>
                     Over the last{' '}
                     <select
@@ -448,7 +526,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                             return [`${Math.round(r * 100)}% as many`, `${filteredNoun} as`]
                         }
                         const [avgBold, avgRest] = fmtRatio(avgRatio)
-                        const [hlBold, hlRest] = fmtRatio(highlightRow.ratio)
                         // When a type filter is active we compare filtered
                         // crash deaths against ALL homicides — say so
                         // explicitly, else the phrasing implies pedestrians
@@ -456,7 +533,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                         const homNoun = typesActive ? 'all homicides' : 'homicides'
                         return <>
                             , car crashes killed <b>{avgBold}</b> {avgRest} {homNoun} in {region}.
-                            <br />In {highlightRow.year}, crashes killed <b>{hlBold}</b> {hlRest} {homNoun}.
+                            {highlightRow && <><br />In {highlightRow.year}, crashes killed <b>{fmtRatio(highlightRow.ratio)[0]}</b> {fmtRatio(highlightRow.ratio)[1]} {homNoun}.</>}
                         </>
                     })()}
                 </p>
@@ -465,7 +542,9 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 Homicides: <A href={NjspUcr}>NJSP's annual crime reports</A>
                 {fbiYears.length > 0 && <>; for {fbiYears.join(', ')}, which NJSP hasn't published yet, <A href={FbiCde}>the FBI's monthly counts</A> per police department</>}.
                 {filledTotal >= 0.05 && (patrolled
-                    ? <> Hatched: estimated. The State Police patrol {region}, and from 2018 report their cases per county; this is the town's share by population.</>
+                    ? <> Hatched: estimated. The State Police patrol {town}{patrol && patrol.towns > 1 && <> and {patrol.towns - 1} other {county} towns</>}, and from {PATROL_SHARE_FROM} report one count for all of them{patrol?.share != null
+                        ? <>; {town}, with {fmtPct(patrol.share)} of their population, is given {fmtPct(patrol.share)} of it.</>
+                        : <>; each town is given a share by population.</>}</>
                     : <> Hatched: estimated, for months a police department didn't report.</>
                 )}
             </p>
