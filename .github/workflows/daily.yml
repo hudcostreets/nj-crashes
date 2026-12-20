@@ -119,8 +119,11 @@ jobs:
         if: ${{ !inputs.targets }}
         run: $DVX www/public/data/njdot/ymccmc.dvc www/public/data/njdot/ymccmcs.dvc www/public/data/njdot/cube.dvc
       # FBI monthly NJ homicides; `update_www_data` uses them for full years NJSP's reports don't have yet.
+      # An FBI outage (HTTP 503 on 2026-12-20) mustn't hold up the deploy: later stages don't rerun a due fetch,
+      # so they use the last fetched file, and the fetch retries on the next run.
       - name: Fetch FBI homicides
         if: ${{ !inputs.targets }}
+        continue-on-error: true
         run: $DVX data/cde_homicides.dvc
       - name: Update www CSVs
         if: ${{ !inputs.targets }}
