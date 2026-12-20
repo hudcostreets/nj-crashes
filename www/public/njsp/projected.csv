@@ -1,338 +1,517 @@
-cc,mc,county,municipality,crashes,cyclist,driver,passenger,pedestrian,trailing_365,trailing_365_driver,trailing_365_passenger,trailing_365_pedestrian,trailing_365_cyclist
-,,Atlantic,,34,1,22,4,9,35,22,4,10,1
-,,Bergen,,21,0,9,0,13,22,10,0,12,0
-,,Burlington,,39,0,26,8,8,38,26,7,8,0
-,,Camden,,27,1,12,2,13,27,11,2,14,1
-,,Cape May,,5,1,4,0,0,6,5,0,0,1
-,,Cumberland,,18,3,9,2,4,18,9,2,4,3
-,,Essex,,43,1,12,4,29,42,12,4,28,1
-,,Gloucester,,25,1,17,5,4,25,17,5,4,1
-,,Hudson,,28,0,9,2,19,24,8,2,14,0
-,,Hunterdon,,15,0,10,1,2,13,10,1,2,0
-,,Mercer,,21,1,11,5,5,21,11,5,5,1
-,,Middlesex,,54,2,32,8,15,54,32,8,15,2
-,,Monmouth,,38,2,23,3,11,37,24,3,8,3
-,,Morris,,21,0,15,0,5,22,15,1,6,0
-,,Ocean,,43,0,24,6,13,42,23,6,12,2
-,,Passaic,,16,0,9,2,6,17,9,2,7,0
-,,Salem,,10,0,9,1,0,10,9,1,0,0
-,,Somerset,,24,0,16,2,7,23,15,2,7,0
-,,Sussex,,12,0,8,1,3,12,8,1,3,0
-,,Union,,33,1,15,3,16,32,15,3,14,1
-,,Warren,,10,0,8,1,1,10,8,1,1,0
-1,1,Atlantic,Absecon City,0,0,0,0,0,0,0,0,0,0
-1,2,Atlantic,Atlantic City,7,1,4,1,2,7,4,1,2,1
-1,5,Atlantic,Buena Vista Twsp,2,0,1,1,0,2,1,1,0,0
-1,7,Atlantic,Egg Harbor City,1,0,1,0,0,1,1,0,0,0
-1,8,Atlantic,Egg Harbor Twsp,2,0,1,0,1,2,1,0,1,0
-1,9,Atlantic,Estell Manor City,1,0,0,0,1,1,0,0,1,0
-1,10,Atlantic,Folsom Boro,0,0,0,0,0,1,1,0,0,0
-1,11,Atlantic,Galloway Twsp,3,0,3,0,0,3,3,0,0,0
-1,12,Atlantic,Hamilton Twsp,12,0,8,2,3,12,8,2,3,0
-1,13,Atlantic,Hammonton Town,2,0,2,0,0,2,2,0,0,0
-1,14,Atlantic,Linwood City,0,0,0,0,0,1,0,0,1,0
-1,19,Atlantic,Pleasantville City,2,0,0,0,2,2,0,0,2,0
-1,21,Atlantic,Somers Point City,0,0,0,0,0,0,0,0,0,0
-1,23,Atlantic,Weymouth Twsp,1,0,1,0,0,1,1,0,0,0
-2,2,Bergen,Alpine Boro,1,0,1,0,0,1,1,0,0,0
-2,4,Bergen,Bogota Boro,1,0,1,0,0,1,1,0,0,0
-2,8,Bergen,Cresskill Boro,1,0,0,0,1,1,0,0,1,0
-2,11,Bergen,Elmwood Park Boro,0,0,0,0,0,0,0,0,0,0
-2,12,Bergen,East Rutherford Bor,0,0,0,0,0,1,0,0,1,0
-2,13,Bergen,Edgewater Boro,0,0,0,0,0,0,0,0,0,0
-2,15,Bergen,Englewood City,0,0,0,0,0,0,0,0,0,0
-2,16,Bergen,Englewood Cliffs Bo,0,0,0,0,0,0,0,0,0,0
-2,17,Bergen,Fair Lawn Boro,2,0,0,0,2,2,0,0,2,0
-2,19,Bergen,Fort Lee Boro,2,0,0,0,2,2,0,0,2,0
-2,21,Bergen,Garfield City,1,0,0,0,1,1,0,0,1,0
-2,23,Bergen,Hackensack City,2,0,0,0,2,2,0,0,2,0
-2,25,Bergen,Hasbrouck Heights B,0,0,0,0,0,0,0,0,0,0
-2,29,Bergen,Leonia Boro,0,0,0,0,0,0,0,0,0,0
-2,30,Bergen,Little Ferry Boro,0,0,0,0,0,0,0,0,0,0
-2,31,Bergen,Lodi Boro,0,0,0,0,0,0,0,0,0,0
-2,32,Bergen,Lyndhurst Twsp,0,0,0,0,0,0,0,0,0,0
-2,33,Bergen,Mahwah Twsp,0,0,0,0,0,0,0,0,0,0
-2,38,Bergen,New Milford Boro,0,0,0,0,0,0,0,0,0,0
-2,40,Bergen,Northvale Boro,1,0,0,0,1,1,0,0,1,0
-2,42,Bergen,Oakland Boro,0,0,0,0,0,0,0,0,0,0
-2,46,Bergen,Paramus Boro,1,0,0,0,1,1,0,0,1,0
-2,48,Bergen,Ramsey Boro,0,0,0,0,0,0,0,0,0,0
-2,49,Bergen,Ridgefield Boro,1,0,0,0,1,1,0,0,1,0
-2,50,Bergen,Ridgefield Park Tws,2,0,2,0,0,2,2,0,0,0
-2,56,Bergen,Rutherford Boro,3,0,3,0,0,3,3,0,0,0
-2,57,Bergen,Saddle Brook Twsp,0,0,0,0,0,1,1,0,0,0
-2,61,Bergen,Tenafly Boro,0,0,0,0,0,0,0,0,0,0
-2,66,Bergen,Washington Twsp,1,0,1,0,0,1,1,0,0,0
-2,68,Bergen,Woodcliff Lake Boro,0,0,0,0,0,0,0,0,0,0
-2,70,Bergen,Wyckoff Twsp,1,0,1,0,0,1,1,0,0,0
-3,2,Burlington,Beverly City,1,0,1,0,0,1,1,0,0,0
-3,4,Burlington,Bordentown Twsp,1,0,0,0,1,1,0,0,1,0
-3,6,Burlington,Burlington Twsp,2,0,1,0,1,2,1,0,1,0
-3,7,Burlington,Chesterfield Twsp,0,0,0,0,0,0,0,0,0,0
-3,8,Burlington,Cinnaminson Twsp,0,0,0,0,0,0,0,0,0,0
-3,9,Burlington,Delanco Twsp,1,0,1,0,0,1,1,0,0,0
-3,10,Burlington,Delran Twsp,1,0,1,0,0,1,1,0,0,0
-3,11,Burlington,Easthampton Twsp,0,0,0,0,0,0,0,0,0,0
-3,12,Burlington,Edgewater Park Twsp,1,0,0,0,1,1,0,0,1,0
-3,13,Burlington,Evesham Twsp,1,0,1,0,0,1,1,0,0,0
-3,15,Burlington,Florence Twsp,1,0,0,0,1,1,0,0,1,0
-3,16,Burlington,Hainesport Twsp,1,0,1,0,0,1,1,0,0,0
-3,17,Burlington,Lumberton Twsp,1,0,1,0,0,1,1,0,0,0
-3,18,Burlington,Mansfield Twsp,2,0,1,1,0,2,1,1,0,0
-3,19,Burlington,Maple Shade Twsp,1,0,0,1,0,1,0,1,0,0
-3,20,Burlington,Medford Twsp,1,0,0,0,1,1,0,0,1,0
-3,21,Burlington,Medford Lakes Boro,0,0,0,0,0,1,1,0,0,0
-3,22,Burlington,Moorestown Twsp,1,0,0,0,1,1,0,0,1,0
-3,23,Burlington,Mount Holly Twsp,0,0,0,0,0,0,0,0,0,0
-3,24,Burlington,Mount Laurel Twsp,15,0,8,1,1,8,5,3,1,0
-3,26,Burlington,North Hanover Twsp,0,0,0,0,0,0,0,0,0,0
-3,27,Burlington,Palmyra Boro,0,0,0,0,0,0,0,0,0,0
-3,29,Burlington,Pemberton Twsp,1,0,1,0,0,1,1,0,0,0
-3,32,Burlington,Shamong Twsp,0,0,0,0,0,0,0,0,0,0
-3,33,Burlington,Southampton Twsp,1,0,1,0,0,1,1,0,0,0
-3,34,Burlington,Springfield Twsp,1,0,1,0,0,1,1,0,0,0
-3,35,Burlington,Tabernacle Twsp,0,0,0,0,0,0,0,0,0,0
-3,36,Burlington,Washington Twsp,3,0,3,0,0,3,3,0,0,0
-3,37,Burlington,Westampton Twsp,2,0,2,2,0,2,2,2,0,0
-3,38,Burlington,Willingboro Twsp,2,0,1,0,0,2,1,0,1,0
-3,39,Burlington,Woodland Twsp,3,0,3,0,0,3,3,0,0,0
-4,4,Camden,Bellmawr Boro,0,0,0,0,0,0,0,0,0,0
-4,6,Camden,Berlin Twsp,0,0,0,0,0,0,0,0,0,0
-4,8,Camden,Camden City,7,0,3,0,4,7,3,0,4,0
-4,9,Camden,Cherry Hill Twsp,3,0,1,0,2,3,1,0,2,0
-4,12,Camden,Collingswood Boro,0,0,0,0,0,0,0,0,0,0
-4,14,Camden,Gloucester City,3,0,2,1,1,3,2,1,1,0
-4,15,Camden,Gloucester Twsp,2,0,3,0,0,2,2,0,0,0
-4,16,Camden,Haddon Twsp,1,1,0,0,0,1,0,0,0,1
-4,18,Camden,Haddon Heights Boro,0,0,0,0,0,0,0,0,0,0
-4,21,Camden,Lawnside Boro,2,0,0,1,1,2,0,1,1,0
-4,22,Camden,Lindenwold Boro,1,0,0,0,1,1,0,0,1,0
-4,27,Camden,Pennsauken Twsp,1,0,0,0,1,1,0,0,1,0
-4,28,Camden,Pine Hill Boro,1,0,1,0,0,1,1,0,0,0
-4,30,Camden,Runnemede Boro,0,0,0,0,0,0,0,0,0,0
-4,34,Camden,Voorhees Twsp,2,0,1,0,1,2,1,0,1,0
-4,35,Camden,Waterford Twsp,2,0,1,0,1,2,1,0,1,0
-4,36,Camden,Winslow Twsp,2,0,0,0,2,2,0,0,2,0
-5,4,Cape May,Dennis Twsp,0,0,0,0,0,0,0,0,0,0
-5,5,Cape May,Lower Twsp,2,0,2,0,0,2,2,0,0,0
-5,6,Cape May,Middle Twsp,2,1,1,0,0,2,1,0,0,1
-5,7,Cape May,North Wildwood City,0,0,0,0,0,0,0,0,0,0
-5,11,Cape May,Upper Twsp,2,0,2,0,0,2,2,0,0,0
-5,16,Cape May,Woodbine Boro,0,0,0,0,0,0,0,0,0,0
-6,1,Cumberland,Bridgeton City,3,2,1,0,0,3,1,0,0,2
-6,3,Cumberland,Deerfield Twsp,0,0,0,0,0,1,0,1,0,0
-6,5,Cumberland,Fairfield Twsp,3,0,2,0,1,3,2,0,1,0
-6,7,Cumberland,Hopewell Twsp,0,0,0,0,0,0,0,0,0,0
-6,9,Cumberland,Maurice River Twsp,0,0,0,0,0,0,0,0,0,0
-6,10,Cumberland,Millville City,0,0,0,0,0,0,0,0,0,0
-6,13,Cumberland,Upper Deerfield Tws,0,0,0,0,0,0,0,0,0,0
-6,14,Cumberland,Vineland City,12,1,7,1,3,11,6,1,3,1
-7,1,Essex,Belleville Town,1,0,1,0,0,1,1,0,0,0
-7,3,Essex,Caldwell Boro,1,0,0,0,1,1,0,0,1,0
-7,5,Essex,East Orange City,3,0,1,0,1,2,1,0,1,0
-7,9,Essex,Irvington Town,2,0,1,0,1,2,1,0,1,0
-7,10,Essex,Livingston Twsp,0,0,0,0,0,0,0,0,0,0
-7,12,Essex,Millburn Twsp,2,0,0,0,2,2,0,0,2,0
-7,13,Essex,Montclair Town,0,0,0,0,0,0,0,0,0,0
-7,14,Essex,Newark City,32,1,9,3,23,32,9,3,22,1
-7,16,Essex,Nutley Town,1,0,0,0,1,1,0,0,1,0
-7,17,Essex,Orange City,1,0,0,1,0,1,0,1,0,0
-7,20,Essex,Verona Boro,0,0,0,0,0,0,0,0,0,0
-7,22,Essex,West Orange Town,0,0,0,0,0,0,0,0,0,0
-8,1,Gloucester,Clayton Boro,1,0,0,1,0,1,0,1,0,0
-8,2,Gloucester,Deptford Twsp,4,1,3,1,0,4,3,1,0,1
-8,3,Gloucester,East Greenwich Twsp,1,0,1,0,0,1,1,0,0,0
-8,4,Gloucester,Elk Twsp,3,0,2,0,1,3,2,0,1,0
-8,5,Gloucester,Franklin Twsp,0,0,0,0,0,0,0,0,0,0
-8,6,Gloucester,Glassboro Boro,0,0,0,0,0,0,0,0,0,0
-8,7,Gloucester,Greenwich Twsp,1,0,0,0,1,1,0,0,1,0
-8,8,Gloucester,Harrison Twsp,1,0,1,1,0,1,1,1,0,0
-8,9,Gloucester,Logan Twsp,1,0,1,0,0,1,1,0,0,0
-8,10,Gloucester,Mantua Twsp,2,0,2,0,0,2,2,0,0,0
-8,11,Gloucester,Monroe Twsp,9,0,5,1,2,8,5,1,2,0
-8,13,Gloucester,Newfield Boro,0,0,0,0,0,0,0,0,0,0
-8,18,Gloucester,Washington Twsp,0,0,0,0,0,0,0,0,0,0
-8,20,Gloucester,West Deptford Twsp,2,0,2,0,0,2,2,0,0,0
-8,24,Gloucester,Woolwich Twsp,1,0,0,1,0,1,0,1,0,0
-9,1,Hudson,Bayonne City,2,0,1,0,1,2,1,0,1,0
-9,3,Hudson,Guttenberg Town,0,0,0,0,0,0,0,0,0,0
-9,4,Hudson,Harrison Town,2,0,0,1,1,2,0,1,1,0
-9,6,Hudson,Jersey City,9,0,4,1,9,7,2,1,4,0
-9,7,Hudson,Kearny Town,2,0,1,0,1,2,1,0,1,0
-9,8,Hudson,North Bergen Twsp,3,0,2,0,1,3,2,0,1,0
-9,9,Hudson,Secaucus Town,3,0,2,0,1,3,2,0,1,0
-9,10,Hudson,Union City,3,0,0,0,4,3,0,0,3,0
-9,11,Hudson,Weehawken Twsp,0,0,0,0,0,0,0,0,0,0
-9,12,Hudson,West New York Town,2,0,0,0,2,2,0,0,2,0
-10,2,Hunterdon,Bethlehem Twsp,1,0,0,1,0,1,0,1,0,0
-10,3,Hunterdon,Bloomsbury Boro,1,0,1,0,0,1,1,0,0,0
-10,6,Hunterdon,Clinton Twsp,1,0,1,0,0,1,1,0,0,0
-10,7,Hunterdon,Delaware Twsp,0,0,0,0,0,0,0,0,0,0
-10,8,Hunterdon,East Amwell Tws,0,0,0,0,0,0,0,0,0,0
-10,9,Hunterdon,Flemington Boro,1,0,0,0,1,1,0,0,1,0
-10,16,Hunterdon,Kingwood Twsp,2,0,2,0,0,2,2,0,0,0
-10,19,Hunterdon,Lebanon Twsp,1,0,1,0,0,1,1,0,0,0
-10,21,Hunterdon,Raritan Twsp,2,0,1,0,1,2,1,0,1,0
-10,22,Hunterdon,Readington Twsp,3,0,3,0,0,3,3,0,0,0
-10,25,Hunterdon,Union Twsp,1,0,1,0,0,1,1,0,0,0
-11,1,Mercer,East Windsor Twsp,2,0,0,1,1,2,0,1,1,0
-11,2,Mercer,Ewing Twsp,6,0,4,0,1,5,4,1,1,0
-11,3,Mercer,Hamilton Twsp,4,0,1,2,1,4,1,2,1,0
-11,6,Mercer,Hopewell Twsp,0,0,0,0,0,0,0,0,0,0
-11,7,Mercer,Lawrence Twsp,1,0,1,0,0,1,1,0,0,0
-11,11,Mercer,Trenton,4,0,1,1,2,4,1,1,2,0
-11,12,Mercer,Robbinsville Twsp,2,0,2,0,0,2,2,0,0,0
-11,13,Mercer,West Windsor Twp,2,0,2,0,0,2,2,0,0,0
-11,14,Mercer,Princeton,1,1,0,0,0,1,0,0,0,1
-12,1,Middlesex,Carteret Boro,1,0,1,0,0,1,1,0,0,0
-12,2,Middlesex,Cranbury Twsp,4,0,3,2,0,4,3,2,0,0
-12,4,Middlesex,East Brunswick Twsp,2,0,1,0,1,2,1,0,1,0
-12,5,Middlesex,Edison Twsp,6,0,4,0,2,6,4,0,2,0
-12,8,Middlesex,Jamesburg Boro,1,0,1,0,0,1,1,0,0,0
-12,9,Middlesex,Metuchen Boro,1,0,1,1,0,1,1,1,0,0
-12,12,Middlesex,Monroe Twsp,3,0,2,0,1,3,2,0,1,0
-12,13,Middlesex,New Brunswick City,6,2,3,0,1,6,3,0,1,2
-12,14,Middlesex,North Brunswick Tws,2,0,1,1,0,2,1,1,0,0
-12,15,Middlesex,Old Bridge Twsp,3,0,0,2,2,3,0,2,2,0
-12,16,Middlesex,Perth Amboy City,3,0,2,0,1,3,2,0,1,0
-12,17,Middlesex,Piscataway Twsp,2,0,0,0,1,2,1,0,1,0
-12,18,Middlesex,Plainsboro Twsp,0,0,0,0,0,0,0,0,0,0
-12,19,Middlesex,Sayreville Boro,3,0,3,0,0,3,3,0,0,0
-12,20,Middlesex,South Amboy City,0,0,0,0,0,0,0,0,0,0
-12,21,Middlesex,South Brunswick Tws,5,0,2,1,2,5,2,1,2,0
-12,22,Middlesex,South Plainfield Bo,2,0,2,0,0,2,2,0,0,0
-12,23,Middlesex,South River Boro,0,0,0,0,0,1,0,0,1,0
-12,25,Middlesex,Woodbridge Twsp,9,0,5,1,3,9,5,1,3,0
-13,1,Monmouth,Aberdeen Twsp,1,0,0,0,1,1,0,0,1,0
-13,5,Monmouth,Atlantic Highlands,0,0,0,0,0,1,0,0,0,1
-13,10,Monmouth,Colts Neck Twsp,2,0,2,0,0,2,2,0,0,0
-13,12,Monmouth,Eatontown Boro,1,0,0,0,1,1,0,0,1,0
-13,17,Monmouth,Freehold Twsp,3,0,2,1,0,3,2,1,0,0
-13,18,Monmouth,Hazlet Boro,1,0,1,0,0,1,1,0,0,0
-13,20,Monmouth,Holmdel Twsp,0,0,0,0,0,0,0,0,0,0
-13,21,Monmouth,Howell Twsp,0,0,0,0,0,0,0,0,0,0
-13,23,Monmouth,Keansburg Boro,0,0,0,0,0,0,0,0,0,0
-13,24,Monmouth,Keyport Boro,0,0,0,0,0,0,0,0,0,0
-13,27,Monmouth,Long Branch City,1,0,0,0,1,1,0,0,1,0
-13,28,Monmouth,Manalapan Twsp,0,0,0,1,1,4,3,1,1,0
-13,30,Monmouth,Marlboro Twsp,4,0,3,0,1,4,3,0,1,0
-13,31,Monmouth,Matawan Boro,1,0,0,0,1,1,0,0,1,0
-13,32,Monmouth,Middletown Twsp,3,0,2,0,1,4,3,0,1,0
-13,33,Monmouth,Millstone Twsp,1,0,1,0,0,1,1,0,0,0
-13,35,Monmouth,Neptune Twsp,2,0,1,0,1,2,1,0,1,0
-13,36,Monmouth,Neptune City Boro,1,1,0,0,0,1,0,0,0,1
-13,37,Monmouth,Ocean Twsp,1,0,1,0,0,1,1,0,0,0
-13,41,Monmouth,Rumson Boro,1,1,0,0,0,1,0,0,0,1
-13,49,Monmouth,Tinton Falls Boro,2,0,1,1,0,2,1,1,0,0
-13,51,Monmouth,Upper Freehold Twsp,1,0,1,0,0,1,1,0,0,0
-13,52,Monmouth,Wall Twsp,5,0,5,0,0,5,5,0,0,0
-14,4,Morris,Chatham Boro,1,0,0,0,1,1,0,0,1,0
-14,7,Morris,Chester Twsp,0,0,0,0,0,0,0,0,0,0
-14,8,Morris,Denville Twsp,0,0,0,0,0,0,0,0,0,0
-14,9,Morris,Dover Town,1,0,0,0,1,1,0,0,1,0
-14,12,Morris,Hanover Twsp,1,0,1,0,0,1,1,0,0,0
-14,13,Morris,Harding Twsp,0,0,0,0,0,0,0,0,0,0
-14,14,Morris,Jefferson Twsp,2,0,1,0,0,2,1,1,0,0
-14,16,Morris,Lincoln Park Bo,1,0,1,0,0,1,1,0,0,0
-14,21,Morris,Montville Twsp,0,0,0,0,0,0,0,0,0,0
-14,23,Morris,Morris Plains Boro,0,0,0,0,0,0,0,0,0,0
-14,24,Morris,Morristown Town,2,0,1,0,1,2,1,0,1,0
-14,26,Morris,Mount Arlington Bor,1,0,0,0,1,1,0,0,1,0
-14,27,Morris,Mount Olive Twsp,3,0,3,0,0,3,3,0,0,0
-14,29,Morris,Parsippany-Troy Hil,4,0,3,0,1,4,3,0,1,0
-14,31,Morris,Pequannock Twsp,1,0,1,0,0,1,1,0,0,0
-14,32,Morris,Randolph Twsp,0,0,0,0,0,0,0,0,0,0
-14,34,Morris,Rockaway Boro,0,0,0,0,0,0,0,0,0,0
-14,35,Morris,Rockaway Twsp,1,0,1,0,0,1,1,0,0,0
-14,36,Morris,Roxbury Twsp,2,0,1,0,1,2,1,0,1,0
-14,39,Morris,Wharton Boro,2,0,2,0,0,2,2,0,0,0
-15,1,Ocean,Barnegat Twsp,0,0,0,0,0,0,0,0,0,0
-15,2,Ocean,Barnegat Light Boro,0,0,0,0,0,0,0,0,0,0
-15,6,Ocean,Berkeley Twsp,2,0,1,1,0,2,1,1,0,0
-15,7,Ocean,Brick Twsp,10,1,4,0,2,6,3,0,2,1
-15,8,Ocean,Toms River,11,0,7,1,3,10,6,1,3,0
-15,12,Ocean,Jackson Twsp,5,0,4,1,1,5,4,1,1,0
-15,13,Ocean,Lacey Twsp,10,0,1,2,2,6,2,2,2,0
-15,14,Ocean,Lakehurst Boro,0,0,0,0,0,0,0,0,0,0
-15,15,Ocean,Lakewood Twsp,4,1,1,0,2,4,1,0,2,1
-15,16,Ocean,Lavallette Boro,1,0,0,0,1,1,0,0,1,0
-15,17,Ocean,Little Egg Harbor T,1,0,1,0,0,1,1,0,0,0
-15,18,Ocean,Long Beach Twsp,1,0,1,0,0,1,1,0,0,0
-15,19,Ocean,Manchester Twsp,4,0,3,0,1,4,3,0,1,0
-15,24,Ocean,Plumsted Twsp,0,0,0,0,0,0,0,0,0,0
-15,26,Ocean,Point Pleasant Beac,0,0,0,0,0,0,0,0,0,0
-15,30,Ocean,South Toms River Bo,1,0,1,0,0,1,1,0,0,0
-15,31,Ocean,Stafford Twsp,1,0,0,1,0,1,0,1,0,0
-15,33,Ocean,Tuckerton Boro,0,0,0,0,0,0,0,0,0,0
-16,2,Passaic,Clifton City,3,0,2,0,1,3,2,0,1,0
-16,3,Passaic,Haledon Boro,1,0,0,1,0,1,0,1,0,0
-16,4,Passaic,Hawthorne Boro,0,0,0,0,0,0,0,0,0,0
-16,7,Passaic,Passaic City,3,0,2,0,1,3,2,0,1,0
-16,8,Passaic,Paterson City,4,0,1,0,3,4,1,0,3,0
-16,11,Passaic,Ringwood Boro,0,0,0,0,0,0,0,0,0,0
-16,12,Passaic,Totowa Boro,1,0,1,1,0,1,1,1,0,0
-16,13,Passaic,Wanaque Boro,0,0,0,0,0,0,0,0,0,0
-16,14,Passaic,Wayne Twsp,3,0,2,0,1,3,2,0,1,0
-16,15,Passaic,West Milford Twsp,1,0,1,0,0,1,1,0,0,0
-16,16,Passaic,Woodland Park Boro,1,0,0,0,1,1,0,0,1,0
-17,1,Salem,Alloway Twsp,0,0,0,0,0,0,0,0,0,0
-17,2,Salem,Carneys Point Twsp,1,0,0,1,0,1,0,1,0,0
-17,5,Salem,Lower Alloways Cree,1,0,1,0,0,1,1,0,0,0
-17,6,Salem,Mannington Twsp,1,0,1,0,0,1,1,0,0,0
-17,7,Salem,Oldmans Twsp,1,0,1,0,0,1,1,0,0,0
-17,8,Salem,Penns Grove Bor,0,0,0,0,0,0,0,0,0,0
-17,9,Salem,Pennsville Twsp,0,0,0,0,0,0,0,0,0,0
-17,10,Salem,Pilesgrove Twsp,2,0,1,0,0,1,1,0,0,0
-17,11,Salem,Pittsgrove Twsp,3,0,3,0,0,4,4,0,0,0
-17,12,Salem,Quinton Twsp,1,0,1,0,0,1,1,0,0,0
-17,14,Salem,Upper Pittsgrove Tw,0,0,0,0,0,0,0,0,0,0
-18,1,Somerset,Bedminster Twsp,2,0,2,0,0,2,2,0,0,0
-18,2,Somerset,Bernards Twsp,0,0,0,0,0,1,1,0,0,0
-18,5,Somerset,Branchburg Twsp,1,0,1,0,0,1,1,0,0,0
-18,6,Somerset,Bridgewater Twsp,6,0,4,0,2,6,4,0,2,0
-18,8,Somerset,Franklin Twsp,6,0,3,2,2,6,3,2,2,0
-18,9,Somerset,Green Brook Twsp,1,0,0,0,1,1,0,0,1,0
-18,10,Somerset,Hillsborough Twsp,1,0,1,0,0,1,1,0,0,0
-18,13,Somerset,Montgomery Twsp,1,0,1,0,0,1,1,0,0,0
-18,14,Somerset,North Plainfield Bo,0,0,0,0,0,0,0,0,0,0
-18,16,Somerset,Raritan Boro,1,0,1,0,0,1,1,0,0,0
-18,18,Somerset,Somerville Boro,1,0,0,0,1,1,0,0,1,0
-18,21,Somerset,Watchung Boro,2,0,1,0,1,2,1,0,1,0
-19,2,Sussex,Andover Twsp,1,0,0,1,0,1,0,1,0,0
-19,4,Sussex,Byram Twsp,0,0,0,0,0,0,0,0,0,0
-19,5,Sussex,Frankford Twsp,0,0,0,0,0,0,0,0,0,0
-19,6,Sussex,Franklin Boro,1,0,1,0,0,1,1,0,0,0
-19,9,Sussex,Hamburg Boro,0,0,0,0,0,0,0,0,0,0
-19,10,Sussex,Hampton Twsp,1,0,1,0,0,1,1,0,0,0
-19,11,Sussex,Hardyston Twsp,2,0,0,0,2,2,0,0,2,0
-19,14,Sussex,Montague Twsp,2,0,2,0,0,2,2,0,0,0
-19,17,Sussex,Sandyston Twsp,0,0,0,0,0,0,0,0,0,0
-19,18,Sussex,Sparta Twsp,2,0,1,0,1,2,1,0,1,0
-19,21,Sussex,Sussex Boro,1,0,1,0,0,1,1,0,0,0
-19,22,Sussex,Vernon Twsp,1,0,1,0,0,1,1,0,0,0
-19,24,Sussex,Wantage Twsp,1,0,1,0,0,1,1,0,0,0
-20,1,Union,Berkeley Heights Tw,0,0,0,0,0,1,0,0,1,0
-20,3,Union,Cranford Twsp,1,0,0,1,0,1,0,1,0,0
-20,4,Union,Elizabeth City,9,0,2,0,7,8,2,0,6,0
-20,7,Union,Hillside Twsp,2,0,2,0,0,2,2,0,0,0
-20,9,Union,Linden City,4,0,2,0,2,4,2,0,2,0
-20,10,Union,Mountainside Boro,1,1,0,0,0,1,0,0,0,1
-20,12,Union,Plainfield City,3,0,1,1,1,3,1,1,1,0
-20,13,Union,Rahway City,2,0,1,0,1,2,1,0,1,0
-20,14,Union,Roselle Boro,0,0,0,0,0,0,0,0,0,0
-20,16,Union,Scotch Plains Twsp,1,0,1,0,0,1,1,0,0,0
-20,17,Union,Springfield Twsp,2,0,2,0,0,2,2,0,0,0
-20,19,Union,Union Twsp,7,0,4,1,3,7,4,1,3,0
-20,20,Union,Westfield Town,0,0,0,0,0,0,0,0,0,0
-21,1,Warren,Allamuchy Twsp,0,0,0,0,0,0,0,0,0,0
-21,4,Warren,Blairstown Twsp,0,0,0,0,0,0,0,0,0,0
-21,6,Warren,Frelinghuysen Twsp,1,0,1,0,0,1,1,0,0,0
-21,8,Warren,Hackettstown Town,0,0,0,0,0,0,0,0,0,0
-21,11,Warren,Hope Twsp,2,0,1,1,0,2,1,1,0,0
-21,12,Warren,Independence Twsp,1,0,1,0,0,1,1,0,0,0
-21,13,Warren,Knowlton Twsp,1,0,1,0,0,1,1,0,0,0
-21,16,Warren,Mansfield Twsp,1,0,1,0,0,1,1,0,0,0
-21,17,Warren,Oxford Twsp,1,0,1,0,0,1,1,0,0,0
-21,19,Warren,Phillipsburg To,2,0,1,0,1,2,1,0,1,0
-21,22,Warren,Washington Twsp,1,0,1,0,0,1,1,0,0,0
-21,23,Warren,White Twsp,0,0,0,0,0,0,0,0,0,0
+cc,mc,county,municipality,crashes,driver,passenger,pedestrian,cyclist,deaths,crashes_lo,crashes_hi,driver_lo,driver_hi,passenger_lo,passenger_hi,pedestrian_lo,pedestrian_hi,cyclist_lo,cyclist_hi,deaths_lo,deaths_hi,trailing_365,trailing_365_driver,trailing_365_passenger,trailing_365_pedestrian,trailing_365_cyclist,prior_365,prior_365_driver,prior_365_passenger,prior_365_pedestrian,prior_365_cyclist
+,,,,527,298,60,175,16,549,518,536,293,302,57,65,169,181,16,16,538,556,528,299,59,173,17,529,292,86,168,17
+,,Atlantic,,34,22,4,10,1,37,33,36,21,23,4,5,9,11,1,1,35,38,34,22,4,9,1,33,17,4,13,0
+,,Bergen,,21,9,0,12,0,21,20,23,9,10,0,1,11,13,0,0,20,23,21,9,0,12,0,31,22,2,7,0
+,,Burlington,,36,25,6,7,0,38,34,38,24,26,5,7,7,8,0,0,36,40,38,26,7,8,0,36,24,5,8,1
+,,Camden,,29,12,2,15,1,30,27,30,11,13,2,3,14,16,1,1,28,31,27,11,2,14,1,41,21,4,15,2
+,,Cape May,,6,5,0,0,1,6,6,7,5,6,0,0,0,1,1,1,6,7,6,5,0,0,1,13,10,4,1,0
+,,Cumberland,,17,9,1,4,3,17,16,18,8,9,1,2,4,5,3,3,16,18,18,9,2,4,3,19,10,2,8,0
+,,Essex,,41,12,4,27,1,44,39,43,11,13,4,5,26,29,1,1,42,46,42,12,4,28,1,40,10,5,24,1
+,,Gloucester,,25,17,6,4,1,28,24,27,16,18,5,6,4,5,1,1,26,29,25,17,5,4,1,25,18,6,3,1
+,,Hudson,,23,8,2,13,0,23,22,24,8,9,2,3,12,14,0,0,22,24,24,8,2,14,0,18,8,1,9,2
+,,Hunterdon,,13,10,1,2,0,13,13,14,10,11,1,1,2,2,0,0,13,14,13,10,1,2,0,6,4,0,2,0
+,,Mercer,,21,12,4,5,1,22,20,22,11,12,4,5,5,6,1,1,21,23,20,11,4,5,1,24,12,5,8,1
+,,Middlesex,,53,31,8,15,2,56,51,55,30,32,8,10,14,16,2,2,54,58,54,32,8,15,2,46,25,6,14,1
+,,Monmouth,,36,24,3,8,2,37,35,38,23,25,3,4,8,9,2,2,36,39,37,24,3,8,3,23,14,4,5,1
+,,Morris,,22,16,0,6,0,22,21,23,15,16,0,1,6,7,0,0,21,23,22,15,1,6,0,19,11,3,5,3
+,,Ocean,,42,22,6,13,2,43,40,43,21,23,6,7,12,13,2,2,41,45,42,23,6,12,2,52,33,10,17,1
+,,Passaic,,18,9,2,8,0,19,17,19,9,10,2,3,7,8,0,0,18,20,17,9,2,7,0,26,11,5,11,1
+,,Salem,,10,9,1,0,0,10,10,11,9,10,1,2,0,0,0,0,10,12,10,9,1,0,0,19,14,5,3,0
+,,Somerset,,24,16,2,7,0,25,23,25,15,16,2,3,7,8,0,0,24,26,24,16,2,7,0,12,7,4,1,0
+,,Sussex,,12,8,1,3,0,12,12,13,8,9,1,1,3,4,0,0,12,13,12,8,1,3,0,11,7,1,3,0
+,,Union,,32,15,3,14,1,33,31,34,15,16,3,4,13,15,1,1,32,35,32,15,3,14,1,25,10,6,9,2
+,,Warren,,10,8,1,1,0,10,10,11,8,9,1,1,1,1,0,0,10,11,10,8,1,1,0,10,4,4,2,0
+1,1,Atlantic,Absecon City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0
+1,2,Atlantic,Atlantic City,7,4,1,2,1,8,7,8,4,4,1,1,2,3,1,1,8,9,7,4,1,2,1,3,1,0,2,0
+1,3,Atlantic,Brigantine City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,5,Atlantic,Buena Vista Twsp,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,2,1,1,0,0
+1,7,Atlantic,Egg Harbor City,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+1,8,Atlantic,Egg Harbor Twsp,2,1,0,1,0,2,2,3,1,2,0,0,1,1,0,0,2,3,2,1,0,1,0,4,1,0,3,0
+1,9,Atlantic,Estell Manor City,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,1,0,0,0
+1,10,Atlantic,Folsom Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0
+1,11,Atlantic,Galloway Twsp,3,3,0,0,0,3,3,4,3,3,0,0,0,0,0,0,3,4,3,3,0,0,0,6,4,0,2,0
+1,12,Atlantic,Hamilton Twsp,12,8,2,3,0,13,12,13,8,9,2,2,3,3,0,0,13,14,12,8,2,3,0,8,6,1,2,0
+1,13,Atlantic,Hammonton Town,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+1,14,Atlantic,Linwood City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,16,Atlantic,Margate City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,17,Atlantic,Mullica Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,18,Atlantic,Northfield City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,19,Atlantic,Pleasantville City,2,0,0,2,0,2,2,3,0,0,0,0,2,2,0,0,2,3,2,0,0,2,0,5,2,2,1,0
+1,20,Atlantic,Port Republic City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,21,Atlantic,Somers Point City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+1,22,Atlantic,Ventnor City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+1,23,Atlantic,Weymouth Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+2,2,Bergen,Alpine Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,1,0,0
+2,3,Bergen,Bergenfield Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,4,Bergen,Bogota Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+2,5,Bergen,Carlstadt Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,6,Bergen,Cliffside Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,7,Bergen,Closter Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,8,Bergen,Cresskill Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+2,9,Bergen,Demarest Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,10,Bergen,Dumont Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,11,Bergen,Elmwood Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,12,Bergen,East Rutherford Bor,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,3,3,0,0,0
+2,13,Bergen,Edgewater Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,14,Bergen,Emerson Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,15,Bergen,Englewood City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,16,Bergen,Englewood Cliffs Bo,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,17,Bergen,Fair Lawn Boro,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,1,1,0,0,0
+2,18,Bergen,Fairview Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,19,Bergen,Fort Lee Boro,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,2,2,0,0,0
+2,20,Bergen,Franklin Lakes Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,21,Bergen,Garfield City,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,1,0,0,0
+2,22,Bergen,Glen Rock Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,23,Bergen,Hackensack City,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,1,1,0,0,0
+2,25,Bergen,Hasbrouck Heights B,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,26,Bergen,Haworth Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,27,Bergen,Hillsdale Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,28,Bergen,Hohokus Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,29,Bergen,Leonia Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+2,30,Bergen,Little Ferry Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,31,Bergen,Lodi Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,0,1,0
+2,32,Bergen,Lyndhurst Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,1,0
+2,33,Bergen,Mahwah Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+2,34,Bergen,Maywood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,35,Bergen,Midland Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,36,Bergen,Montvale Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,38,Bergen,New Milford Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+2,39,Bergen,North Arlington Bor,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,40,Bergen,Northvale Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+2,42,Bergen,Oakland Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,1,0
+2,44,Bergen,Oradell Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,45,Bergen,Palisades Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,46,Bergen,Paramus Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,0,0,1,0
+2,47,Bergen,Park Ridge Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,48,Bergen,Ramsey Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,49,Bergen,Ridgefield Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+2,50,Bergen,Ridgefield Park Tws,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+2,51,Bergen,Ridgewood Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,52,Bergen,River Edge Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,53,Bergen,River Vale Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,54,Bergen,Rochelle Park Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,56,Bergen,Rutherford Boro,3,3,0,0,0,3,3,3,3,3,0,0,0,0,0,0,3,3,3,3,0,0,0,1,0,0,1,0
+2,57,Bergen,Saddle Brook Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,58,Bergen,Saddle River Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,60,Bergen,Teaneck Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,61,Bergen,Tenafly Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,62,Bergen,Teterboro Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,64,Bergen,Waldwick Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,65,Bergen,Wallington Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,66,Bergen,Washington Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+2,67,Bergen,Westwood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,68,Bergen,Woodcliff Lake Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+2,69,Bergen,Wood-Ridge Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2,70,Bergen,Wyckoff Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,1,Burlington,Bass River Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,2,Burlington,Beverly City,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,4,Burlington,Bordentown Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,0,0,1,0
+3,5,Burlington,Burlington City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,6,Burlington,Burlington Twsp,2,1,0,1,0,2,2,3,1,1,0,0,1,1,0,0,2,3,2,1,0,1,0,2,0,1,1,0
+3,7,Burlington,Chesterfield Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+3,8,Burlington,Cinnaminson Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1,1
+3,9,Burlington,Delanco Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,10,Burlington,Delran Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,11,Burlington,Easthampton Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+3,12,Burlington,Edgewater Park Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+3,13,Burlington,Evesham Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,14,Burlington,Fieldsboro Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,15,Burlington,Florence Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,2,1,1,1,0
+3,16,Burlington,Hainesport Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,17,Burlington,Lumberton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,18,Burlington,Mansfield Twsp,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,2,2,0,0,0
+3,19,Burlington,Maple Shade Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0
+3,20,Burlington,Medford Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+3,21,Burlington,Medford Lakes Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0
+3,22,Burlington,Moorestown Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+3,23,Burlington,Mount Holly Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+3,24,Burlington,Mount Laurel Twsp,6,4,1,1,0,6,6,7,4,5,1,2,1,1,0,0,6,7,8,5,3,1,0,2,1,0,1,0
+3,25,Burlington,New Hanover Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,26,Burlington,North Hanover Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+3,27,Burlington,Palmyra Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+3,28,Burlington,Pemberton Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,29,Burlington,Pemberton Twsp,1,1,0,0,0,1,1,2,1,2,0,0,0,0,0,0,1,2,1,1,0,0,0,3,1,2,0,0
+3,30,Burlington,Riverside Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,31,Burlington,Riverton Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,32,Burlington,Shamong Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,0
+3,33,Burlington,Southampton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,2,0,0,0
+3,34,Burlington,Springfield Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+3,35,Burlington,Tabernacle Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+3,36,Burlington,Washington Twsp,3,3,0,0,0,3,3,3,3,3,0,0,0,0,0,0,3,3,3,3,0,0,0,2,2,0,0,0
+3,37,Burlington,Westampton Twsp,2,2,2,0,0,4,2,3,2,2,2,3,0,0,0,0,4,5,2,2,2,0,0,6,4,0,2,0
+3,38,Burlington,Willingboro Twsp,1,1,0,0,0,1,1,2,1,1,0,0,0,0,0,0,1,2,2,1,0,1,0,1,0,0,1,0
+3,39,Burlington,Woodland Twsp,3,3,0,0,0,3,3,4,3,3,0,0,0,0,0,0,3,4,3,3,0,0,0,0,0,0,0,0
+4,1,Camden,Audubon Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,2,Camden,Audubon Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,3,Camden,Barrington Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,4,Camden,Bellmawr Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+4,5,Camden,Berlin Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,6,Camden,Berlin Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+4,7,Camden,Brooklawn Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,8,Camden,Camden City,7,3,0,4,0,7,7,8,3,3,0,1,4,5,0,0,7,8,7,3,0,4,0,8,4,1,2,1
+4,9,Camden,Cherry Hill Twsp,3,1,0,2,0,3,3,4,1,1,0,0,2,3,0,0,3,4,3,1,0,2,0,4,2,0,2,0
+4,10,Camden,Chesilhurst Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,11,Camden,Clementon Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,12,Camden,Collingswood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+4,13,Camden,Gibbsboro Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,14,Camden,Gloucester City,3,2,1,1,0,4,3,3,2,2,1,1,1,1,0,0,4,4,3,2,1,1,0,4,1,1,1,1
+4,15,Camden,Gloucester Twsp,2,2,0,0,0,2,2,3,2,2,0,0,0,0,0,0,2,3,2,2,0,0,0,3,2,0,1,0
+4,16,Camden,Haddon Twsp,1,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0
+4,17,Camden,Haddonfield Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,18,Camden,Haddon Heights Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+4,21,Camden,Lawnside Boro,2,0,1,1,0,2,2,2,0,0,1,1,1,1,0,0,2,2,2,0,1,1,0,1,0,0,1,0
+4,22,Camden,Lindenwold Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,2,1,0,1,0
+4,23,Camden,Magnolia Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,24,Camden,Merchantville Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,25,Camden,Mount Ephraim Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,26,Camden,Oaklyn Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,27,Camden,Pennsauken Twsp,1,0,0,1,0,1,1,2,0,0,0,0,1,1,0,0,1,2,1,0,0,1,0,6,4,0,2,0
+4,28,Camden,Pine Hill Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+4,30,Camden,Runnemede Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+4,31,Camden,Somerdale Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,32,Camden,Stratford Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+4,34,Camden,Voorhees Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,2,0,1,1,0
+4,35,Camden,Waterford Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,3,2,1,0,1,0,0,0,0,0,0
+4,36,Camden,Winslow Twsp,2,0,0,2,0,2,2,3,0,0,0,0,2,2,0,0,2,3,2,0,0,2,0,4,2,1,2,0
+4,37,Camden,Woodlynne Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+5,2,Cape May,Cape May City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+5,4,Cape May,Dennis Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+5,5,Cape May,Lower Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,2,2,0,0,0
+5,6,Cape May,Middle Twsp,2,1,0,0,1,2,2,3,1,1,0,0,0,0,1,1,2,3,2,1,0,0,1,5,4,3,0,0
+5,7,Cape May,North Wildwood City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+5,8,Cape May,Ocean City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+5,10,Cape May,Stone Harbor Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+5,11,Cape May,Upper Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,1,1,0,0,0
+5,12,Cape May,West Cape May Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+5,14,Cape May,Wildwood City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+5,16,Cape May,Woodbine Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+6,1,Cumberland,Bridgeton City,3,1,0,0,2,3,3,3,1,1,0,0,0,0,2,2,3,3,3,1,0,0,2,4,0,0,4,0
+6,2,Cumberland,Commercial Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+6,3,Cumberland,Deerfield Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,0,0
+6,4,Cumberland,Downe Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+6,5,Cumberland,Fairfield Twsp,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,0,0,0,0,0
+6,6,Cumberland,Greenwich Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+6,7,Cumberland,Hopewell Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+6,8,Cumberland,Lawrence Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+6,9,Cumberland,Maurice River Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,0,0
+6,10,Cumberland,Millville City,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,4,2,0,2,0
+6,12,Cumberland,Stow Creek Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+6,13,Cumberland,Upper Deerfield Tws,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+6,14,Cumberland,Vineland City,10,5,1,3,1,10,10,11,5,6,1,2,3,4,1,1,10,11,11,6,1,3,1,5,3,0,2,0
+7,1,Essex,Belleville Town,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+7,2,Essex,Bloomfield Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,3,Essex,Caldwell Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+7,4,Essex,Cedar Grove Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,5,Essex,East Orange City,2,1,0,1,0,2,2,3,1,1,0,0,1,2,0,0,2,3,2,1,0,1,0,4,1,0,3,0
+7,6,Essex,Essex Fells Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,7,Essex,Fairfield Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,8,Essex,Glen Ridge Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,9,Essex,Irvington Town,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,1,0,0,1,0
+7,10,Essex,Livingston Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+7,11,Essex,Maplewood Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,12,Essex,Millburn Twsp,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,1,0,1,0,0
+7,13,Essex,Montclair Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+7,14,Essex,Newark City,30,8,3,21,1,33,29,32,8,9,3,4,20,22,1,1,32,35,32,9,3,22,1,25,7,3,14,1
+7,16,Essex,Nutley Town,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,0,0,1,0
+7,17,Essex,Orange City,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,3,0,0,3,0
+7,18,Essex,Roseland Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,19,Essex,South Orange Villag,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,20,Essex,Verona Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+7,21,Essex,West Caldwell Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+7,22,Essex,West Orange Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+8,1,Gloucester,Clayton Boro,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0
+8,2,Gloucester,Deptford Twsp,4,3,1,0,1,5,4,5,3,4,1,1,0,0,1,1,5,6,4,3,1,0,1,1,1,0,0,0
+8,3,Gloucester,East Greenwich Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+8,4,Gloucester,Elk Twsp,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,2,2,2,0,0
+8,5,Gloucester,Franklin Twsp,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,1,0,0,0
+8,6,Gloucester,Glassboro Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,1,0
+8,7,Gloucester,Greenwich Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+8,8,Gloucester,Harrison Twsp,1,1,1,0,0,2,1,1,1,1,1,1,0,0,0,0,2,2,1,1,1,0,0,4,1,3,1,0
+8,9,Gloucester,Logan Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,5,5,0,0,0
+8,10,Gloucester,Mantua Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+8,11,Gloucester,Monroe Twsp,7,4,1,2,0,7,7,8,4,5,1,1,2,2,0,0,7,8,8,5,1,2,0,4,3,0,0,1
+8,13,Gloucester,Newfield Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+8,14,Gloucester,Paulsboro Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,15,Gloucester,Pitman Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,16,Gloucester,South Harrison Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,18,Gloucester,Washington Twsp,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,1,1,0,0
+8,19,Gloucester,Wenonah Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,20,Gloucester,West Deptford Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,2,2,0,0,0
+8,21,Gloucester,Westville Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,22,Gloucester,Woodbury City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,23,Gloucester,Woodbury Heights Bo,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,24,Gloucester,Woolwich Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,1,1,0,0,0
+9,1,Hudson,Bayonne City,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,0,0,0,0,0
+9,3,Hudson,Guttenberg Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+9,4,Hudson,Harrison Town,2,0,1,1,0,2,2,2,0,0,1,1,1,1,0,0,2,2,2,0,1,1,0,0,0,0,0,0
+9,5,Hudson,Hoboken City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+9,6,Hudson,Jersey City,6,2,1,3,0,6,6,7,2,2,1,1,3,4,0,0,6,7,7,2,1,4,0,7,2,0,3,2
+9,7,Hudson,Kearny Town,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,3,2,1,0,1,0,2,2,1,0,0
+9,8,Hudson,North Bergen Twsp,3,2,0,1,0,3,3,4,2,2,0,0,1,2,0,0,3,4,3,2,0,1,0,6,2,0,5,0
+9,9,Hudson,Secaucus Town,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,0,0,0,0,0
+9,10,Hudson,Union City,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,3,0,0,3,0,2,1,0,1,0
+9,11,Hudson,Weehawken Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+9,12,Hudson,West New York Town,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,0,0,0,0,0
+10,1,Hunterdon,Alexandria Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,2,Hunterdon,Bethlehem Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,1,1,0,0,0
+10,3,Hunterdon,Bloomsbury Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+10,6,Hunterdon,Clinton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+10,7,Hunterdon,Delaware Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+10,8,Hunterdon,East Amwell Tws,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+10,9,Hunterdon,Flemington Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+10,10,Hunterdon,Franklin Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,12,Hunterdon,Glen Gardner Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,13,Hunterdon,Hampton Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,14,Hunterdon,High Bridge Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,15,Hunterdon,Holland Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,16,Hunterdon,Kingwood Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+10,18,Hunterdon,Lebanon Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,19,Hunterdon,Lebanon Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+10,20,Hunterdon,Milford Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,21,Hunterdon,Raritan Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,0,0,0,0,0
+10,22,Hunterdon,Readington Twsp,3,3,0,0,0,3,3,3,3,3,0,0,0,0,0,0,3,3,3,3,0,0,0,2,0,0,2,0
+10,24,Hunterdon,Tewksbury Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+10,25,Hunterdon,Union Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+10,26,Hunterdon,West Amwell Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+11,1,Mercer,East Windsor Twsp,2,0,1,1,0,2,2,2,0,0,1,1,1,1,0,0,2,2,2,0,1,1,0,3,2,2,1,0
+11,2,Mercer,Ewing Twsp,4,4,0,1,0,5,4,4,4,4,0,0,1,1,0,0,5,5,4,4,0,1,0,2,1,0,1,0
+11,3,Mercer,Hamilton Twsp,4,1,2,1,0,4,4,5,1,2,2,2,1,1,0,0,4,5,4,1,2,1,0,9,5,1,3,0
+11,4,Mercer,Hightstown Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+11,6,Mercer,Hopewell Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,0,0
+11,7,Mercer,Lawrence Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+11,8,Mercer,Pennington Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+11,11,Mercer,Trenton,4,1,1,2,0,4,4,5,1,1,1,1,2,3,0,0,4,5,4,1,1,2,0,5,1,1,2,1
+11,12,Mercer,Robbinsville Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,1,1,0,0,0
+11,13,Mercer,West Windsor Twp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+11,14,Mercer,Princeton,1,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,1,0,0,1,0
+12,1,Middlesex,Carteret Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,2,0,0,0
+12,2,Middlesex,Cranbury Twsp,4,3,2,0,0,5,4,4,3,3,2,2,0,0,0,0,5,6,4,3,2,0,0,1,0,0,1,0
+12,3,Middlesex,Dunellen Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,4,Middlesex,East Brunswick Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,4,2,0,2,0
+12,5,Middlesex,Edison Twsp,6,4,0,2,0,6,6,7,4,5,0,0,2,2,0,0,6,7,6,4,0,2,0,11,4,2,5,0
+12,7,Middlesex,Highland Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,8,Middlesex,Jamesburg Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,0,1
+12,9,Middlesex,Metuchen Boro,1,1,1,0,0,2,1,1,1,1,1,1,0,0,0,0,2,2,1,1,1,0,0,0,0,0,0,0
+12,10,Middlesex,Middlesex Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,11,Middlesex,Milltown Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,12,Middlesex,Monroe Twsp,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,0,0,0,0,0
+12,13,Middlesex,New Brunswick City,6,3,0,1,2,6,6,7,3,3,0,0,1,1,2,2,6,7,6,3,0,1,2,4,1,1,2,0
+12,14,Middlesex,North Brunswick Tws,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,1,1,0,0,0
+12,15,Middlesex,Old Bridge Twsp,3,0,2,2,0,4,3,4,0,0,2,2,2,2,0,0,4,5,3,0,2,2,0,3,2,1,0,0
+12,16,Middlesex,Perth Amboy City,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,0,0,0,0,0
+12,17,Middlesex,Piscataway Twsp,1,0,0,1,0,1,1,2,0,0,0,0,1,1,0,0,1,2,2,1,0,1,0,1,1,0,0,0
+12,18,Middlesex,Plainsboro Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+12,19,Middlesex,Sayreville Boro,3,3,0,0,0,3,3,4,3,3,0,0,0,0,0,0,3,4,3,3,0,0,0,2,1,0,1,0
+12,20,Middlesex,South Amboy City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+12,21,Middlesex,South Brunswick Tws,5,2,1,2,0,5,5,6,2,3,1,1,2,2,0,0,5,6,5,2,1,2,0,5,2,1,2,0
+12,22,Middlesex,South Plainfield Bo,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+12,23,Middlesex,South River Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0
+12,24,Middlesex,Spotswood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,25,Middlesex,Woodbridge Twsp,8,4,1,3,0,8,8,9,4,5,1,1,3,3,0,0,8,9,9,5,1,3,0,8,6,1,1,0
+13,1,Monmouth,Aberdeen Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+13,3,Monmouth,Allentown Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,4,Monmouth,Asbury Park Cit,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,5,Monmouth,Atlantic Highlands,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0
+13,7,Monmouth,Belmar Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,8,Monmouth,Bradley Beach Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,9,Monmouth,Brielle Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,10,Monmouth,Colts Neck Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,2,2,0,0,0
+13,12,Monmouth,Eatontown Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+13,13,Monmouth,Englishtown Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,16,Monmouth,Freehold Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,17,Monmouth,Freehold Twsp,3,2,1,0,0,3,3,3,2,2,1,1,0,0,0,0,3,4,3,2,1,0,0,1,0,1,0,0
+13,18,Monmouth,Hazlet Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+13,20,Monmouth,Holmdel Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+13,21,Monmouth,Howell Twsp,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,1,0,0,0
+13,23,Monmouth,Keansburg Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+13,24,Monmouth,Keyport Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0
+13,27,Monmouth,Long Branch City,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,2,0,1,1,0
+13,28,Monmouth,Manalapan Twsp,4,3,1,1,0,5,4,4,3,3,1,1,1,1,0,0,5,5,4,3,1,1,0,1,1,0,0,0
+13,29,Monmouth,Manasquan Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,30,Monmouth,Marlboro Twsp,4,3,0,1,0,4,4,4,3,3,0,0,1,1,0,0,4,4,4,3,0,1,0,3,1,1,1,0
+13,31,Monmouth,Matawan Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+13,32,Monmouth,Middletown Twsp,3,2,0,1,0,3,3,4,2,2,0,0,1,1,0,0,3,4,4,3,0,1,0,1,1,0,0,0
+13,33,Monmouth,Millstone Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+13,35,Monmouth,Neptune Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,1,0,0,0,1
+13,36,Monmouth,Neptune City Boro,1,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,0,0,0,0,0
+13,37,Monmouth,Ocean Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,0,0,2,0
+13,38,Monmouth,Oceanport Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,39,Monmouth,Red Bank Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,41,Monmouth,Rumson Boro,1,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,0,0,0,0,0
+13,42,Monmouth,Sea Bright Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,44,Monmouth,Shrewsbury Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,48,Monmouth,Spring Lake Heights,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,49,Monmouth,Tinton Falls Boro,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,1,1,0,0,0
+13,50,Monmouth,Union Beach Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,51,Monmouth,Upper Freehold Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,1,0,0
+13,52,Monmouth,Wall Twsp,5,5,0,0,0,5,5,6,5,5,0,0,0,0,0,0,5,5,5,5,0,0,0,2,1,0,1,0
+13,53,Monmouth,West Long Branch Bo,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,1,Morris,Boonton Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,3,Morris,Butler Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,4,Morris,Chatham Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+14,5,Morris,Chatham Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,6,Morris,Chester Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,7,Morris,Chester Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+14,8,Morris,Denville Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1,1
+14,9,Morris,Dover Town,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+14,10,Morris,East Hanover Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,11,Morris,Florham Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,12,Morris,Hanover Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+14,13,Morris,Harding Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+14,14,Morris,Jefferson Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,2,1,1,0,0,1,1,0,0,0
+14,15,Morris,Kinnelon Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,16,Morris,Lincoln Park Bo,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+14,17,Morris,Madison Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,19,Morris,Mendham Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,20,Morris,Mine Hill Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,21,Morris,Montville Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+14,22,Morris,Morris Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,23,Morris,Morris Plains Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+14,24,Morris,Morristown Town,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,0,0,0,0,0
+14,25,Morris,Mountain Lakes Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,26,Morris,Mount Arlington Bor,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+14,27,Morris,Mount Olive Twsp,3,3,0,0,0,3,3,3,3,3,0,0,0,0,0,0,3,3,3,3,0,0,0,2,1,0,1,0
+14,28,Morris,Netcong Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,29,Morris,Parsippany-Troy Hil,4,3,0,1,0,4,4,5,3,3,0,0,1,1,0,0,4,5,4,3,0,1,0,2,2,0,0,0
+14,30,Morris,Long Hill Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,31,Morris,Pequannock Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+14,32,Morris,Randolph Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,0,0
+14,33,Morris,Riverdale Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,34,Morris,Rockaway Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+14,35,Morris,Rockaway Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+14,36,Morris,Roxbury Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,5,2,1,0,2
+14,38,Morris,Washington Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+14,39,Morris,Wharton Boro,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+15,1,Ocean,Barnegat Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+15,4,Ocean,Beach Haven Bor,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,5,Ocean,Beachwood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,6,Ocean,Berkeley Twsp,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,2,1,2,0,0
+15,7,Ocean,Brick Twsp,5,2,0,2,1,5,5,6,2,3,0,0,2,2,1,1,5,6,6,3,0,2,1,3,3,0,0,0
+15,8,Ocean,Toms River,10,6,1,3,0,10,10,11,6,7,1,1,3,4,0,0,10,11,10,6,1,3,0,18,9,2,10,1
+15,9,Ocean,Eagleswood Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,10,Ocean,Harvey Cedars Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,12,Ocean,Jackson Twsp,5,4,1,1,0,6,5,6,4,5,1,1,1,1,0,0,6,7,5,4,1,1,0,5,5,3,0,0
+15,13,Ocean,Lacey Twsp,5,1,2,2,0,5,5,6,1,1,2,2,2,2,0,0,5,6,6,2,2,2,0,1,0,0,1,0
+15,14,Ocean,Lakehurst Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+15,15,Ocean,Lakewood Twsp,4,1,0,2,1,4,4,5,1,1,0,0,2,2,1,1,4,5,4,1,0,2,1,9,6,2,2,0
+15,16,Ocean,Lavallette Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+15,17,Ocean,Little Egg Harbor T,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+15,18,Ocean,Long Beach Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+15,19,Ocean,Manchester Twsp,4,3,0,1,0,4,4,5,3,4,0,0,1,1,0,0,4,5,4,3,0,1,0,5,4,1,0,0
+15,21,Ocean,Ocean Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,23,Ocean,Pine Beach Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,24,Ocean,Plumsted Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,1,0
+15,26,Ocean,Point Pleasant Beac,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,29,Ocean,Ship Bottom Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,30,Ocean,South Toms River Bo,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+15,31,Ocean,Stafford Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,1,1,0,0,0
+15,33,Ocean,Tuckerton Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+16,1,Passaic,Bloomingdale Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+16,2,Passaic,Clifton City,3,2,0,1,0,3,3,4,2,2,0,0,1,2,0,0,3,4,3,2,0,1,0,4,2,1,1,0
+16,3,Passaic,Haledon Boro,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0
+16,4,Passaic,Hawthorne Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+16,5,Passaic,Little Falls Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+16,7,Passaic,Passaic City,3,2,0,1,0,3,3,3,2,2,0,0,1,1,0,0,3,3,3,2,0,1,0,1,0,0,1,0
+16,8,Passaic,Paterson City,4,1,0,3,0,4,4,5,1,1,0,0,3,4,0,0,4,5,4,1,0,3,0,11,3,2,7,0
+16,9,Passaic,Pompton Lakes Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+16,10,Passaic,Prospect Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+16,11,Passaic,Ringwood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,0,0
+16,12,Passaic,Totowa Boro,1,1,1,0,0,2,1,1,1,1,1,1,0,0,0,0,2,2,1,1,1,0,0,0,0,0,0,0
+16,13,Passaic,Wanaque Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0
+16,14,Passaic,Wayne Twsp,3,2,0,1,0,3,3,4,2,2,0,0,1,1,0,0,3,4,3,2,0,1,0,2,0,0,2,0
+16,15,Passaic,West Milford Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,3,2,1,0,0
+16,16,Passaic,Woodland Park Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,0,0,0,1
+17,1,Salem,Alloway Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+17,2,Salem,Carneys Point Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,1,1,3,0,0
+17,4,Salem,Elsinboro Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+17,5,Salem,Lower Alloways Cree,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+17,6,Salem,Mannington Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,2,0,0,0
+17,7,Salem,Oldmans Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,1,0,1,0
+17,8,Salem,Penns Grove Bor,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+17,9,Salem,Pennsville Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,0,1,0
+17,10,Salem,Pilesgrove Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,1,0,0
+17,11,Salem,Pittsgrove Twsp,4,4,0,0,0,4,4,4,4,4,0,0,0,0,0,0,4,4,4,4,0,0,0,5,5,0,0,0
+17,12,Salem,Quinton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+17,13,Salem,Salem City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+17,14,Salem,Upper Pittsgrove Tw,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,1,0,0
+17,15,Salem,Woodstown Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,1,Somerset,Bedminster Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+18,2,Somerset,Bernards Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,2,0,1,1,0
+18,3,Somerset,Bernardsville Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,4,Somerset,Bound Brook Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,5,Somerset,Branchburg Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,2,2,0,0,0
+18,6,Somerset,Bridgewater Twsp,6,4,0,2,0,6,6,7,4,4,0,0,2,2,0,0,6,7,6,4,0,2,0,2,0,2,0,0
+18,7,Somerset,Far Hills Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,8,Somerset,Franklin Twsp,7,4,2,2,0,8,7,8,4,5,2,2,2,2,0,0,8,9,7,4,2,2,0,3,3,0,0,0
+18,9,Somerset,Green Brook Twsp,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+18,10,Somerset,Hillsborough Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+18,11,Somerset,Manville Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,13,Somerset,Montgomery Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+18,14,Somerset,North Plainfield Bo,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+18,16,Somerset,Raritan Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+18,18,Somerset,Somerville Boro,1,0,0,1,0,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0
+18,20,Somerset,Warren Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,21,Somerset,Watchung Boro,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,0,0,0,0,0
+19,1,Sussex,Andover Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,2,Sussex,Andover Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0
+19,4,Sussex,Byram Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+19,5,Sussex,Frankford Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+19,6,Sussex,Franklin Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+19,7,Sussex,Fredon Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,8,Sussex,Green Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,9,Sussex,Hamburg Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+19,10,Sussex,Hampton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+19,11,Sussex,Hardyston Twsp,2,0,0,2,0,2,2,2,0,0,0,0,2,2,0,0,2,2,2,0,0,2,0,2,0,0,2,0
+19,12,Sussex,Hopatcong Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,13,Sussex,Lafayette Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,14,Sussex,Montague Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,3,2,0,1,0
+19,15,Sussex,Newton Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,16,Sussex,Ogdensburg Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,17,Sussex,Sandyston Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+19,18,Sussex,Sparta Twsp,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,1,1,0,0,0
+19,19,Sussex,Stanhope Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,20,Sussex,Stillwater Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,21,Sussex,Sussex Boro,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+19,22,Sussex,Vernon Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+19,23,Sussex,Walpack Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+19,24,Sussex,Wantage Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,0
+20,1,Union,Berkeley Heights Tw,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0
+20,2,Union,Clark Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,3,Union,Cranford Twsp,1,0,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0
+20,4,Union,Elizabeth City,8,2,0,6,0,8,8,9,2,2,0,0,6,7,0,0,8,9,8,2,0,6,0,7,1,1,5,0
+20,6,Union,Garwood Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,7,Union,Hillside Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,1,0,1,0,0
+20,8,Union,Kenilworth Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,9,Union,Linden City,4,2,0,2,0,4,4,5,2,2,0,0,2,2,0,0,4,5,4,2,0,2,0,3,3,0,0,0
+20,10,Union,Mountainside Boro,1,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,1,0,1,0,0
+20,11,Union,New Providence Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,12,Union,Plainfield City,3,1,1,1,0,3,3,4,1,1,1,1,1,1,0,0,3,4,3,1,1,1,0,5,4,2,0,1
+20,13,Union,Rahway City,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,1,0,1,0,0
+20,14,Union,Roselle Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+20,15,Union,Roselle Park Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,16,Union,Scotch Plains Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+20,17,Union,Springfield Twsp,2,2,0,0,0,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0
+20,18,Union,Summit City,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+20,19,Union,Union Twsp,7,4,1,3,0,8,7,8,4,4,1,1,3,3,0,0,8,9,7,4,1,3,0,4,1,0,3,0
+20,20,Union,Westfield Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1
+21,1,Warren,Allamuchy Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0
+21,2,Warren,Alpha Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,4,Warren,Blairstown Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+21,5,Warren,Franklin Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,6,Warren,Frelinghuysen Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0
+21,7,Warren,Greenwich Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,8,Warren,Hackettstown Town,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0
+21,9,Warren,Hardwick Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,10,Warren,Harmony Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,11,Warren,Hope Twsp,2,1,1,0,0,2,2,2,1,1,1,1,0,0,0,0,2,2,2,1,1,0,0,0,0,0,0,0
+21,12,Warren,Independence Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+21,13,Warren,Knowlton Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,3,1,2,0,0
+21,14,Warren,Liberty Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,15,Warren,Lopatcong Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,16,Warren,Mansfield Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+21,17,Warren,Oxford Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+21,19,Warren,Phillipsburg To,2,1,0,1,0,2,2,2,1,1,0,0,1,1,0,0,2,2,2,1,0,1,0,0,0,0,0,0
+21,20,Warren,Pohatcong Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,21,Warren,Washington Boro,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+21,22,Warren,Washington Twsp,1,1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+21,23,Warren,White Twsp,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,1,0,0
