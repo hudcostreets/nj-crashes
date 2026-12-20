@@ -7,9 +7,10 @@ meta:
   computation:
     cmd: cd ../../.. && python -m census.build
     deps:
-      /census/build.py: 9796c89538f400532e53a48b10d6eaf8
+      /census/build.py: 2390ebd1036b6f9f65daa0e3d47655a0
       /census/fetch.py: 531221207d80a7f7f78f1b8b564a13cb
       /census/harmonize.py: 38d610389c47c8ee5c8a983cf307e2a7
+      /nj_crashes/muni_changes.py: b2a83ee702ab1b2d610244ef85e8a591
       /census/data/nj_cousub_codes.parquet: 005008c40d2c3ca8160547c9d7b04a36
       # `build.py` only *reads* this cache; `census/fetch.py` populates it as a
       # separate manual step against the Census API. Untracked, it made this stage

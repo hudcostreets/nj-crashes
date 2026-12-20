@@ -25,6 +25,7 @@ from census import (
     POP_VAR_ACS, POP_VAR_DEC2000,
 )
 from census.harmonize import NJ_FIPS_TO_CC
+from nj_crashes.muni_changes import CHANGES
 
 # Canonical bundle location — served directly to the FE (matches the
 # `www/public/njdot/cc2mc2mn.json` convention).
@@ -33,21 +34,13 @@ OUT_PQT = join(WWW_CENSUS, 'population.parquet')
 COUSUB_CODES_PQT = join(DATA_DIR, 'nj_cousub_codes.parquet')
 DEC2000_YEAR = 2000
 
-# Pre-merger / pre-rename GEOID → canonical post-merger GEOID.
-# Multiple rows can redirect to one canonical (Princeton Boro+Twp → Princeton);
-# population aggregation handles the sum.
+# Pre-merger / pre-rename GEOID → canonical post-merger GEOID, from the shared list
+# of renames and mergers, plus GEOIDs the Census changed for a town that kept its
+# name. Multiple rows can redirect to one canonical (Princeton Boro+Twp →
+# Princeton); population aggregation handles the sum.
 GEOID_REDIRECTS = {
-    # 2013 Princeton Boro+Twp merger. Census reused the Borough's GEOID for
-    # the merged entity, so only the Twp's GEOID needs redirecting.
-    '3402160915': '3402160900',  # Princeton Twp → Princeton
-    # 2022 Pine Valley dissolution into Pine Hill.
-    '3400758920': '3400758770',
-    # Renames between Decennial 2000 and ACS 2009 (canonical = ACS GEOID):
-    '3401309220': '3401309250',  # Caldwell Boro (Essex) — GEOID changed
-    '3402918130': '3402973125',  # Dover Twp → Toms River Twp (renamed ~2006)
-    '3403179820': '3403182423',  # West Paterson Boro → Woodland Park Boro (~2008)
-    '3402568670': '3402537560',  # South Belmar Boro → Lake Como Boro (~2009)
-    '3402177210': '3402163850',  # Mercer Washington Twp → Robbinsville Twp (~2007)
+    **{c.old_geoid: c.new_geoid for c in CHANGES if c.old_geoid and c.old_geoid != c.new_geoid},
+    '3401309220': '3401309250',  # Caldwell Boro (Essex): new GEOID between Decennial 2000 and ACS 2009
 }
 
 

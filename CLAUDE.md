@@ -17,6 +17,7 @@ There are THREE different municipality coding systems:
 - **NJGIN**: Canonical codes from NJ GIS data (superset of both)
 
 `njdot/harmonize_muni_codes.py` creates mappings between all three systems.
+Town renames and mergers since 1990 (with effective years and Census codes) are one list, `nj_crashes/muni_changes.py`, used by the NJDOT and Census steps.
 
 ## Primary Key Structure
 
@@ -169,7 +170,7 @@ Note: Use `env -u PYTHONPATH` to avoid shadowing PyGithub package.
 
 ### Non-unique 4-field crash PK (Princeton Boro/Twp merger)
 
-**Problem**: `(year, cc, mc, case)` is assumed-unique but isn't — there are **50 collision pairs** (100 rows), all Princeton (`cc=11`, `mc=14`), spanning 2001-2016. Muni-code harmonization (`DOT_MN_FIXES` in `harmonize_muni_codes.py`) collapses `'Princeton Boro'`/`'Princeton Twp'` → `'Princeton'` for all years (the 2013 Boro/Twp merger applied retroactively — spatially exact, since the Borough was a doughnut-hole entirely inside the Township, so merged = exact union with no boundary change). The two pre-merger munis ran independent case-number sequences, so a shared case string collides once both fold to `mc=14`.
+**Problem**: `(year, cc, mc, case)` is assumed-unique but isn't — there are **50 collision pairs** (100 rows), all Princeton (`cc=11`, `mc=14`), spanning 2001-2016. Muni-code harmonization (`harmonize_muni_codes.py`, from the renames and mergers in `nj_crashes/muni_changes.py`) collapses `'Princeton Boro'`/`'Princeton Twp'` → `'Princeton'` for all years (the 2013 Boro/Twp merger applied retroactively — spatially exact, since the Borough was a doughnut-hole entirely inside the Township, so merged = exact union with no boundary change). The two pre-merger munis ran independent case-number sequences, so a shared case string collides once both fold to `mc=14`.
 
 **Why joins are safe anyway**: the pipeline keys on the *raw* DOT code (`mc_dot`) end-to-end — the per-year dedup uses `(cc, mc_dot, case)` (`crashes.py`), and the child→crash FK join resolves `crash_id` via `(year, cc, mc_dot, case)` (`load.py:normalize`), which *is* globally unique. Children carry only `crash_id` (never a 4-field PK), so structural joins can't cross-match. `mc_dot` (raw 9/10/14) is retained on `crashes.parquet` as provenance. **Use `id`/`crash_id` for joins.** The one canonical-`mc`-keyed path is the NJSP↔NJDOT matcher's Pass-0 manual-override lookup (`match_njdot.py`), hardened to pick the highest-`tk` copy on a collision.
 

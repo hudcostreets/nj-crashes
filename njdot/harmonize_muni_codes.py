@@ -7,7 +7,7 @@ Reconciles three coding systems that disagree on (cc, mc) → name pairings:
 
 Pipeline:
 1. Load NJDOT crashes; majority-vote `cc → cn` and `(cc, mc, year) → mn`.
-2. Build `mn21` (most-recent-year mn per (cc, mc)) + manual fixes.
+2. Build `mn21` (most-recent-year mn per (cc, mc)) + manual fixes, renames and mergers.
 3. Load NJSP and NJGIN; normalize type suffixes.
 4. Stem-match each to NJGIN; build `sp2gin` and `dot2gin` parquets.
 5. Merge into a single `names` table with city-full-name preservation
@@ -32,6 +32,7 @@ from utz import Series, err, singleton, sxs
 import njdot
 import njsp
 from nj_crashes import load_munis_geojson
+from nj_crashes.muni_changes import CHANGES
 from nj_crashes.paths import COUNTY_CITY_CODES_PQT
 from nj_crashes.utils.reconcile import ambiguous_mappings, resolve_conflicts
 from njdot import Data
@@ -45,10 +46,9 @@ SUFFIXES = ['Boro', 'City', 'Village', 'Twp', 'Town']
 CITY_STEMS = ['Atlantic', 'Jersey', 'Ocean', 'Union']
 CITIES = [f'{stem} City' for stem in CITY_STEMS]
 
-# Spelling/formatting fixes + post-merger redirects applied to NJDOT names
-# before alignment with NJGIN.
+# Spelling/formatting fixes applied to NJDOT names before alignment with NJGIN
+# (renames and mergers come from `nj_crashes/muni_changes.py`).
 DOT_MN_FIXES = {
-    # Spelling/formatting
     'Ho Ho Kus Boro': 'Ho-Ho-Kus Boro',
     'Mount Ephriam Boro': 'Mount Ephraim Boro',
     'South Orange Village Twp': 'South Orange Twp',
@@ -56,14 +56,6 @@ DOT_MN_FIXES = {
     'Pt Pleasant Beach Boro': 'Point Pleasant Beach Boro',
     'Lower Alloways Crk Twp': 'Lower Alloways Creek Twp',
     'Sandvston Twp': 'Sandyston Twp',
-    # Renames: Morris cc=14 mc=30 was "Passaic Twp" pre-2013 (renamed 1992
-    # but NJDOT didn't pick it up until then).
-    'Passaic Twp': 'Long Hill Twp',
-    # Mergers — collapse pre-merger entities to post-merger names.
-    'Princeton Twp': 'Princeton',  # 2013 Princeton Boro/Twp merger
-    'Princeton Boro': 'Princeton',
-    'Pine Valley Boro': 'Pine Hill Boro',  # 2022 Pine Valley dissolution
-    'Pahaquarry Twp': 'Hardwick Twp',  # 1997 Pahaquarry dissolution (Warren cc=21)
 }
 
 # NJSP-side regex/literal replacements after suffix normalization.
@@ -135,7 +127,7 @@ def resolve_mny(c):
 
 
 def build_mn(mny_uniqs, cc2cn, year_cutoff=None):
-    """Most-recent-year mn per (cc, mc), with DOT_MN_FIXES applied.
+    """Most-recent-year mn per (cc, mc), with DOT_MN_FIXES and renames/mergers applied.
 
     `year_cutoff`: if given, only consider years < cutoff (used to derive pre-2023
     historical mappings for `dot2gin`).
@@ -153,6 +145,8 @@ def build_mn(mny_uniqs, cc2cn, year_cutoff=None):
     )
     for old, new in DOT_MN_FIXES.items():
         mn.loc[mn['mn'] == old, 'mn'] = new
+    for c in CHANGES:
+        mn.loc[(mn['cc'] == c.cc) & (mn['mn'] == c.old), 'mn'] = c.new
     return mn
 
 
