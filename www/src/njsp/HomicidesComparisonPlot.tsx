@@ -52,10 +52,11 @@ type CrashHomicideRow = {
     traffic_deaths: number
     homicides: number
     ratio: number | null
-    /** `fbi`: the FBI's preliminary count, for a year NJSP hasn't published. */
-    homicide_source: 'njsp' | 'fbi'
+    /** `fbi`: the FBI's preliminary count, for a year NJSP hasn't published. Absent from files built before the FBI
+     *  columns existed, whose homicides are all NJSP's. */
+    homicide_source?: 'njsp' | 'fbi'
     /** FBI years: share of NJ's population whose police agencies reported. */
-    homicide_coverage: number | null
+    homicide_coverage?: number | null
 }
 
 // Per-year, per-victim-type NJSP fatal counts. Used to override the
@@ -69,9 +70,10 @@ type YtcRow = {
     cyclist: number
 }
 
-// Query to get crash-homicide data (filtered by county and source)
+// Query to get crash-homicide data (filtered by county and source). `*` rather than named columns, so a file without
+// the FBI columns still loads.
 const crashHomicideQueryFn = (county: string | null, source: CrashSource) => `
-    SELECT year, traffic_deaths, homicides, ratio, homicide_source, homicide_coverage
+    SELECT *
     FROM read_parquet('crash_homicide')
     WHERE source = '${source}'
       AND (${county ? `county = '${county}'` : `county IS NULL OR county = ''`})
