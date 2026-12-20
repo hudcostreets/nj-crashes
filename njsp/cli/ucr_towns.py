@@ -26,7 +26,7 @@ from click import option
 from utz import err
 
 from nj_crashes.muni_changes import CHANGES
-from nj_crashes.paths import COUNTY_HOMICIDES_PQT, CRIME_DATA_DIR, CRIME_DIR, DATA_DIR, HOMICIDES_PQT, SP_TOWNS_PQT
+from nj_crashes.paths import CRIME_DATA_DIR, CRIME_DIR, DATA_DIR, HOMICIDES_PQT, SP_TOWNS_PQT
 from njsp.cli.base import command
 from njsp.crime.agencies import normalize_ori
 
@@ -451,7 +451,7 @@ def match_munis(df: pd.DataFrame) -> pd.DataFrame:
 
 def check(df: pd.DataFrame):
     """Log where towns don't sum to their county's printed total, where a year's two printings differ, and diffs vs.
-    the earlier statewide (`data/homicides.parquet`) and county (`data/county_homicides.parquet`) series."""
+    the earlier statewide series (`data/homicides.parquet`)."""
     key = ['report_year', 'year', 'county']
     tot = df[df.row_type == 'county_total']
     dup = tot[tot.duplicated(key, keep=False)]
@@ -484,13 +484,6 @@ def check(df: pd.DataFrame):
     for y, v in state.items():
         h = hom.get(y)
         err(f'  {y}: county totals sum to {v}; homicides.parquet {h}{"" if v == h else f" (diff {int(v - h):+d})"}')
-    ch = pd.read_parquet(COUNTY_HOMICIDES_PQT).set_index(['year', 'county']).murders
-    ct = latest[latest.row_type == 'county_total'].set_index(['year', 'county']).murders
-    cj = pd.concat([ct.rename('report'), ch.rename('hand')], axis=1, join='inner')
-    cd = cj[cj.report != cj.hand]
-    err(f'County totals vs. county_homicides.parquet: {len(cd)} of {len(cj)} differ')
-    for idx, r in cd.iterrows():
-        err(f'  {idx[0]} {idx[1]}: report {r.report}, county_homicides {r.hand}')
 
 
 @command

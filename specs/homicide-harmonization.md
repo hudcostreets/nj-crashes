@@ -16,7 +16,7 @@ Downstream: the "Car Crash Deaths vs. Homicides" chart (`www/src/njsp/HomicidesC
 The earlier series, now only checks:
 
 - `data/homicides.parquet` (statewide, 1960–2024): built by `crime/nj-crime-stats.ipynb` (2024-11). Through 2019 it's [disastercenter.com]'s NJ crime table, which republishes the FBI's yearly state figures; from 2020, NJSP's workbook totals. That's why it differs from NJSP's own reports in most of 2001–2016.
-- `data/county_homicides.parquet` (by county, 2006–2024): built in a Claude session (`36471c7d01`, 2026-03), from the workbooks for 2018–2024 and from the reports' "Murders by County" map pages for 2006–2017, partly with `pdfplumber` and partly (2010–2012, 2016–2017) read off the page images. No script was committed. The parsed town tables reproduce 250 of its 252 county-years; the other 2 are 2008 values the 2009 report revised.
+- `data/county_homicides.parquet` (by county, 2006–2024; deleted once the model replaced it): 2018–2024 from the workbooks, by `crime/nj-crime-stats.ipynb` (`6aaa91f553`, 2025-06); 2006–2017 added in a Claude session (`36471c7d01`, 2026-03) from the reports' "Murders by County" map pages, partly with `pdfplumber` and partly (2010–2012, 2016–2017) read off the page images, with no script committed. The parsed town tables reproduced 250 of its 252 county-years; the other 2 were 2008 values the 2009 report revised.
 
 [disastercenter.com]: https://www.disastercenter.com/crime/njcrimn.htm
 
@@ -31,7 +31,7 @@ NJSP's reports are in `crime/`: PDFs for 2001–2017 (each also has the prior ye
   - The county totals sum to each report's own statewide MURDER figure. **`data/homicides.parquet` differs from those in most of 2001–2016** (2001 −5, 2013 +3, 2015 −6, 2016 −6, …), so it probably came from another source. The model follows the reports.
 - **NJSP 2017 PDF**: one page per agency (ORI), with 2016 and 2017. NJSP appears as county agencies (`NJ001SP`), and patrolled towns have no rows. Essex's towns sum to 104 against a printed 103 (NJ Transit's 1); Gloucester's sum to 6 against 7 (in the source).
 - **NJSP workbooks, 2018–2024** (`njsp ucr_agencies`): one sheet per county, one block per agency keyed by ORI, with Murder and Months reported. A "County Totals" block closes each sheet.
-  - Agencies sum to NJSP's statewide totals exactly for 2019–2024 (2018: 286 vs. 285), and to `county_homicides.parquet` exactly.
+  - Agencies sum to NJSP's statewide totals exactly for 2019–2024 (2018: 286 vs. 285), and to the County Totals blocks exactly.
   - 2017–2018 write `NJ001SP` for `NJ001SP00` (`normalize_ori`).
   - NJSP's county agencies reported 9 months in 2018 and 2–5 in 2021. In 2022–2023 NJSP reported statewide only (`NJNSP2200`: 4 and 5 murders). 2024 has county rows again.
 - **FBI agencies**: 579 current agencies (488 municipal, 22 State Police, 21 county, 16 university, 32 other). Series exist only for current ORIs, and a month not reported is null, not 0. These are the same ORIs as NJSP's workbooks (577 shared).

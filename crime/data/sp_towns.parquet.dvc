@@ -26,6 +26,6 @@ meta:
       /crime/2017_Uniform_Crime_Report.pdf: e9a5b2f9d87a268a451c9b2e93e1db90
       /data/county-city-codes.parquet: 67b0327a0b64884dbf829d176fdffdb7
     git_deps:
-      /njsp/cli/ucr_towns.py: 2e7be849f9cb5f771d4dadef21b5cfa2d8342600
+      /njsp/cli/ucr_towns.py: 485d8a7ce935c0f7dfd04432549ac34625e703da
       /njsp/crime/agencies.py: c5b433c68c1057f132e94f43a9c3c35712c5f05b
-      /nj_crashes/muni_changes.py: ad1e94824245bb40f120b15bc21601494768f80d
+      /nj_crashes/muni_changes.py: 28b843dcb8d86388903ecfeea2ebe7528ba6c97c

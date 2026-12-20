@@ -13,7 +13,6 @@ PLOTS_DIR = join(PUBLIC_DIR, 'plots')
 PKG_NAME = basename(PKG_DIR)
 
 HOMICIDES_PQT = join(DATA_DIR, 'homicides.parquet')
-COUNTY_HOMICIDES_PQT = join(DATA_DIR, 'county_homicides.parquet')
 CDE_HOMICIDES_PQT = join(DATA_DIR, 'cde_homicides.parquet')
 
 # Homicide model (`specs/homicide-harmonization.md`): NJSP's Uniform Crime Reports live in `crime/`, the tables parsed
