@@ -1,30 +1,30 @@
 outs:
-- md5: 4abd8fe36d6f04dbdfbcde7978ac91ab
-  size: 7451
+- md5: edf679d5b1a9c874c9a664a4fb1d3fc9
+  size: 8713
   hash: md5
   path: crash-homicide.parquet
-- md5: 58bdbc0c5a93600bcd247062c31ce5ee
-  size: 35141
+- md5: c515c5f76b07fd55f346cc86f36fbccd
+  size: 34009
   hash: md5
   path: month-year.parquet
-- md5: 243d199442a476e7c6b06f2be7f0fe42
-  size: 99510
+- md5: 626412c04beed4bfde8b33b56bd5fd56
+  size: 98576
   hash: md5
   path: monthly.parquet
-- md5: 3d474d5c8c8517b46a8901bace8b1877
+- md5: b3315adf99c4e9d9a3d343944d129b0a
   size: 7334
   hash: md5
   path: year-type-county.parquet
-- md5: 4b4100da6a19c47df36ef66f2673da88
-  size: 265165
+- md5: 4b7b523ea38145e29481cf45bf92d5c3
+  size: 261316
   hash: md5
   path: ytd.parquet
 meta:
   computation:
     cmd: njsp update_www_data -f
     deps:
-      /njsp/data/crashes.parquet: dc4fa843f3ea114e9a9dd6be5ca4f562
+      /njsp/data/crashes.parquet: 8afa694facb6863e6bdce645d0943485
       /data/cde_homicides.parquet: de7b4c692bf269098536643f569590a5
     git_deps:
-      /njsp/cli/update_www_data.py: 150b52689e45b5e2f4af5e1f7b60399ddb0a111a
+      /njsp/cli/update_www_data.py: 950a0ecc02d31b48f372fea16068276eccda64f5
       /njsp/homicides.py: 574ae2a75fdaf23cd0802267ac608df95503ff9d
