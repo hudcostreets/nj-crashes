@@ -2,7 +2,7 @@
 
 Writes `crime/data/agency_units.parquet` (each ORI's town / county / state) and `crime/data/homicide_estimates.parquet`
 (long: `year`, `level`, `cc`, `mc`, `ori`, `homicides`, `observed`, `imputed`, `allocated`, plus per-agency sources).
-Logs the estimates against NJSP's published state and county totals and the FBI's statewide series, and a backtest:
+Logs the estimates against the county totals NJSP's reports print (and their sums) and the FBI's statewide series, and a backtest:
 the same model with NJSP's reports dropped, which is all there is for years NJSP hasn't published.
 """
 from os.path import exists
@@ -11,8 +11,8 @@ import pandas as pd
 from utz import err
 
 from nj_crashes.paths import (
-    CDE_HOMICIDES_PQT, COUNTY_CITY_CODES_PQT, COUNTY_HOMICIDES_PQT, FBI_AGENCIES_PQT, FBI_AGENCY_MONTHS_PQT,
-    HOMICIDES_PQT, HOMICIDE_ESTIMATES_PQT, PUBLIC_DIR, SP_AGENCIES_PQT, SP_TOWNS_PQT, CRIME_DATA_DIR,
+    CDE_HOMICIDES_PQT, COUNTY_CITY_CODES_PQT, CRIME_DATA_DIR, FBI_AGENCIES_PQT, FBI_AGENCY_MONTHS_PQT,
+    HOMICIDE_ESTIMATES_PQT, PUBLIC_DIR, SP_AGENCIES_PQT, SP_TOWNS_PQT,
 )
 from njsp.cli.base import command
 from njsp.crime.agencies import agency_units
@@ -36,6 +36,17 @@ def town_populations(years: range) -> pd.DataFrame:
     pop = pop[(pop.level == 'muni') & pop.year.le(years[-1])]
     pop = pop.sort_values('year').drop_duplicates(['cc', 'mc'], keep='last')
     return pop[['cc', 'mc', 'population']].astype(dict(cc='Int8', mc='Int16'))
+
+
+def report_county_totals(sp_towns: pd.DataFrame | None, sp_agencies: pd.DataFrame, cn2cc: pd.Series) -> pd.Series:
+    """NJSP's printed county totals, by `county` (name; the 2018–2021 workbooks' "State Police" sheet is one) and
+    `year`: the latest printing of each year in the PDFs, then the workbooks' "County Totals"."""
+    totals = [sp_agencies[sp_agencies.row_type == 'county_total'][['county', 'year', 'murders']]]
+    if sp_towns is not None:
+        ct = sp_towns[sp_towns.row_type == 'county_total']
+        ct = ct[ct.report_year == ct.year.map(ct.groupby('year').report_year.max())]
+        totals.insert(0, ct[['county', 'year', 'murders']])
+    return pd.concat(totals, ignore_index=True).set_index(['county', 'year']).murders
 
 
 def compare(name: str, est: pd.Series, ref: pd.Series):
@@ -66,14 +77,15 @@ def homicide_model():
 
     err(f'Agency sources by year (ORIs):')
     err(agencies.pivot_table(index='year', columns='source', values='ori', aggfunc='count', fill_value=0).to_string())
-    compare('NJSP statewide', state.set_index('year').homicides, pd.read_parquet(HOMICIDES_PQT).homicides)
+    cn2cc = munis[['cc', 'cn']].drop_duplicates().set_index('cn').cc
+    report = report_county_totals(sp_towns, sp_agencies, cn2cc)
+    compare('NJSP reports, statewide', state.set_index('year').homicides, report.groupby('year').sum())
     cde = pd.read_parquet(CDE_HOMICIDES_PQT)
     compare('FBI statewide', state.set_index('year').homicides, cde.groupby(cde.month.str[:4].astype(int)).homicides.sum())
-    cn = munis[['cc', 'cn']].drop_duplicates().set_index('cn').cc
-    ch = pd.read_parquet(COUNTY_HOMICIDES_PQT)
-    ch = ch.assign(cc=ch.county.map(cn)).set_index(['cc', 'year']).murders
-    d = (counties.set_index(['cc', 'year']).homicides - ch).dropna()
-    err(f'model vs NJSP county tables: {(d.abs() < .5).sum()} of {len(d)} county-years within 0.5; largest gaps:')
+    rc = report.reset_index()
+    rc = rc.assign(cc=rc.county.map(cn2cc)).dropna(subset='cc').astype(dict(cc=int)).set_index(['cc', 'year']).murders
+    d = (counties.set_index(['cc', 'year']).homicides - rc).dropna()
+    err(f'model vs NJSP reports, counties: {(d.abs() < .5).sum()} of {len(d)} county-years within 0.5; largest gaps:')
     err(d[d.abs() >= .5].sort_values(key=abs, ascending=False).head(15).round(1).to_string())
 
     backtest = agency_estimates(

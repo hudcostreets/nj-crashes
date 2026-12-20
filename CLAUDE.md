@@ -17,7 +17,7 @@ There are THREE different municipality coding systems:
 - **NJGIN**: Canonical codes from NJ GIS data (superset of both)
 
 `njdot/harmonize_muni_codes.py` creates mappings between all three systems.
-Town renames and mergers since 1990 (with effective years and Census codes) are one list, `nj_crashes/muni_changes.py`, used by the NJDOT and Census steps.
+Town renames and mergers since 1990 (with effective years and Census codes) are one list, `nj_crashes/muni_changes.py`, used by the NJDOT and Census steps and the homicide parsers.
 
 ## Primary Key Structure
 

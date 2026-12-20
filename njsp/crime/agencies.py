@@ -12,10 +12,10 @@ import re
 
 import pandas as pd
 
-#: Towns merged since the FBI's agency list was made: agency stem → the town it's now part of.
-MERGED = {
-    (4, 'PINE VALLEY'): 'PINE HILL',  # 2022
-}
+from nj_crashes.muni_changes import CHANGES
+
+#: Old town names (`nj_crashes.muni_changes`), as an agency's cleaned name → the town it's now (part of).
+MERGED = {(c.cc, c.old_stem.upper()): c.new_stem.upper() for c in CHANGES}
 #: Name words that say which of two same-stem towns (Freehold Boro / Freehold Twp) an agency is.
 TYPE_WORDS = {
     'TOWNSHIP': 'Twp', 'TWP': 'Twp',

@@ -5,7 +5,9 @@ successor in every year: a renamed town keeps its territory, and a merged town's
 `year` is when the change took effect. Sources pick new names up late (NJDOT wrote "Passaic Twp" until 2013, NJSP's
 crime reports "West Paterson" through 2012), so steps accept either name in any year.
 
-Used for NJDOT's town names (`njdot/harmonize_muni_codes.py`) and the Census's town codes (`census/build.py`).
+Used for NJDOT's town names (`njdot/harmonize_muni_codes.py`), the Census's town codes (`census/build.py`), and NJSP's
+crime reports (`njsp/cli/ucr_towns.py`, `njsp/crime/agencies.py`). With these, every town in NJSP's 2001–2017 crime
+reports, and every police department in NJSP's and the FBI's agency lists, matches a current town.
 """
 import re
 from dataclasses import dataclass

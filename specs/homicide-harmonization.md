@@ -10,8 +10,15 @@ Downstream: the "Car Crash Deaths vs. Homicides" chart (`www/src/njsp/HomicidesC
 
 |          | state                                                             | county                                                                          | agency / town                                                                                             |
 |----------|-------------------------------------------------------------------|---------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| **NJSP** | `data/homicides.parquet` (hand-entered annual totals, 2000–2024) | `data/county_homicides.parquet` (hand-entered, 2006–2024); report county totals | PDFs 2001–2016: per **town**, place of occurrence; 2017 PDF and 2018–2024 workbooks: per **agency** (ORI) |
+| **NJSP** | the reports' printed totals                                       | the reports' county totals                                                      | PDFs 2001–2016: per **town**, place of occurrence; 2017 PDF and 2018–2024 workbooks: per **agency** (ORI) |
 | **FBI**  | `summarized/state/NJ/HOM`, monthly (`cde_homicides`)              | sum of agencies                                                                 | `summarized/agency/{ORI}/HOM`, monthly, 2000– (`fetch_cde_agencies`)                                      |
+
+The earlier series, now only checks:
+
+- `data/homicides.parquet` (statewide, 1960–2024): built by `crime/nj-crime-stats.ipynb` (2024-11). Through 2019 it's [disastercenter.com]'s NJ crime table, which republishes the FBI's yearly state figures; from 2020, NJSP's workbook totals. That's why it differs from NJSP's own reports in most of 2001–2016.
+- `data/county_homicides.parquet` (by county, 2006–2024): built in a Claude session (`36471c7d01`, 2026-03), from the workbooks for 2018–2024 and from the reports' "Murders by County" map pages for 2006–2017, partly with `pdfplumber` and partly (2010–2012, 2016–2017) read off the page images. No script was committed. The parsed town tables reproduce 250 of its 252 county-years; the other 2 are 2008 values the 2009 report revised.
+
+[disastercenter.com]: https://www.disastercenter.com/crime/njcrimn.htm
 
 NJSP's reports are in `crime/`: PDFs for 2001–2017 (each also has the prior year's figures), workbooks for 2018–2024. NJSP publishes a year about 14 months after it ends; the 2024 workbook is dated 2026-02-24.
 
@@ -43,6 +50,8 @@ Every ORI in either source gets a `level`:
 - **county** (63): sheriffs, prosecutors, county police, universities, parks.
 - **state** (10): `NJNSP2200`, NJ Transit, Port Authority, Corrections and other agencies without a county.
 
+**Renames and mergers** (`nj_crashes/muni_changes.py`: Dover Twp → Toms River, West Paterson → Woodland Park, Princeton Boro + Twp → Princeton, …) fold old names onto today's towns in every year. Sources adopt new names late: NJSP's reports printed "West Paterson" through 2012, four years after the rename.
+
 **Town**: `(cc, mc)` in the site's muni codes (`data/county-city-codes.parquet`; Princeton is `mc=14` in all years). 79 towns have no police department of their own and are patrolled by NJSP (Sussex 13, Cumberland 11, Hunterdon 11, Warren 9, Burlington 8, Salem 7, …).
 
 ## Model (`njsp/crime/model.py`, `njsp homicide_model`)
@@ -59,15 +68,12 @@ Per ORI and year, the same way in every year:
 5. **Towns** are the sum of their police departments.
    - Patrolled towns get their own PDF count for 2001–2016, then a population share of NJSP's estimate for the county (`allocated`).
    - **Counties** are the sum of their agencies (statewide agencies excluded). The **state** is the sum of all agencies.
-6. **Checks**, logged on every run: statewide vs. `homicides.parquet` and the FBI's statewide series, counties vs. NJSP's county tables, and a backtest without NJSP.
+6. **Checks**, logged on every run: counties and their sum vs. the county totals the reports print, statewide vs. the FBI's statewide series, and a backtest without NJSP.
 
 Results (2026-12-20):
 
-- **Statewide** matches NJSP's published totals within 6 every year, and exactly for 2003–04, 2011, 2017, 2019–20 and 2022.
-  - Most differences are the PDF-vs-`homicides.parquet` ones above.
-  - 2021's +6.2 is months agencies didn't report even to NJSP.
-  - 2025 is 184.5 (184 reported, 0.5 imputed).
-- **Counties**: 383 of 399 county-years are within 0.5 of NJSP's tables. The rest:
+- **Statewide** equals the reports' printed totals (summed over counties) in every year but three: 2021 +6.2, 2023 +0.6, 2024 +0.5, the months agencies didn't report even to NJSP, filled. 2025 is 184.5 (184 reported, 0.5 imputed).
+- **Counties**: 488 of 504 county-years (2001–2024) are within 0.5 of the reports' county totals. The rest:
   - Essex, Mercer and Hudson are −1 in some of 2021–24. These are statewide agencies, which NJSP files under their headquarters county.
   - Cumberland is +1.4 to +2.5 in 2021–23, from filling in NJSP's partial reporting.
   - Mercer 2019 is −3.

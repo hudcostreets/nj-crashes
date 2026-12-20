@@ -25,6 +25,7 @@ import pandas as pd
 from click import option
 from utz import err
 
+from nj_crashes.muni_changes import CHANGES
 from nj_crashes.paths import COUNTY_HOMICIDES_PQT, CRIME_DATA_DIR, CRIME_DIR, DATA_DIR, HOMICIDES_PQT, SP_TOWNS_PQT
 from njsp.cli.base import command
 from njsp.crime.agencies import normalize_ori
@@ -57,14 +58,7 @@ AGENCY_YEARS = {2017}
 NARROW_YEARS = {2001, 2002, 2003, 2008, 2009, 2010, 2011, 2012, 2013, 2015}
 
 # Old or folded names → the stem `county-city-codes.parquet` uses now, per county code.
-RENAMES = {
-    (11, 'princeton'): 'princeton',  # Borough and Township merged in 2013; both fold into today's Princeton
-    (4, 'pine valley'): 'pine hill',  # dissolved into Pine Hill in 2022
-    (15, 'dover'): 'toms river',  # renamed 2006
-    (11, 'washington'): 'robbinsville',  # renamed 2007
-    (16, 'west paterson'): 'woodland park',  # renamed 2008
-    (13, 'south belmar'): 'lake como',  # renamed 2005
-}
+RENAMES = {(c.cc, c.old_stem.lower()): c.new_stem.lower() for c in CHANGES}
 
 ROW_RE = re.compile(r'^(?P<name>[^\d]*?)\s*\b(?P<year>(?:19|20)\d\d)\S*\s+(?P<rest>.+)$')
 COUNTY_RE = re.compile(r'^([A-Z][A-Z ]+?) COUNTY$')
@@ -457,7 +451,7 @@ def match_munis(df: pd.DataFrame) -> pd.DataFrame:
 
 def check(df: pd.DataFrame):
     """Log where towns don't sum to their county's printed total, where a year's two printings differ, and diffs vs.
-    the hand-entered statewide (`data/homicides.parquet`) and county (`data/county_homicides.parquet`) counts."""
+    the earlier statewide (`data/homicides.parquet`) and county (`data/county_homicides.parquet`) series."""
     key = ['report_year', 'year', 'county']
     tot = df[df.row_type == 'county_total']
     dup = tot[tot.duplicated(key, keep=False)]

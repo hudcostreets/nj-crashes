@@ -19,9 +19,8 @@ meta:
       /njsp/data/muni_codes.parquet: 53133a7e3f7e7bca771342f467659948
       /www/public/census/population.parquet: 43f4984abe9bfc9f9b6d6d79d6ab7fbf
       /data/cde_homicides.parquet: de7b4c692bf269098536643f569590a5
-      /data/homicides.parquet: 7cc20cb091bad3d82e84a1a4c42e4212
-      /data/county_homicides.parquet: ee1092b410e0cf9bb521c0eebcdec6d7
     git_deps:
-      /njsp/cli/homicide_model.py: 876700ce9c1d22b8274c0539ed627718e70f230c
+      /njsp/cli/homicide_model.py: 673febb6b6591d35632bb4ea93a8d811126754ef
       /njsp/crime/model.py: c464bc11a4bccedc66d7a4bc829fea588a56af3e
-      /njsp/crime/agencies.py: 3f8e9622b71ef5da6aea0bebbbedbdc4a627e506
+      /njsp/crime/agencies.py: c5b433c68c1057f132e94f43a9c3c35712c5f05b
+      /nj_crashes/muni_changes.py: 28b843dcb8d86388903ecfeea2ebe7528ba6c97c
