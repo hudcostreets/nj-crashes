@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { Annotations, Layout, PlotData } from "plotly.js"
 import { useDb, useQuery, useQueryState } from "@/src/lib/DuckDbContext"
@@ -13,6 +13,7 @@ import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
 import { repoWithOwner } from "@/src/github"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
+import { useElementWidth } from "@/src/hooks/useElementWidth"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { useUrlState, boolParam } from "use-prms"
 import { getPopulation, usePopulation } from "@/src/census/usePopulation"
@@ -233,8 +234,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     const [showPop, setShowPop] = useUrlState<boolean>('pop', boolParam)
     const isMonthly = timeGranularity === 'month'
     const effectivePerCapita = perCapita
-    const containerRef = useRef<HTMLDivElement>(null)
-    const [containerWidth, setContainerWidth] = useState(800)  // Default to reasonable width before ResizeObserver fires
+    // In state (not a ref), so the effects below run once the container mounts, after the loading state.
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const containerWidth = useElementWidth(container, 800)  // Default to reasonable width before ResizeObserver fires
     const [rundate, setRundate] = useState<string | null>(null)
     const [refreshSha, setRefreshSha] = useState<string | null>(null)
 
@@ -246,26 +248,12 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         ? new Date(rundate).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: 'UTC' })
         : null
 
-    // Track container width for responsive annotation sizing
-    useEffect(() => {
-        const container = containerRef.current
-        if (!container) return
-
-        const updateWidth = () => setContainerWidth(container.clientWidth)
-        updateWidth()
-
-        const observer = new ResizeObserver(updateWidth)
-        observer.observe(container)
-        return () => observer.disconnect()
-    }, [])
-
     // Pin the unified hover label at a constant y so it doesn't bob up/down
     // with bar heights as the user moves across x. Plotly anchors the label
     // to the topmost trace value at each x; we override its SVG `transform`
     // attribute with a CSS transform (which wins per spec), so Plotly's
     // re-renders don't fight back.
     useEffect(() => {
-        const container = containerRef.current
         if (!container) return
         const ANCHOR_Y = 24  // pixels from plot top
         const reposition = (lg: SVGGElement) => {
@@ -289,7 +277,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             attributeFilter: ['transform'],
         })
         return () => observer.disconnect()
-    }, [])
+    }, [container])
 
     // Load data sources
     const ytcDb = useRegisteredParquetDb({ db, table: "ytc", url: YtcParquet })
@@ -904,7 +892,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     const prior365 = windowSum('prior')
 
     return (
-        <div ref={containerRef}>
+        <div ref={setContainer}>
             <h2 id={id}>
                 <SectionLink id={id}>Car Crash Deaths</SectionLink>
             </h2>
