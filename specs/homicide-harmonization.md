@@ -45,7 +45,7 @@ Every ORI in either source gets a `level`:
 - **town** (488): a municipal police department, name-matched to its town within the county.
   - 455 match by name, 31 need a type word to decide between same-stem towns, and 2 use the ORI's town code (Shrewsbury Boro, Boonton Town).
   - The ORI's digits are old NJSP/UCR town codes, not the site's, so they only break ties. Where both exist, they agree for all 453 name matches.
-  - Pine Hill has two ORIs, because Pine Valley merged into it.
+  - Pine Hill has two ORIs, because Pine Valley merged into it (2022). A department of a town that merged away (`muni_changes`) has no rows from the merger on (`merged_away`).
 - **njsp** (21): `NJ0ccSP00`, the NJSP agency in county `cc`, covering the towns it patrols.
 - **county** (63): sheriffs, prosecutors, county police, universities, parks.
 - **state** (10): `NJNSP2200`, NJ Transit, Port Authority, Corrections and other agencies without a county.
@@ -63,7 +63,8 @@ Per ORI and year, the same way in every year:
    - NJSP 2017–2024: each agency's count and months reported.
    - FBI: each agency's monthly counts and how many months were reported.
 2. **The source covering more months wins; on a tie, NJSP's.** Where both are complete they nearly always agree. 2021 is the exception, and there NJSP's annual compilation is the later and fuller one.
-3. **Unreported months** are filled at the agency's own monthly rate over its chosen observations within ±2 years (all years if none), kept apart as `imputed`.
+3. **Unreported months** are filled at the agency's own monthly rate over its chosen observations within ±2 years (all years if none), kept apart as `imputed`. A flat rate, not a trend. NJSP's statewide agency is two series: its own few cases, and (2022–2023) all of NJSP's (`rate_keys`); one rate for both had put 1.9 of the counties' cases into its unreported 2021 months.
+   - How much: 5.6 homicides over all 25 years (of ~8,700). 4.1 of them are the State Police's county agencies in 2021, which reported 5 months; then Kearny 2024 (4 months, 0.4), Manchester 2021 (0.4), Howell 2025 (0.2). Many small departments reported part of a year or none (2021–2025: 349 town-years in 178 towns, 36 with no reports), but at a rate of about 0, so nothing is filled.
 4. **NJSP's 2022–2023 statewide count** is split among its county agencies in proportion to their expected counts (`allocated`).
 5. **Towns** are the sum of their police departments.
    - Patrolled towns get their own PDF count for 2001–2016, then a population share of NJSP's estimate for the county (`allocated`).
@@ -72,7 +73,7 @@ Per ORI and year, the same way in every year:
 
 Results (2026-12-20):
 
-- **Statewide** equals the reports' printed totals (summed over counties) in every year but three: 2021 +6.2, 2023 +0.6, 2024 +0.5, the months agencies didn't report even to NJSP, filled. 2025 is 184.5 (184 reported, 0.5 imputed).
+- **Statewide** equals the reports' printed totals (summed over counties) in every year but three: 2021 +4.3, 2023 +1.1, 2024 +0.5, the months agencies didn't report even to NJSP, filled. 2025 is 184.5 (184 reported, 0.5 imputed).
 - **Counties**: 488 of 504 county-years (2001–2024) are within 0.5 of the reports' county totals. The rest:
   - Essex, Mercer and Hudson are −1 in some of 2021–24. These are statewide agencies, which NJSP files under their headquarters county.
   - Cumberland is +1.4 to +2.5 in 2021–23, from filling in NJSP's partial reporting.
@@ -89,7 +90,7 @@ Results (2026-12-20):
 - `sp_towns.parquet` (DVC), from `njsp ucr_towns`. Columns: `year, report_year, county, cc, mc, name, ori, murders, population, row_type (town / agency / county_total / state_total), checked, ocr`.
 - `sp_agencies.parquet` (DVC), from `njsp ucr_agencies`. Columns: `year, county, ori, agency, population, murders, clearances, months, row_type, report_date`.
 - `fbi_agencies.parquet`, `fbi_agency_months.parquet` (git), from `njsp fetch_cde_agencies`.
-- `agency_units.parquet`, `homicide_estimates.parquet` (DVC), from `njsp homicide_model`. The estimates are long, with columns `year, level (agency / town / county / state), cc, mc, ori, observed, imputed, allocated, homicides, source, sp, sp_months, fbi, fbi_months, njsp_patrolled`.
+- `agency_units.parquet`, `homicide_estimates.parquet` (DVC), from `njsp homicide_model`. The estimates are long, with columns `year, level (agency / town / county / state), cc, mc, ori, observed, imputed, allocated, homicides, months, source, sp, sp_months, fbi, fbi_months, njsp_patrolled`. `months` (agencies and towns): the months the reports cover; a town's is its departments' fewest, or for a patrolled town from 2017 its NJSP agency's (2022–2023: the statewide report's).
 
 ## Pipeline
 
@@ -104,9 +105,12 @@ Results (2026-12-20):
 - `crash-homicide.parquet`: NJSP traffic deaths vs. the model at state, county and town level (`mc` on town rows); NJDOT statewide.
   - `homicides_filled` is the imputed + allocated part.
   - `homicides_source` is `fbi` for years NJSP hasn't published.
-  - `njsp_patrolled` is set on town rows.
+  - `njsp_patrolled` is set on town rows; `njsp_county_homicides` and `njsp_share` on patrolled towns' rows.
+  - `homicides_months` is set on town rows.
 - The chart shows the filled part hatched, with "X homicides (Y estimated)" on hover.
-- Town pages now have the chart. There's no ratio where homicides are under 1 (a town's fraction of an estimate).
+- Town pages now have the chart.
+- Ratio: deaths over homicides summed over 1, 3 or 5 years (picker), by default the shortest whose noise √(1/deaths + 1/homicides) is typically ≤ 35%. None where a window has under 1 homicide. Where estimates move it 3% or more, a band rises to the ratio of reported homicides only.
+- Town years whose reports cover under 12 months get a shaded column and a note in the annotation panel (⚑ partial, ⚠ none). A year with no reports shows no bar, and ratio windows skip it.
 
 ## Later: crashes ↔ police departments
 
