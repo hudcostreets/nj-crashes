@@ -1,6 +1,6 @@
 outs:
-- md5: 944e205470cf0229a3ddcc1c215c9022
-  size: 47228
+- md5: a373a420c34f032927918e1877e99843
+  size: 48969
   hash: md5
   path: homicide_estimates.parquet
 - md5: 0dee1983f439bda636677cf43a60d8a8
@@ -20,7 +20,7 @@ meta:
       /www/public/census/population.parquet: 43f4984abe9bfc9f9b6d6d79d6ab7fbf
       /data/cde_homicides.parquet: de7b4c692bf269098536643f569590a5
     git_deps:
-      /njsp/cli/homicide_model.py: 673febb6b6591d35632bb4ea93a8d811126754ef
-      /njsp/crime/model.py: c464bc11a4bccedc66d7a4bc829fea588a56af3e
+      /njsp/cli/homicide_model.py: 063947435195e6b9d48dd9e91cd7f0422e50ed0e
+      /njsp/crime/model.py: 8606edc8c93c8cda0a2526859924485008cc301d
       /njsp/crime/agencies.py: c5b433c68c1057f132e94f43a9c3c35712c5f05b
       /nj_crashes/muni_changes.py: 28b843dcb8d86388903ecfeea2ebe7528ba6c97c
