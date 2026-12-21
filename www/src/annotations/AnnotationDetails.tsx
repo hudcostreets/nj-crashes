@@ -103,7 +103,7 @@ export function AnnotationBody({
                             </ul>
                         )}
                         <div className={css.bodyMeta}>
-                            Note by {a.authored.author} · {a.authored.date}
+                            Note by {a.authored.author}{a.authored.date && <> · {a.authored.date}</>}
                         </div>
                     </div>
                 </div>
