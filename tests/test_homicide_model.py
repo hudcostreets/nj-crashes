@@ -2,7 +2,16 @@ import pandas as pd
 from pandas.testing import assert_frame_equal
 
 from njsp.crime.agencies import clean, normalize_ori, ori_town_code
-from njsp.crime.model import Inputs, aggregate, allocate_njsp_statewide, choose, impute, sp_town_years, town_estimates
+from njsp.crime.model import (
+    Inputs,
+    aggregate,
+    allocate_njsp_statewide,
+    choose,
+    impute,
+    rate_keys,
+    sp_town_years,
+    town_estimates,
+)
 
 # Two counties: county 1 has a police department in town 1 (two ORIs, as Pine Hill has) and NJSP patrolling towns 2
 # and 3; county 2 has one town with a police department.
@@ -80,6 +89,37 @@ def test_impute():
         ['B', 2023, 1., 12.],
         ['B', 2024, 1., 12.],
         ['B', 2025, 1., 12.],
+    ]
+
+
+def test_impute_njsp_statewide():
+    df = pd.DataFrame(
+        [
+            # NJSP's statewide agency reports none of its own cases; in 2022–2023 it reported all of NJSP's (its county
+            # agencies have no NJSP rows then). 2021's 10 missing months are filled at its own rate (0), and 2023's 2 at
+            # its statewide rate (11 in 22 months), not a blend of the two.
+            ('NJNSP2200', 2020, 0, 0., 12),
+            ('NJNSP2200', 2021, 0, 0., 2),
+            ('NJNSP2200', 2022, 6, 6., 12),
+            ('NJNSP2200', 2023, 5, 5., 10),
+            # A county agency: 3 in 18 months
+            ('NJ001SP00', 2020, 2, 2., 12),
+            ('NJ001SP00', 2021, 1, 1., 6),
+            ('NJ001SP00', 2022, None, 0., 0),
+            ('NJ001SP00', 2023, None, 0., 0),
+        ],
+        columns=['ori', 'year', 'sp', 'observed', 'months'],
+    ).astype(dict(sp='Int32'))
+    df = impute(df.assign(rate_key=rate_keys(df, UNITS)))
+    assert df[['ori', 'year', 'rate', 'imputed']].values.tolist() == [
+        ['NJ001SP00', 2020, 1 / 6, 0.],
+        ['NJ001SP00', 2021, 1 / 6, 1.],
+        ['NJ001SP00', 2022, 1 / 6, 2.],
+        ['NJ001SP00', 2023, 1 / 6, 2.],
+        ['NJNSP2200', 2020, 0., 0.],
+        ['NJNSP2200', 2021, 0., 0.],
+        ['NJNSP2200', 2022, .5, 0.],
+        ['NJNSP2200', 2023, .5, 1.],
     ]
 
 

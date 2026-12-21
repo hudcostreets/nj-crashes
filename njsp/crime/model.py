@@ -9,7 +9,8 @@ The model works per agency (ORI) and year, the same way in every year:
    each agency's monthly counts, a month it didn't report being null.
 2. The source covering more months wins; on a tie, NJSP's (its annual compilation is later than what the FBI got).
 3. Months the winner lacks are filled at the agency's own monthly rate over the winning observations within
-   `WINDOW` years (both sources), kept apart as `imputed`.
+   `WINDOW` years (both sources), kept apart as `imputed`. NJSP's statewide agency in the years it reported for all
+   of NJSP (step 4) is a series of its own.
 4. In 2022–2023 NJSP reported its own cases statewide (`NJNSP2200`), with no per-county rows; that count is split
    among its county agencies in proportion to their expected counts (`allocated`).
 
@@ -110,24 +111,42 @@ def choose(obs: pd.DataFrame) -> pd.DataFrame:
 
 def impute(df: pd.DataFrame, window: int = WINDOW) -> pd.DataFrame:
     """Add `rate` (monthly, from the chosen observations within `window` years) and `imputed` (`rate` × months
-    missing)."""
+    missing). Rows sharing a `rate_key` (default: `ori`) are one series."""
     df = df.sort_values(['ori', 'year']).copy()
-    rates = []
-    for _, g in df.groupby('ori', sort=False):
+    keys = df.rate_key if 'rate_key' in df else df.ori
+    rates = pd.Series(0., index=df.index)
+    for _, g in df.groupby(keys, sort=False):
         years = g.year.to_numpy()
         counts = g.observed.to_numpy()
         months = g.months.to_numpy()
-        for y in years:
+        for idx, y in zip(g.index, years):
             near = np.abs(years - y) <= window
             m = months[near].sum()
             if m == 0:
                 m, c = months.sum(), counts.sum()
             else:
                 c = counts[near].sum()
-            rates.append(c / m if m else 0.)
+            rates[idx] = c / m if m else 0.
     df['rate'] = rates
     df['imputed'] = df.rate * (12 - df.months)
     return df
+
+
+def njsp_statewide_years(df: pd.DataFrame, units: pd.DataFrame) -> list[int]:
+    """Years NJSP reported its cases statewide only: its statewide agency has an NJSP row, its county agencies none."""
+    county_oris = set(units[units.level == 'njsp'].ori)
+    state = set(df[(df.ori == NJSP_STATEWIDE) & df.sp.notna()].year)
+    counties = set(df[df.ori.isin(county_oris) & df.sp.notna()].year)
+    return sorted(state - counties)
+
+
+def rate_keys(df: pd.DataFrame, units: pd.DataFrame) -> pd.Series:
+    """Per row, the series whose observations set its monthly rate: its agency's, except NJSP's statewide agency in
+    the years it reported all of NJSP's cases (`njsp_statewide_years`), a series of its own. In other years it reports
+    only its own cases (none, so far), and filling its unreported months at the statewide rate double-counted the
+    county agencies' cases (2021: 1.9)."""
+    statewide = (df.ori == NJSP_STATEWIDE) & df.year.isin(njsp_statewide_years(df, units))
+    return df.ori.where(~statewide, f'{NJSP_STATEWIDE}:statewide')
 
 
 def allocate_njsp_statewide(df: pd.DataFrame, units: pd.DataFrame) -> pd.DataFrame:
@@ -136,11 +155,10 @@ def allocate_njsp_statewide(df: pd.DataFrame, units: pd.DataFrame) -> pd.DataFra
     df = df.copy()
     df['allocated'] = 0.
     county_oris = set(units[units.level == 'njsp'].ori)
-    for year, g in df.groupby('year'):
+    for year in njsp_statewide_years(df, units):
+        g = df[df.year == year]
         state = g[g.ori == NJSP_STATEWIDE]
         counties = g[g.ori.isin(county_oris)]
-        if state.empty or state.sp.isna().all() or counties.sp.notna().any():
-            continue
         total = float(state.observed.iloc[0] + state.imputed.iloc[0])
         expected = 12 * counties.rate
         shares = expected / expected.sum() if expected.sum() else pd.Series(1 / len(counties), index=counties.index)
@@ -156,7 +174,7 @@ def agency_estimates(inputs: Inputs, years: range) -> pd.DataFrame:
     """Per ORI and year: the observations, `source`, `observed`, `months`, `rate`, `imputed`, `allocated`,
     `homicides` (their sum)."""
     df = choose(observations(inputs, years))
-    df = impute(df)
+    df = impute(df.assign(rate_key=lambda d: rate_keys(d, inputs.units))).drop(columns='rate_key')
     df = allocate_njsp_statewide(df, inputs.units)
     df['homicides'] = df.observed + df.imputed + df.allocated
     return df.merge(inputs.units[['ori', 'level', 'cc', 'mc']], on='ori', how='left')
