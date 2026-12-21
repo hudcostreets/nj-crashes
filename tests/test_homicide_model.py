@@ -8,6 +8,7 @@ from njsp.crime.model import (
     allocate_njsp_statewide,
     choose,
     impute,
+    merged_away,
     rate_keys,
     sp_town_years,
     town_estimates,
@@ -17,15 +18,15 @@ from njsp.crime.model import (
 # and 3; county 2 has one town with a police department.
 UNITS = pd.DataFrame(
     [
-        ('NJ0010100', 'town', 1, 1),
-        ('NJ0010199', 'town', 1, 1),
-        ('NJ001SP00', 'njsp', 1, None),
-        ('NJ0010000', 'county', 1, None),
-        ('NJ0020100', 'town', 2, 1),
-        ('NJ002SP00', 'njsp', 2, None),
-        ('NJNSP2200', 'state', None, None),
+        ('NJ0010100', 'Pine Hill Police Department', 'town', 1, 1),
+        ('NJ0010199', 'Pine Hill Township Police Department', 'town', 1, 1),
+        ('NJ001SP00', 'State Police: Atlantic County', 'njsp', 1, None),
+        ('NJ0010000', 'Atlantic County Prosecutor', 'county', 1, None),
+        ('NJ0020100', 'Allendale Police Department', 'town', 2, 1),
+        ('NJ002SP00', 'State Police: Bergen County', 'njsp', 2, None),
+        ('NJNSP2200', 'State Police', 'state', None, None),
     ],
-    columns=['ori', 'level', 'cc', 'mc'],
+    columns=['ori', 'agency', 'level', 'cc', 'mc'],
 ).astype(dict(cc='Int8', mc='Int16'))
 
 
@@ -92,6 +93,19 @@ def test_impute():
     ]
 
 
+def test_merged_away():
+    units = pd.DataFrame(
+        [
+            ('NJ0042800', 'Pine Hill Police Department', 'town', 4, 28),
+            # Pine Valley merged into Pine Hill in 2022; its department is Pine Hill's town's from the start
+            ('NJ0042900', 'Pine Valley Police Department', 'town', 4, 28),
+            ('NJ1100900', 'Princeton Police Department', 'town', 11, 14),
+        ],
+        columns=['ori', 'agency', 'level', 'cc', 'mc'],
+    )
+    assert merged_away(units).to_dict() == {'NJ0042900': 2022}
+
+
 def test_impute_njsp_statewide():
     df = pd.DataFrame(
         [
@@ -126,23 +140,24 @@ def test_impute_njsp_statewide():
 def test_allocate_njsp_statewide():
     df = pd.DataFrame(
         [
-            # 2022: NJSP reported 6 statewide, nothing per county; county 1's agency has 3× county 2's rate
-            ('NJNSP2200', 2022, 6, 'sp', 6., 0., 0.),
-            ('NJ001SP00', 2022, None, 'fbi', 1., 0., .75),
-            ('NJ002SP00', 2022, None, 'none', 0., 0., .25),
+            # 2022: NJSP reported 6 statewide over 10 months, nothing per county; county 1's agency has 3× county 2's
+            # rate. The counties' estimates cover the statewide report's 10 months.
+            ('NJNSP2200', 2022, 6, 'sp', 6., 0., 0., 10),
+            ('NJ001SP00', 2022, None, 'fbi', 1., 0., .75, 4),
+            ('NJ002SP00', 2022, None, 'none', 0., 0., .25, 0),
             # 2024: per-county rows again; nothing to allocate
-            ('NJ001SP00', 2024, 2, 'sp', 2., 0., .75),
-            ('NJ002SP00', 2024, 1, 'sp', 1., 0., .25),
+            ('NJ001SP00', 2024, 2, 'sp', 2., 0., .75, 12),
+            ('NJ002SP00', 2024, 1, 'sp', 1., 0., .25, 12),
         ],
-        columns=['ori', 'year', 'sp', 'source', 'observed', 'imputed', 'rate'],
+        columns=['ori', 'year', 'sp', 'source', 'observed', 'imputed', 'rate', 'months'],
     ).astype(dict(sp='Int32'))
     df = allocate_njsp_statewide(df, UNITS)
-    assert df[['ori', 'year', 'source', 'observed', 'allocated']].values.tolist() == [
-        ['NJNSP2200', 2022, 'allocated_to_counties', 0., 0.],
-        ['NJ001SP00', 2022, 'sp_statewide', 0., 4.5],
-        ['NJ002SP00', 2022, 'sp_statewide', 0., 1.5],
-        ['NJ001SP00', 2024, 'sp', 2., 0.],
-        ['NJ002SP00', 2024, 'sp', 1., 0.],
+    assert df[['ori', 'year', 'source', 'observed', 'allocated', 'months']].values.tolist() == [
+        ['NJNSP2200', 2022, 'allocated_to_counties', 0., 0., 10],
+        ['NJ001SP00', 2022, 'sp_statewide', 0., 4.5, 10],
+        ['NJ002SP00', 2022, 'sp_statewide', 0., 1.5, 10],
+        ['NJ001SP00', 2024, 'sp', 2., 0., 12],
+        ['NJ002SP00', 2024, 'sp', 1., 0., 12],
     ]
 
 
@@ -196,14 +211,14 @@ def test_sp_town_years():
 def test_town_estimates():
     agencies = pd.DataFrame(
         [
-            ('NJ0010100', 2016, 3., 0., 0.),
-            ('NJ0010199', 2016, 0., 0., 0.),
-            ('NJ001SP00', 2016, 2., 0., 0.),
-            ('NJ0010100', 2024, 2., 1., 0.),
-            ('NJ0010199', 2024, 1., 0., 0.),
-            ('NJ001SP00', 2024, 4., 0., 0.),
+            ('NJ0010100', 2016, 3., 0., 0., 12),
+            ('NJ0010199', 2016, 0., 0., 0., 12),
+            ('NJ001SP00', 2016, 2., 0., 0., 12),
+            ('NJ0010100', 2024, 2., 1., 0., 8),
+            ('NJ0010199', 2024, 1., 0., 0., 12),
+            ('NJ001SP00', 2024, 4., 0., 0., 5),
         ],
-        columns=['ori', 'year', 'observed', 'imputed', 'allocated'],
+        columns=['ori', 'year', 'observed', 'imputed', 'allocated', 'months'],
     )
     agencies['homicides'] = agencies.observed + agencies.imputed + agencies.allocated
     agencies = agencies.merge(UNITS, on='ori')
@@ -212,15 +227,17 @@ def test_town_estimates():
     )
     inputs = Inputs(units=UNITS, fbi_months=None, sp_agencies=None, sp_towns=SP_TOWNS, populations=populations)
     df = town_estimates(agencies, inputs)
-    assert df[['cc', 'mc', 'year', 'observed', 'imputed', 'allocated', 'homicides', 'njsp_patrolled']].values.tolist() == [
-        # Town 1's two ORIs summed
-        [1, 1, 2016, 3., 0., 0., 3., False],
-        [1, 1, 2024, 3., 1., 0., 4., False],
-        # Patrolled towns: the 2016 report's own counts; in 2024, ¾ and ¼ of NJSP's 4 by population
-        [1, 2, 2016, 0., 0., 0., 0., True],
-        [1, 2, 2024, 0., 0., 3., 3., True],
-        [1, 3, 2016, 2., 0., 0., 2., True],
-        [1, 3, 2024, 0., 0., 1., 1., True],
+    cols = ['cc', 'mc', 'year', 'observed', 'imputed', 'allocated', 'homicides', 'months', 'njsp_patrolled']
+    assert df[cols].values.tolist() == [
+        # Town 1's two ORIs summed; its reports cover the months the shorter one does
+        [1, 1, 2016, 3., 0., 0., 3., 12, False],
+        [1, 1, 2024, 3., 1., 0., 4., 8, False],
+        # Patrolled towns: the 2016 report's own counts; in 2024, ¾ and ¼ of NJSP's 4 by population, over the 5
+        # months NJSP's county agency reported
+        [1, 2, 2016, 0., 0., 0., 0., 12, True],
+        [1, 2, 2024, 0., 0., 3., 3., 5, True],
+        [1, 3, 2016, 2., 0., 0., 2., 12, True],
+        [1, 3, 2024, 0., 0., 1., 1., 5, True],
     ]
 
 

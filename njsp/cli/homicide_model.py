@@ -97,13 +97,13 @@ def homicide_model():
 
     cols = ['observed', 'imputed', 'allocated', 'homicides']
     out = pd.concat([
-        agencies[['year', 'cc', 'mc', 'ori', *cols, 'source', 'sp', 'sp_months', 'fbi', 'fbi_months']].assign(level='agency'),
+        agencies[['year', 'cc', 'mc', 'ori', *cols, 'months', 'source', 'sp', 'sp_months', 'fbi', 'fbi_months']].assign(level='agency'),
         towns.assign(level='town'),
         counties.assign(level='county'),
         state.assign(level='state'),
     ], ignore_index=True)
-    out = out[['year', 'level', 'cc', 'mc', 'ori', *cols, 'source', 'sp', 'sp_months', 'fbi', 'fbi_months', 'njsp_patrolled']]
-    out = out.astype(dict(year='int16', cc='Int8', mc='Int16'))
+    out = out[['year', 'level', 'cc', 'mc', 'ori', *cols, 'months', 'source', 'sp', 'sp_months', 'fbi', 'fbi_months', 'njsp_patrolled']]
+    out = out.astype(dict(year='int16', cc='Int8', mc='Int16', months='Int8'))
     units.to_parquet(AGENCY_UNITS_PQT, index=False)
     out.to_parquet(HOMICIDE_ESTIMATES_PQT, index=False)
     err(f'Wrote {AGENCY_UNITS_PQT} ({len(units)} agencies), {HOMICIDE_ESTIMATES_PQT} ({len(out)} rows)')

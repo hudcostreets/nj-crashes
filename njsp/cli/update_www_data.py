@@ -236,6 +236,9 @@ def update_www_data(force):
         cmp['ratio'] = (cmp.traffic_deaths / cmp.homicides).where(cmp.homicides >= 1).round(2)
         cmp['homicides_source'] = ['njsp' if y in sp_years else 'fbi' for y in cmp.index]
         cmp['njsp_patrolled'] = bool(hom.njsp_patrolled.iloc[0]) if mc is not None else None
+        # Towns: the months of the year their police reports cover (12 unless a department, or the State Police for
+        # the towns it patrols, reported part of it)
+        cmp['homicides_months'] = hom.set_index('year').months.astype(float) if mc is not None else float('nan')
         key = (int(hom.cc.iloc[0]), mc) if mc is not None else None
         if key is not None and key in shares.index:
             cmp['njsp_county_homicides'] = njsp_county.xs(key[0]).reindex(cmp.index).round(2)
@@ -261,7 +264,8 @@ def update_www_data(force):
     result['njsp_patrolled'] = result['njsp_patrolled'].astype('boolean')
     result['njsp_county_homicides'] = result['njsp_county_homicides'].astype('Float64')
     result['njsp_share'] = result['njsp_share'].astype('Float64')
-    result = result[['source', 'county', 'mc', 'year', 'traffic_deaths', 'homicides', 'homicides_filled', 'homicides_source', 'njsp_patrolled', 'njsp_county_homicides', 'njsp_share', 'ratio']]
+    result['homicides_months'] = result['homicides_months'].astype('Int8')
+    result = result[['source', 'county', 'mc', 'year', 'traffic_deaths', 'homicides', 'homicides_filled', 'homicides_months', 'homicides_source', 'njsp_patrolled', 'njsp_county_homicides', 'njsp_share', 'ratio']]
     result.to_parquet(crash_homicide_path, compression='snappy', index=False)
     err(f"  Wrote {len(result)} rows, {years[0]}–{years[-1]}")
 

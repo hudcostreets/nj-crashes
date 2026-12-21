@@ -22,6 +22,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from nj_crashes.muni_changes import CHANGES
+
 #: Years either side whose observations set an agency's monthly rate, for filling unreported months.
 WINDOW = 2
 NJSP_STATEWIDE = 'NJNSP2200'
@@ -96,6 +98,18 @@ def observations(inputs: Inputs, years: range) -> pd.DataFrame:
     return df.astype(dict(sp='Int32', sp_months='Int8', fbi='Int32', fbi_months='Int8'))
 
 
+def merged_away(units: pd.DataFrame) -> pd.Series:
+    """Per ORI of a town that merged into another (`muni_changes`), the first year its police department no longer
+    exists (Pine Valley's, 2022, folded into Pine Hill with its town). A department is its town's by name."""
+    gone = {}
+    for c in CHANGES:
+        if c.kind != 'merger' or c.old_stem == c.new_stem:
+            continue
+        town = units[(units.level == 'town') & (units.cc == c.cc) & units.agency.str.startswith(f'{c.old_stem} ')]
+        gone.update({ori: c.year for ori in town.ori})
+    return pd.Series(gone, dtype='Int16')
+
+
 def choose(obs: pd.DataFrame) -> pd.DataFrame:
     """Add `source` (sp / fbi / none), `observed` and `months` from the source covering more months (NJSP on ties)."""
     sp_m = obs.sp_months.fillna(0).astype(int)
@@ -165,6 +179,7 @@ def allocate_njsp_statewide(df: pd.DataFrame, units: pd.DataFrame) -> pd.DataFra
         df.loc[counties.index, ['observed', 'imputed']] = 0.
         df.loc[counties.index, 'allocated'] = total * shares
         df.loc[counties.index, 'source'] = 'sp_statewide'
+        df.loc[counties.index, 'months'] = state.months.iloc[0]
         df.loc[state.index, ['observed', 'imputed']] = 0.
         df.loc[state.index, 'source'] = 'allocated_to_counties'
     return df
@@ -173,7 +188,10 @@ def allocate_njsp_statewide(df: pd.DataFrame, units: pd.DataFrame) -> pd.DataFra
 def agency_estimates(inputs: Inputs, years: range) -> pd.DataFrame:
     """Per ORI and year: the observations, `source`, `observed`, `months`, `rate`, `imputed`, `allocated`,
     `homicides` (their sum)."""
-    df = choose(observations(inputs, years))
+    obs = observations(inputs, years)
+    gone = obs.ori.map(merged_away(inputs.units))
+    obs = obs[~(gone <= obs.year).fillna(False)]
+    df = choose(obs)
     df = impute(df.assign(rate_key=lambda d: rate_keys(d, inputs.units))).drop(columns='rate_key')
     df = allocate_njsp_statewide(df, inputs.units)
     df['homicides'] = df.observed + df.imputed + df.allocated
@@ -182,14 +200,20 @@ def agency_estimates(inputs: Inputs, years: range) -> pd.DataFrame:
 
 def town_estimates(agencies: pd.DataFrame, inputs: Inputs) -> pd.DataFrame:
     """Per town and year. Towns with a police department: its estimate. Towns NJSP patrols: their own NJSP count in
-    years the PDFs cover, else a population share of NJSP's estimate for the county (`allocated`)."""
+    years the PDFs cover, else a population share of NJSP's estimate for the county (`allocated`). `months`: the
+    months of the year the reports cover (the fewest, where a town has two departments)."""
     cols = ['observed', 'imputed', 'allocated', 'homicides']
-    pd_towns = agencies[agencies.level == 'town'].groupby(['cc', 'mc', 'year'])[cols].sum().reset_index()
+    pd_towns = (
+        agencies[agencies.level == 'town']
+        .groupby(['cc', 'mc', 'year'])
+        .agg(**{c: (c, 'sum') for c in cols}, months=('months', 'min'))
+        .reset_index()
+    )
     has_pd = pd_towns[['cc', 'mc']].drop_duplicates()
     pops = inputs.populations.merge(has_pd, on=['cc', 'mc'], how='left', indicator=True)
     patrolled = pops[pops._merge == 'left_only'].drop(columns='_merge')
     patrolled['share'] = patrolled.population / patrolled.groupby('cc').population.transform('sum')
-    njsp = agencies[agencies.level == 'njsp'][['cc', 'year', 'homicides']]
+    njsp = agencies[agencies.level == 'njsp'][['cc', 'year', 'homicides', 'months']]
     split = patrolled.merge(njsp, on='cc')
     split['allocated'] = split.homicides * split.share
     split = split.assign(observed=0., imputed=0.)
@@ -200,9 +224,10 @@ def town_estimates(agencies: pd.DataFrame, inputs: Inputs) -> pd.DataFrame:
         has = own.murders.notna()
         own.loc[has, 'observed'] = own.loc[has, 'murders'].astype(float)
         own.loc[has, 'allocated'] = 0.
+        own.loc[has, 'months'] = 12
         split = own.drop(columns='murders')
     split['homicides'] = split.observed + split.imputed + split.allocated
-    split = split[['cc', 'mc', 'year', *cols]]
+    split = split[['cc', 'mc', 'year', *cols, 'months']]
     df = pd.concat([pd_towns.assign(njsp_patrolled=False), split.assign(njsp_patrolled=True)], ignore_index=True)
     return df.sort_values(['cc', 'mc', 'year']).reset_index(drop=True)
 
