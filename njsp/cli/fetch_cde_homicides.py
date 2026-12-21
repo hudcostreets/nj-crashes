@@ -2,9 +2,9 @@
 
 One API call (`summarized/state/NJ/HOM`; key in `$CDE_API_KEY`, from api.data.gov) covering every month from January
 2019 to the latest the FBI has. Columns: `month` (`YYYY-MM`), `homicides`, `population` (NJ's), `covered` (population
-of the agencies that reported that month). Recent months are incomplete (fewer agencies have reported), so
-`update_www_data` uses only full years with high coverage, and only years NJSP's own reports (`data/homicides.parquet`)
-don't have yet.
+of the agencies that reported that month). Recent months are incomplete (fewer agencies have reported). The site's
+homicides come from the homicide model (`njsp homicide_model`, per police agency); this statewide series is one of its
+checks.
 """
 import json
 from datetime import date
