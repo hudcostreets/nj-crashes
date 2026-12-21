@@ -3,3 +3,4 @@ meta:
     cmd: njsp fetch_cde_agencies
     fetch:
       schedule: 30 15 * * 1
+      last_run: '2026-12-21T22:48:33.699576+00:00'
