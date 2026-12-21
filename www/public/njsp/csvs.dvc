@@ -1,6 +1,6 @@
 outs:
-- md5: edf679d5b1a9c874c9a664a4fb1d3fc9
-  size: 8713
+- md5: e0af774f4ce786e452cd9c3b3700b379
+  size: 33088
   hash: md5
   path: crash-homicide.parquet
 - md5: e940c9b7d386fab177c1a5fba0aad600
@@ -24,7 +24,7 @@ meta:
     cmd: njsp update_www_data -f
     deps:
       /njsp/data/crashes.parquet: 1c1bc30043cbd69d521f3e5df198fe92
-      /crime/data/homicide_estimates.parquet: 944e205470cf0229a3ddcc1c215c9022
+      /crime/data/homicide_estimates.parquet: a373a420c34f032927918e1877e99843
       /njdot/data/cm.pqt: 98d51e653cb299c5e16e72770336c68a
     git_deps:
-      /njsp/cli/update_www_data.py: 150b52689e45b5e2f4af5e1f7b60399ddb0a111a
+      /njsp/cli/update_www_data.py: 36f7f5ae13723bd812f7de2926af26b783d9f35f
