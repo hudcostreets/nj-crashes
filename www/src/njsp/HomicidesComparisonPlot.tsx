@@ -20,10 +20,12 @@ import { usePageFilters } from "@/src/PageFiltersContext"
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 
+const { abs, floor, max, min, round, sqrt } = Math
+
 const HEIGHT = 450
 
 /** Whole numbers as such; model estimates with a fractional part to one decimal (a town's 0.4 isn't 0). */
-const fmtCount = (v: number) => Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)
+const fmtCount = (v: number) => abs(v - round(v)) < 0.05 ? String(round(v)) : v.toFixed(1)
 
 type CrashSource = 'njsp' | 'njdot'
 
@@ -49,39 +51,56 @@ const PATROL_SHARE_FROM = 2017
 
 /** Ratio windows (years) offered by the picker. */
 const RATIO_WINDOWS = [1, 3, 5]
-/** Homicides per window below which the ratio is mostly noise: a count's relative error is about 1/√n, ±32% at 10. */
-const MIN_WINDOW_HOMICIDES = 10
+/** A window's ratio is mostly noise above this relative error. Counts vary from year to year by about √n, so a ratio
+ *  of two counts by about √(1/deaths + 1/homicides): ±35% at 16 of each, or 10 homicides and 100 deaths. */
+const MAX_RATIO_NOISE = 0.35
 
-type Window = { first: number, deaths: number, homicides: number }
-type Counts = { year: number, traffic_deaths: number, homicides: number }
+type Window = { first: number, deaths: number, homicides: number, reported: number }
+type Counts = { year: number, traffic_deaths: number, homicides: number, homicides_filled?: number }
 
-/** Trailing `n`-year sums of crash deaths and homicides, for each year whose `n` years are all in `rows`. */
+/** Trailing `n`-year sums of crash deaths, homicides, and homicides reported (not estimated), for each year whose `n`
+ *  years are all in `rows`. */
 function trailing(rows: Counts[], n: number): Map<number, Window> {
     const byYear = new Map(rows.map(r => [r.year, r]))
     const out = new Map<number, Window>()
     for (const { year } of rows) {
-        let deaths = 0, homicides = 0, full = true
+        let deaths = 0, homicides = 0, reported = 0, full = true
         for (let y = year - n + 1; y <= year; y++) {
             const r = byYear.get(y)
             if (!r) { full = false; break }
             deaths += r.traffic_deaths
             homicides += r.homicides
+            reported += r.homicides - (r.homicides_filled ?? 0)
         }
-        if (full) out.set(year, { first: year - n + 1, deaths, homicides })
+        if (full) out.set(year, { first: year - n + 1, deaths, homicides, reported })
     }
     return out
 }
 
-/** The shortest window whose homicide sums are typically (median) at least `MIN_WINDOW_HOMICIDES`; else the longest. */
+const ratioNoise = ({ deaths, homicides }: Window) => sqrt((deaths ? 1 / deaths : Infinity) + (homicides ? 1 / homicides : Infinity))
+
+/** The shortest window whose ratio's noise is typically (median) at most `MAX_RATIO_NOISE`; else the longest. */
 function autoRatioWindow(rows: Counts[]): number {
     for (const n of RATIO_WINDOWS) {
-        const sums = [...trailing(rows, n).values()].map(w => w.homicides).sort((a, b) => a - b)
-        if (sums.length && sums[Math.floor(sums.length / 2)] >= MIN_WINDOW_HOMICIDES) return n
+        const noise = [...trailing(rows, n).values()].map(ratioNoise).sort((a, b) => a - b)
+        if (noise.length && noise[floor(noise.length / 2)] <= MAX_RATIO_NOISE) return n
     }
     return RATIO_WINDOWS[RATIO_WINDOWS.length - 1]
 }
 
-const fmtPct = (x: number) => x < 0.01 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`
+/** A window's ratio, and (`max`) the ratio counting only its reported homicides: `Infinity` if none were reported. */
+type Ratio = { ratio: number, max: number }
+/** Whether a window's estimated homicides move its ratio enough (3%) to draw and mention. */
+const banded = (p: Ratio | null): p is Ratio => !!p && p.max > p.ratio * 1.03
+
+function windowRatio(w: Window | undefined): Ratio | null {
+    if (!w || w.homicides < 1) return null
+    const ratio = w.deaths / w.homicides
+    const reportedOnly = w.reported >= 0.5 ? w.deaths / w.reported : w.deaths ? Infinity : ratio
+    return { ratio, max: max(ratio, reportedOnly) }
+}
+
+const fmtPct = (x: number) => x < 0.01 ? `${(x * 100).toFixed(1)}%` : `${round(x * 100)}%`
 
 const selectStyle: CSSProperties = {
     background: 'transparent', color: 'inherit', border: 'none', borderBottom: '1px dotted currentColor',
@@ -234,17 +253,18 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         [rowsAll, yearRange],
     )
 
-    // Ratio line: crash deaths over homicides, each summed over a trailing window. Where homicides are few, one year's
-    // ratio is mostly noise, so the default window is the shortest that typically holds `MIN_WINDOW_HOMICIDES`.
+    // Ratio line: crash deaths over homicides, each summed over a trailing window. Where they're few, one year's ratio
+    // is mostly noise, so the default window is the shortest whose noise is typically under `MAX_RATIO_NOISE`.
     const autoRatioYears = useMemo(() => autoRatioWindow(rowsAll), [rowsAll])
     const [ratioYearsPicked, setRatioYears] = useState<number | null>(null)
     useEffect(() => setRatioYears(null), [county, cc, mc])
     const ratioYears = ratioYearsPicked ?? autoRatioYears
     const ratioWindows = useMemo(() => trailing(rowsAll, ratioYears), [rowsAll, ratioYears])
-    const ratios = useMemo(() => rows.map(r => {
-        const w = ratioWindows.get(r.year)
-        return w && w.homicides >= 1 ? w.deaths / w.homicides : null
-    }), [rows, ratioWindows])
+    const ratioPoints = useMemo(() => rows.map(r => windowRatio(ratioWindows.get(r.year))), [rows, ratioWindows])
+    const ratios = useMemo(() => ratioPoints.map(p => p?.ratio ?? null), [ratioPoints])
+    // Where some homicides are estimated, a band above the ratio line reaches the ratio counting only reported ones.
+    const hasBand = ratioPoints.some(banded)
+    const bandUnbounded = ratioPoints.some(p => p && p.max === Infinity)
     const hasRatio = useMemo(
         () => RATIO_WINDOWS.some(n => [...trailing(rowsAll, n).values()].some(w => w.homicides >= 1)),
         [rowsAll],
@@ -273,7 +293,12 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     // Pre-compute value arrays for dual-axis alignment hook (must be unconditional)
     const deathValues = useMemo(() => rows.flatMap(r => [r.traffic_deaths, r.homicides]), [rows])
     const ratioValues = useMemo(() => ratios.filter((v): v is number => v != null), [ratios])
-    const axisAlignment = useAlignedDualAxes({ values1: deathValues, values2: ratioValues })
+    // The right axis takes in the band up to 1.5× the line's peak; higher (or unbounded), the band runs off the top.
+    const ratioAxisValues = useMemo(() => {
+        const cap = max(...ratioValues) * 1.5
+        return [...ratioValues, ...ratioPoints.flatMap(p => p ? [min(p.max, cap)] : [])]
+    }, [ratioValues, ratioPoints])
+    const axisAlignment = useAlignedDualAxes({ values1: deathValues, values2: ratioAxisValues })
 
     // Build plot data
     const { data, layout, highlightRow, avgRatio } = useMemo(() => {
@@ -318,6 +343,36 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             zorder: isActive(name) ? 100 : undefined,
         } as any as PlotData)
 
+        // The band between the ratio line and the ratio counting only reported homicides: one closed shape per run of
+        // years with a ratio. Above the right axis' top (or unbounded), it stops at the top.
+        const bandTop = axisAlignment?.yaxis2.range[1] ?? max(...ratioAxisValues) * 1.1
+        const ratioBand = (years: number[]): PlotData => {
+            const x: (number | null)[] = [], y: (number | null)[] = []
+            let run: number[] = []
+            const flush = () => {
+                if (run.length > 1 && run.some(i => banded(ratioPoints[i]))) {
+                    if (x.length) { x.push(null); y.push(null) }
+                    for (const i of run) { x.push(years[i]); y.push(min(ratioPoints[i]!.max, bandTop)) }
+                    for (const i of [...run].reverse()) { x.push(years[i]); y.push(ratioPoints[i]!.ratio) }
+                }
+                run = []
+            }
+            ratioPoints.forEach((p, i) => p ? run.push(i) : flush())
+            flush()
+            return {
+                type: "scatter",
+                mode: "none",
+                name: "Ratio range",
+                x, y,
+                yaxis: "y2",
+                fill: "toself",
+                fillcolor: plotColors.textColor,
+                opacity: 0.18,
+                // pltly's legend fade leaves `hoverinfo: 'skip'` traces alone
+                hoverinfo: "skip",
+            } as any as PlotData
+        }
+
         const traces: PlotData[] = [
             barTrace('Car crash deaths', trafficDeaths, TRAFFIC_COLOR, 'deaths', {
                 hover: trafficDeaths.map(v => `${v} car crash deaths`),
@@ -337,6 +392,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 hatched: true,
                 labels: homicides.map(fmtCount),
             }),
+            ...(hasBand ? [ratioBand(years)] : []),
             // Ratio line (secondary y-axis)
             {
                 type: "scatter",
@@ -349,8 +405,16 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     color: plotColors.textColor,
                     width: 5,
                 },
-                customdata: rows.map(r => ratioYears > 1 ? `, ${ratioWindows.get(r.year)?.first ?? ''}–${r.year}` : ''),
-                hovertemplate: `%{y:.2f}x%{customdata}<extra>Ratio</extra>`,
+                customdata: rows.map((r, i) => {
+                    const p = ratioPoints[i]
+                    if (!p) return ''
+                    const span = ratioYears > 1 ? `, ${ratioWindows.get(r.year)?.first ?? ''}–${r.year}` : ''
+                    const upTo = p.max === Infinity
+                        ? '<br>No homicides reported; all estimated'
+                        : banded(p) ? `<br>Up to ${p.max.toFixed(2)}x, counting only reported homicides` : ''
+                    return `${p.ratio.toFixed(2)}x${span}${upTo}`
+                }),
+                hovertemplate: `%{customdata}<extra>Ratio</extra>`,
                 zorder: isActive('Ratio') ? 100 : undefined,
             } as any as PlotData,
         ]
@@ -384,7 +448,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 gridcolor: plotColors.gridColor,
                 fixedrange: true,
                 // Add 10% headroom above max bar value so outside text labels aren't cropped
-                range: [0, Math.max(...trafficDeaths, ...homicides) * 1.1],
+                range: [0, max(...trafficDeaths, ...homicides) * 1.1],
                 ...axisAlignment?.yaxis,
                 title: {
                     text: "Deaths",
@@ -401,6 +465,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 fixedrange: true,
                 overlaying: "y",
                 side: "right",
+                // Explicit, so a band running off the top doesn't stretch the axis
+                ...(hasBand && { range: [0, bandTop] }),
                 ...axisAlignment?.yaxis2,
                 title: {
                     text: ratioYears > 1 ? `Ratio, ${ratioYears}-yr` : "Ratio",
@@ -438,7 +504,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         }
 
         return { data: traces, layout, highlightRow, avgRatio }
-    }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, ratios, ratioYears, ratioWindows, avgYears, plotAnnotations])
+    }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
 
 
     if (!data.length) {
@@ -522,8 +588,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                         // set. Bold segment / trailing segment.
                         const fmtRatio = (r: number): [string, string] => {
                             if (r >= 1.8) return [`${r.toFixed(1)}x as many`, `${filteredNoun} as`]
-                            if (r >= 1) return [`${Math.round((r - 1) * 100)}% more`, `${filteredNoun} than`]
-                            return [`${Math.round(r * 100)}% as many`, `${filteredNoun} as`]
+                            if (r >= 1) return [`${round((r - 1) * 100)}% more`, `${filteredNoun} than`]
+                            return [`${round(r * 100)}% as many`, `${filteredNoun} as`]
                         }
                         const [avgBold, avgRest] = fmtRatio(avgRatio)
                         // When a type filter is active we compare filtered
@@ -547,6 +613,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                         : <>; each town is given a share by population.</>}</>
                     : <> Hatched: estimated, for months a police department didn't report.</>
                 )}
+                {hasBand && <> Shaded above the ratio line: the ratio counting only reported homicides{bandUnbounded && <> (off the chart where none were)</>}.</>}
             </p>
         </div>
     )
