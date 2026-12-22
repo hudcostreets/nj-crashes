@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""HCCS cloud spend this month (AWS + Cloudflare), and a Slack post each time it passes a multiple of $10.
+
+AWS is the billed amount (Cost Explorer, net of credits). Cloudflare is an estimate: usage from its GraphQL
+analytics times list prices (Workers Paid base, R2 storage and operations, Workers requests and CPU), because
+the account token can't read billing. Both cover the whole HCCS account (ctbk, njt, … as well as crashes).
+
+Compares spend through yesterday with spend through the day before, so it keeps no state: run it daily.
+
+Env:
+    CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — Cloudflare analytics (read)
+    AWS credentials (or `--aws-profile`)        — `ce:GetCostAndUsage` ($0.01 a request; 2 a run)
+    SLACK_BOT_TOKEN, SLACK_CI_CHANNEL_ID        — where crossings are posted (`--post`)
+"""
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from argparse import ArgumentParser
+from calendar import monthrange
+from datetime import date, timedelta
+
+STEP = 10  # dollars
+
+# Cloudflare list prices (https://developers.cloudflare.com/r2/pricing/, …/workers/platform/pricing/)
+WORKERS_BASE = 5.00
+R2_GB_MONTH, R2_FREE_GB = .015, 10
+R2_A, R2_A_FREE = 4.50 / 1e6, 1e6
+R2_B, R2_B_FREE = .36 / 1e6, 10e6
+W_REQ, W_REQ_FREE = .30 / 1e6, 10e6
+W_CPU_MS, W_CPU_FREE = .02 / 1e6, 30e6
+R2_FREE_OPS = {'DeleteObject', 'DeleteObjects', 'DeleteBucket', 'AbortMultipartUpload'}
+R2_CLASS_B = {'HeadBucket', 'HeadObject', 'GetObject', 'UsageSummary', 'GetBucketEncryption', 'GetBucketLocation',
+              'GetBucketCors', 'GetBucketLifecycleConfiguration'}
+
+
+def err(*a):
+    print(*a, file=sys.stderr)
+
+
+def aws_mtd(start: date, end: date, profile: str | None) -> dict[str, float]:
+    """Net AWS cost by service, `start` ≤ day < `end`."""
+    if end <= start:
+        return {}
+    cmd = ['aws', 'ce', 'get-cost-and-usage', '--time-period', f'Start={start},End={end}', '--granularity', 'MONTHLY',
+           '--metrics', 'NetUnblendedCost', '--group-by', 'Type=DIMENSION,Key=SERVICE', '--output', 'json']
+    if profile:
+        cmd += ['--profile', profile]
+    d = json.loads(subprocess.check_output(cmd))
+    out: dict[str, float] = {}
+    for r in d['ResultsByTime']:
+        for g in r['Groups']:
+            out[g['Keys'][0]] = out.get(g['Keys'][0], 0) + float(g['Metrics']['NetUnblendedCost']['Amount'])
+    return out
+
+
+def cf_usage(start: date, end: date) -> dict:
+    """Cloudflare usage, `start` ≤ day < `end`."""
+    q = '''query($a: String!, $s: Date!, $e: Date!) { viewer { accounts(filter: {accountTag: $a}) {
+      r2StorageAdaptiveGroups(limit: 10000, filter: {date_geq: $s, date_lt: $e}) { max { payloadSize metadataSize } dimensions { bucketName date } }
+      r2OperationsAdaptiveGroups(limit: 10000, filter: {date_geq: $s, date_lt: $e}) { sum { requests } dimensions { actionType bucketName } }
+      workersInvocationsAdaptive(limit: 10000, filter: {date_geq: $s, date_lt: $e}) { sum { requests cpuTimeUs } dimensions { scriptName } }
+    } } }'''
+    body = json.dumps(dict(query=q, variables=dict(a=os.environ['CLOUDFLARE_ACCOUNT_ID'], s=str(start), e=str(end)))).encode()
+    req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=body, headers={
+        'Authorization': f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}", 'Content-Type': 'application/json'})
+    d = json.load(urllib.request.urlopen(req, timeout=60))
+    if d.get('errors'):
+        raise RuntimeError(f"Cloudflare GraphQL: {[e.get('message') for e in d['errors']]}")
+    return d['data']['viewer']['accounts'][0]
+
+
+def cf_cost(u: dict, start: date, end: date) -> tuple[float, dict[str, float]]:
+    """Estimated Cloudflare cost for `start` ≤ day < `end` (same month), and usage by project (name prefix)."""
+    days = monthrange(start.year, start.month)[1]
+    frac = (end - start).days / days
+    gb_days: dict[str, float] = {}
+    for g in u['r2StorageAdaptiveGroups']:
+        b = g['dimensions']['bucketName']
+        gb_days[b] = gb_days.get(b, 0) + (g['max']['payloadSize'] + g['max']['metadataSize']) / 1e9
+    gb_month = sum(gb_days.values()) / days  # GB-months accrued so far
+    storage = max(0, gb_month - R2_FREE_GB * frac) * R2_GB_MONTH
+    a = b = 0
+    for g in u['r2OperationsAdaptiveGroups']:
+        op, n = g['dimensions']['actionType'], g['sum']['requests']
+        if op in R2_FREE_OPS:
+            continue
+        if op in R2_CLASS_B:
+            b += n
+        else:
+            a += n
+    ops = max(0, a - R2_A_FREE) * R2_A + max(0, b - R2_B_FREE) * R2_B
+    req = sum(g['sum']['requests'] for g in u['workersInvocationsAdaptive'])
+    cpu_ms = sum(g['sum']['cpuTimeUs'] for g in u['workersInvocationsAdaptive']) / 1e3
+    workers = WORKERS_BASE * frac + max(0, req - W_REQ_FREE) * W_REQ + max(0, cpu_ms - W_CPU_FREE) * W_CPU_MS
+    by = {}
+    for bucket, v in gb_days.items():
+        p = bucket.split('-')[0]
+        by[p] = by.get(p, 0) + v / days * R2_GB_MONTH
+    return storage + ops + workers, dict(r2_storage=storage, r2_ops=ops, workers=workers, gb=sum(gb_days.values()) / max(1, (end - start).days), storage_by_project=by)
+
+
+def spend(through: date, profile: str | None) -> dict:
+    """Month-to-date spend, through `through` inclusive."""
+    start = through.replace(day=1)
+    end = through + timedelta(days=1)
+    aws = aws_mtd(start, end, profile)
+    cf, parts = cf_cost(cf_usage(start, end), start, end)
+    return dict(through=str(through), aws=sum(aws.values()), aws_by_service=aws, cf=cf, cf_parts=parts, total=sum(aws.values()) + cf)
+
+
+def fmt(s: dict) -> str:
+    top = sorted(s['aws_by_service'].items(), key=lambda kv: -kv[1])[:3]
+    p = s['cf_parts']
+    by = ', '.join(f'{k} ${v:.2f}' for k, v in sorted(p['storage_by_project'].items(), key=lambda kv: -kv[1])[:3])
+    return (f"HCCS cloud spend this month through {s['through']}: ${s['total']:.2f}\n"
+            f"• AWS ${s['aws']:.2f} (billed): {', '.join(f'{k} ${v:.2f}' for k, v in top if v >= .01) or 'nothing'}\n"
+            f"• Cloudflare ≈${s['cf']:.2f} (estimated from usage): Workers ${p['workers']:.2f}, R2 storage ${p['r2_storage']:.2f} "
+            f"({p['gb']:.0f} GB; {by}), R2 operations ${p['r2_ops']:.2f}")
+
+
+def slack(text: str) -> None:
+    body = json.dumps(dict(channel=os.environ['SLACK_CI_CHANNEL_ID'], text=text)).encode()
+    req = urllib.request.Request('https://slack.com/api/chat.postMessage', data=body, headers={
+        'Authorization': f"Bearer {os.environ['SLACK_BOT_TOKEN']}", 'Content-Type': 'application/json; charset=utf-8'})
+    r = json.load(urllib.request.urlopen(req, timeout=30))
+    if not r.get('ok'):
+        raise RuntimeError(f"Slack: {r.get('error')}")
+
+
+def main() -> None:
+    ap = ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('-d', '--date', help='last day to count (default: yesterday, UTC)')
+    ap.add_argument('-p', '--aws-profile', help='AWS CLI profile (default: env credentials)')
+    ap.add_argument('-P', '--post', action='store_true', help=f'post to Slack if spend passed a multiple of ${STEP} that day')
+    args = ap.parse_args()
+    day = date.fromisoformat(args.date) if args.date else date.today() - timedelta(days=1)
+    now = spend(day, args.aws_profile)
+    print(fmt(now))
+    prev = spend(day - timedelta(days=1), args.aws_profile)['total'] if day.day > 1 else 0
+    crossed = int(now['total'] // STEP) > int(prev // STEP)
+    err(f'previous day: ${prev:.2f}; passed a multiple of ${STEP}: {crossed}')
+    if crossed and args.post:
+        slack(f"Passed ${int(now['total'] // STEP) * STEP}. " + fmt(now))
+
+
+if __name__ == '__main__':
+    main()

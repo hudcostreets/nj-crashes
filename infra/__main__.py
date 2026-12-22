@@ -4,6 +4,7 @@ Stands up the crashes public stack in the HCCS Cloudflare account:
 - R2 bucket `crashes` (imported; created via dashboard 2026-09-10)
 - R2 bucket `crashes-private` (no public access; raw source snapshots)
 - `crashes.hccs.dev` custom domain + CORS + the interim r2.dev managed domain
+- AWS role `nj-crashes-gha-cost-read` (GitHub Actions reads the month's bill)
 - All 8 D1 databases (cells-api: cells-s2, tune; crashes-api: crashes, vehicles,
   occupants, pedestrians, cmymc, njsp-crashes) — created here, data migrated in.
 
@@ -11,9 +12,11 @@ Worker *scripts* stay wrangler-deployed; their wrangler.toml bindings reference 
 resource names/ids Pulumi provisions (exported below). Per-account resource, so the
 same program stands up a second copy in any account via a new stack + `account_id`.
 """
+import json
 import os
 
 import pulumi
+import pulumi_aws as aws
 import pulumi_cloudflare as cf
 
 config = pulumi.Config()
@@ -218,6 +221,36 @@ WORKERS = {
     'crashes-api-dev':       'api/ (--env dev)',
 }
 
+# ── AWS: GitHub Actions reads the month's bill (`.github/workflows/cloud-spend.yml`) ──
+# AWS provider auth is the ambient profile (`AWS_PROFILE=h`). The GitHub OIDC
+# provider already exists in the account (Batch's image-push role uses it too).
+gha_oidc = aws.iam.get_open_id_connect_provider(url='https://token.actions.githubusercontent.com')
+cost_read = aws.iam.Role(
+    'gha-cost-read',
+    name='nj-crashes-gha-cost-read',
+    description="GitHub Actions (nj-crashes main): read month-to-date AWS cost (cloud-spend.yml)",
+    assume_role_policy=json.dumps({
+        'Version': '2012-10-17',
+        'Statement': [{
+            'Effect': 'Allow',
+            'Principal': {'Federated': gha_oidc.arn},
+            'Action': 'sts:AssumeRoleWithWebIdentity',
+            'Condition': {'StringEquals': {
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                'token.actions.githubusercontent.com:sub': 'repo:hudcostreets/nj-crashes:ref:refs/heads/main',
+            }},
+        }],
+    }),
+)
+aws.iam.RolePolicy(
+    'gha-cost-read',
+    role=cost_read.id,
+    policy=json.dumps({
+        'Version': '2012-10-17',
+        'Statement': [{'Effect': 'Allow', 'Action': 'ce:GetCostAndUsage', 'Resource': '*'}],
+    }),
+)
+
 # ── Outputs (feed wrangler.toml bucket_name / database_id) ────────────
 pulumi.export('r2_bucket', bucket.name)
 pulumi.export('r2_private_bucket', private_bucket.name)
@@ -227,3 +260,4 @@ pulumi.export('kv_namespace_ids', {title: ns.id for title, ns in kv_namespaces.i
 pulumi.export('worker_bindings', D1)
 pulumi.export('workers', WORKERS)
 pulumi.export('saas_validation', saas_validation)
+pulumi.export('gha_cost_read_role', cost_read.arn)
