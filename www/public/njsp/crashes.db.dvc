@@ -1,5 +1,5 @@
 outs:
-- md5: 5c5e794c0ef83bf0c2878b4601c0c388
+- md5: 4a614f672b09b43fcf81ca218f559264
   size: 2469888
   hash: md5
   path: crashes.db
@@ -8,5 +8,5 @@ meta:
     cmd: njsp update_pqts --s3
     git_deps:
       /data/FAUQStats2024.xml: e6ece47084bc6d58e8d8aa5a40d0d85f028c1ac3
-      /data/FAUQStats2025.xml: acdd18ce9fd3b15e0ad6cc6721fbf76978cdab3e
-      /data/FAUQStats2026.xml: 6f69386b5cefc89278c0100ecdda7c3449679f8e
+      /data/FAUQStats2025.xml: 9898e99ceaccc3a44f6087e3624daf9ce35559df
+      /data/FAUQStats2026.xml: ca4e39234b34f7f540b1636ba6dd707df3bcaea4
