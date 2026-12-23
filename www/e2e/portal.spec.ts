@@ -1,41 +1,69 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 /**
- * `/njdot/portal`'s two charts. Expected values pin the snapshot data
+ * `/njdot/portal`'s two charts, on pltly's SVG renderer. Expected values pin the snapshot data
  * (`portal-snapshots.parquet`) as last built: 2026 vs. 2025, exported Dec 11.
  */
 
-type Trace = { type: string, name: string, x: string[] }
+const charts = (page: Page) => page.locator('svg.pltly-svg')
 
-const plots = (page: Page) => page.locator('.js-plotly-plot').evaluateAll(gs => gs.map(g => {
-  const data = (g as unknown as { data: Trace[] }).data
-  return data.map(t => ({ type: t.type, name: t.name, first: t.x[0], last: t.x[t.x.length - 1] }))
+/** Each trace's marks, in trace order: `bars` with its bar count, or `scatter`. */
+const marks = (chart: Locator) => chart.locator('g.pltly-marks > g').evaluateAll(gs => gs.map(g => {
+  const type = g.getAttribute('class')!.replace('pltly-', '')
+  return type === 'bars' ? { type, n: g.children.length } : { type }
 }))
+
+/** The series names in the page's own (HTML) legends, both charts'. */
+const legends = (page: Page) => page.locator('.pltly-legend-item:not(g)').allTextContents()
+
+/** Hover the middle of the chart's `i`th bar (from the end if negative), and read the hover box's lines. */
+async function hoverBar(page: Page, chart: Locator, i: number): Promise<string[]> {
+  const bars = chart.locator('g.pltly-bars rect')
+  const bar = bars.nth(i < 0 ? await bars.count() + i : i)
+  await bar.scrollIntoViewIfNeeded()
+  const bb = (await bar.boundingBox())!
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2)
+  const hover = chart.locator('.pltly-hover text')
+  await expect(hover.first()).toBeVisible()
+  const lines = await hover.allTextContents()
+  await page.mouse.move(0, 0)
+  return lines
+}
 
 test('weekly and monthly charts name every series', async ({ page }) => {
   await page.goto('/njdot/portal')
-  await expect(page.locator('.js-plotly-plot')).toHaveCount(2, { timeout: 20_000 })
-  expect(await plots(page)).toEqual([
-    [
-      { type: 'bar', name: '2026', first: '2026-01-01', last: '2026-10-22' },
-      { type: 'bar', name: '2026, under 95% of 2025', first: '2026-10-29', last: '2026-11-26' },
-      { type: 'scatter', name: '2025', first: '2026-01-01', last: '2026-11-26' },
+  await expect(charts(page)).toHaveCount(2, { timeout: 20_000 })
+  const [weekly, deaths] = [charts(page).nth(0), charts(page).nth(1)]
+  expect({
+    marks: [await marks(weekly), await marks(deaths)],
+    legends: await legends(page),
+    weekly: [await hoverBar(page, weekly, 0), await hoverBar(page, weekly, -1)],
+    deaths: [await hoverBar(page, deaths, 0), await hoverBar(page, deaths, -1)],
+  }).toEqual({
+    marks: [
+      [{ type: 'bars', n: 43 }, { type: 'bars', n: 5 }, { type: 'scatter' }],
+      [{ type: 'bars', n: 95 }, { type: 'scatter' }, { type: 'scatter' }],
     ],
-    [
-      { type: 'bar', name: 'NJDOT portal', first: '2019-01-01', last: '2026-11-01' },
-      { type: 'scatter', name: 'NJ State Police', first: '2019-01-01', last: '2026-11-01' },
-      { type: 'scatter', name: 'Portal as % of NJSP (right axis)', first: '2019-01-01', last: '2026-11-01' },
+    legends: ['2026', '2026, under 95% of 2025', '2025', 'NJDOT portal', 'NJ State Police', 'Portal as % of NJSP (right axis)'],
+    // Weeks of Jan 1 – Oct 22 in blue, Oct 29 – Nov 26 amber
+    weekly: [
+      ['Week of Jan 1: 4,324 crashes · 100% of 2025'],
+      ['Week of Nov 26: 1,516 crashes · 30% of 2025'],
     ],
-  ])
+    deaths: [
+      ['Jan 2019', '45 portal', '45 NJSP', "100% of NJSP's"],
+      ['Nov 2026', '20 portal', '48 NJSP', "42% of NJSP's"],
+    ],
+  })
 })
 
 test('`?pl` draws the portal as a line', async ({ page }) => {
   await page.goto('/njdot/portal')
-  await expect(page.locator('.js-plotly-plot')).toHaveCount(2, { timeout: 20_000 })
+  await expect(charts(page)).toHaveCount(2, { timeout: 20_000 })
   await page.getByRole('button', { name: 'Line' }).click()
   // The click scrolls the deaths chart into view, so the scroll spy names it too.
   await expect(page).toHaveURL(/\/njdot\/portal\?s=portal-deaths&pl$/)
-  expect((await plots(page))[1].map(t => t.type)).toEqual(['scatter', 'scatter', 'scatter'])
+  expect(await marks(charts(page).nth(1))).toEqual([{ type: 'scatter' }, { type: 'scatter' }, { type: 'scatter' }])
 })
 
 const summaryRows = (page: Page) => page.locator('table').first().locator('tbody tr').evaluateAll(trs =>
@@ -43,7 +71,7 @@ const summaryRows = (page: Page) => page.locator('table').first().locator('tbody
 
 test('`?yr` and `?at` show a year as the portal had it on an earlier date', async ({ page }) => {
   await page.goto('/njdot/portal?yr=2025&at=2026-02-01')
-  await expect(page.locator('.js-plotly-plot')).toHaveCount(2, { timeout: 20_000 })
+  await expect(charts(page)).toHaveCount(2, { timeout: 20_000 })
   await expect(page.getByText('as of Feb 1, 2026', { exact: true }).first()).toBeVisible()
   // 2025 rebuilt from its report history (`portal-history/2025.parquet`); 2026 hadn't started.
   expect(await summaryRows(page)).toEqual([

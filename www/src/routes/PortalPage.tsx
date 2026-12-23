@@ -317,7 +317,7 @@ export default function PortalPage() {
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <div ref={weeklyWidth.ref}>
-                    <PlotWrapper data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
+                    <PlotWrapper backend="svg" data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
                     <LegendRow
                         width={weeklyWidth.width}
                         center={<>
@@ -354,7 +354,7 @@ export default function PortalPage() {
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>
                 <div ref={deathsWidth.ref}>
-                    <PlotWrapper data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
+                    <PlotWrapper backend="svg" data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
                     <LegendRow
                         width={deathsWidth.width}
                         breakpoint={760}
