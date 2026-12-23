@@ -9,7 +9,8 @@
     "pltly": {
       "localPath": "../../../js/pltly",
       "gitlab": "runsascoded/js/pltly",
-      "distBranch": "dist"
+      "distBranch": "dist",
+      "github": "runsascoded/pltly"
     },
     "pnpm-dep-source": {
       "localPath": "../../../js/pds",

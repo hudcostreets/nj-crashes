@@ -49,7 +49,7 @@
     "moment-timezone": "^0.5.45",
     "nodes2ts": "^4.0.2",
     "plotly.js": "https://github.com/runsascoded/plotly.js#cf90c76e0398a19b429a573fac5fabcec44d0606",
-    "pltly": "https://gitlab.com/runsascoded/js/pltly/-/archive/0edf371f940ae549a6511d74b98b96d96048cdd8/pltly-0edf371f940ae549a6511d74b98b96d96048cdd8.tar.gz",
+    "pltly": "https://github.com/runsascoded/pltly#6112cfaac5388cce2e12eb62c16f3098e8c1b95f",
     "react": "^18",
     "react-dom": "^18",
     "react-helmet-async": "^2.0.4",
