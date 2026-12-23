@@ -5,6 +5,32 @@ import { pdsPlugin } from 'pnpm-dep-source/vite'
 import path from 'path'
 import fs from 'fs'
 
+/**
+ * Requests for files that nothing serves get a 404, not the app. Vite's SPA fallback answers any unmatched request
+ * that accepts HTML (`fetch`'s default `Accept: *\/*` does) with `index.html` and a 200, so a missing data file
+ * reads as a corrupt one. Runs after that fallback has rewritten `req.url`; paths ending in a file extension other
+ * than `.html` get the 404, except under `pages` (app routes whose paths end in one, e.g. the `/raw/*` file browser).
+ * Dev server and `vite preview`.
+ */
+function missingFiles404Plugin(pages: RegExp[] = []): Plugin {
+  const handler = (req: { url?: string, originalUrl?: string }, res: import('http').ServerResponse, next: () => void) => {
+    const original = decodeURIComponent((req.originalUrl ?? req.url ?? '').split('?')[0])
+    const isFile = /\.[A-Za-z0-9]+$/.test(original) && !original.endsWith('.html')
+    if (req.url === '/index.html' && isFile && !pages.some(p => p.test(original))) {
+      res.statusCode = 404
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end(`Not found: ${original}\n`)
+      return
+    }
+    next()
+  }
+  return {
+    name: 'missing-files-404',
+    configureServer: (server) => () => { server.middlewares.use(handler) },
+    configurePreviewServer: (server) => () => { server.middlewares.use(handler) },
+  }
+}
+
 /** Dev-only endpoint for the `/tune` page: POST a JSON body to
  *  `/__tune/write` and it's written to `src/map/tuning.json` (indented,
  *  trailing newline). The picker imports that file, so Vite HMR reloads
@@ -43,6 +69,8 @@ export default defineConfig({
     vanillaExtractPlugin(),
     pdsPlugin(),
     tuneWriterPlugin(),
+    // `/raw/*`: the file browser's pages are named for their files
+    missingFiles404Plugin([/^\/raw\//]),
   ],
 
   resolve: {
