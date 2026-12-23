@@ -3,7 +3,7 @@
  *  monthly deaths. */
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import type { Layout, PlotData, Shape, Annotations } from "plotly.js"
+import type { Layout, PlotData, Shape } from "plotly.js"
 import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react"
 import { boolParam, optIntParam, stringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
@@ -199,7 +199,7 @@ export default function PortalPage() {
             hovertemplate: "<b>%{y}</b> portal<extra></extra>",
         })
         const years = [...new Set(months.map(m => Number(m.slice(0, 4))))]
-        // A line between years, and each year's label centred on a second row under the months.
+        // A line between years.
         const shapes: Partial<Shape>[] = [
             ...years.slice(1).map(y => ({
                 type: "line" as const, xref: "x" as const, yref: "paper" as const, x0: `${y}-01-01`, x1: `${y}-01-01`, y0: 0, y1: 1,
@@ -210,20 +210,17 @@ export default function PortalPage() {
                 line: { color: TEAL, width: 1 }, opacity: 0.5, layer: "below",
             },
         ]
-        const annotations: Partial<Annotations>[] = years.map(y => ({
-            x: `${y}-07-01`, xref: "x", y: 0, yref: "paper", yanchor: "top", yshift: -42,
-            text: String(y), showarrow: false, font: { size: 13 },
-        }))
         const [first, last] = [new Date(months[0]), new Date(months[months.length - 1])]
         const maxShare = Math.max(1.2, ...share.filter((v): v is number => v !== null))
         const layout: Partial<Layout> = {
-            height: 380, margin: { t: 10, r: 55, b: 70, l: 55 },
+            height: 380, margin: { t: 10, r: 55, b: 30, l: 55 },
             paper_bgcolor: "transparent", plot_bgcolor: "transparent",
             font: { color: colors.textColor },
             hovermode: "x unified",
             hoverlabel: { bgcolor: "#1a1a2e", bordercolor: colors.gridColor, font: { color: "#ffffff" } },
             xaxis: {
-                type: "date", tickformat: "%b", dtick: "M3", tickangle: -45, hoverformat: "%b %Y",
+                // pltly fits the ticks to the plot's width: months, or years ('yy) on a phone.
+                type: "date", hoverformat: "%b %Y",
                 gridcolor: colors.gridColor,
                 range: [new Date(first.getTime() - 20 * DAY).toISOString(), new Date(last.getTime() + 20 * DAY).toISOString()],
             },
@@ -232,7 +229,7 @@ export default function PortalPage() {
                 overlaying: "y", side: "right", tickformat: ".0%", range: [0, maxShare], showgrid: false,
                 tickfont: { color: TEAL }, zeroline: false,
             },
-            shapes, annotations,
+            shapes,
             showlegend: false,
         }
         return { traces, layout }
