@@ -4,7 +4,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
  * YTD Deaths plot (`YtdDeathsPlot`): the view mode lives in `?yv=`, and
  * every mode's tooltip shows the hovered date plus one row per year, all
  * inside the plot. (Plotly's own "x unified" box outgrew the 450px plot at
- * ~25 years, cutting off the date and the first years.)
+ * ~25 years, cutting off the date and the first years.) On pltly's SVG renderer.
  */
 
 const MODES = [
@@ -15,23 +15,21 @@ const MODES = [
 ] as const
 
 const ytdPlot = (page: Page): Locator =>
-  page.locator('h2#ytd ~ div').locator('.js-plotly-plot').first()
+  page.locator('h2#ytd ~ div').locator('svg.pltly-svg').first()
+
+const legendItems = (plot: Locator): Locator => plot.locator('.pltly-legend-item')
 
 const modeButton = (page: Page, label: string): Locator =>
   page.locator('button', { hasText: new RegExp(`^${label}$`) })
 
-/** What the tooltip should say for the hovered x: the date, then each year with a point there, in legend order. */
-const expectedTooltip = (plot: Locator) => plot.evaluate(el => {
-  const gd = el as any
-  const x: string = gd._hoverdata[0].x
-  const d = new Date(x + 'T00:00:00')
-  const date = `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}`
-  const years: string[] = []
-  for (const t of gd.data) {
-    const key = t.legendgroup ?? t.name
-    if (!years.includes(key) && (t.x as string[]).includes(x)) years.push(key)
-  }
-  return { date, years }
+/** The hovered date ("Apr 16"): where the spike line, drawn at the hovered point, sits on the x axis
+ *  (`data-range`: ms since the epoch, UTC). */
+const hoveredDate = (plot: Locator) => plot.evaluate(svg => {
+  const attr = (sel: string, name: string) => Number(svg.querySelector(sel)!.getAttribute(name))
+  const [lo, hi] = svg.querySelector('g.pltly-xaxis')!.getAttribute('data-range')!.split(',').map(Number)
+  const f = (attr('line.pltly-spikeline', 'x1') - attr('rect.pltly-plot-bg', 'x')) / attr('rect.pltly-plot-bg', 'width')
+  const DAY = 86_400_000
+  return new Date(Math.round((lo + f * (hi - lo)) / DAY) * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 })
 
 test.describe('YTD plot', () => {
@@ -42,22 +40,23 @@ test.describe('YTD plot', () => {
       await plot.waitFor({ timeout: 20_000 })
       await expect(modeButton(page, button)).toHaveClass(/active/)
 
-      await expect.poll(() => plot.evaluate(el => (el as any).data?.length ?? 0), { timeout: 20_000 }).toBeGreaterThan(20)
+      await expect.poll(() => legendItems(plot).count(), { timeout: 20_000 }).toBeGreaterThan(20)
       const tooltip = page.getByTestId('ytd-hover')
-      // Hover until plotly's hover handlers are live (they bind after the first paint).
+      // Hover until the hover handlers are live.
       await expect.poll(async () => {
-        const box = (await plot.locator('.nsewdrag').first().boundingBox())!
+        const box = (await plot.locator('rect.pltly-plot-bg').boundingBox())!
         await page.mouse.move(box.x + box.width * 0.3 - 5, box.y + box.height / 2)
         await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
         return tooltip.isVisible()
       }, { timeout: 15_000 }).toBe(true)
 
+      // Every year has a point 30% of the way across, in every mode.
       const lines = (await tooltip.innerText()).split('\n')
-      const { date, years } = await expectedTooltip(plot)
+      const years = await legendItems(plot).allTextContents()
       expect(years.length).toBeGreaterThan(20)
-      expect([lines[0], ...lines.slice(1).map(l => l.split(' : ')[0])]).toEqual([date, ...years])
+      expect([lines[0], ...lines.slice(1).map(l => l.split(' : ')[0])]).toEqual([await hoveredDate(plot), ...years])
 
-      const svg = (await plot.locator('svg.main-svg').first().boundingBox())!
+      const svg = (await plot.boundingBox())!
       const tip = (await tooltip.boundingBox())!
       expect(tip.y).toBeGreaterThanOrEqual(svg.y)
       expect(tip.y + tip.height).toBeLessThanOrEqual(svg.y + svg.height)
@@ -77,32 +76,25 @@ test.describe('YTD plot', () => {
     expect(seen).toEqual(['full', 'ytd', 'faded', null])
   })
 
-  test('the legend lists every year without scrolling; the last entry, below the plot, takes the pointer', async ({ page }) => {
+  test('the legend lists every year; the last entry, below the plot, takes the pointer', async ({ page }) => {
     await page.goto('/?s=ytd&yv=ytd')
     const plot = ytdPlot(page)
-    await expect.poll(() => plot.evaluate(el => (el as any).data?.length ?? 0), { timeout: 20_000 }).toBeGreaterThan(20)
-    const legend = await plot.evaluate(el => {
-      const gd = el as any
-      const items = [...el.querySelectorAll('.legend .traces')] as SVGGElement[]
+    await expect.poll(() => legendItems(plot).count(), { timeout: 20_000 }).toBeGreaterThan(20)
+    const legend = await plot.evaluate(svg => {
+      const items = [...svg.querySelectorAll('.pltly-legend-item')] as SVGGElement[]
       const last = items[items.length - 1].getBoundingClientRect()
       const hit = document.elementFromPoint(last.left + 20, last.top + last.height / 2)
-      const years = new Set((gd.data as any[]).filter(t => t.showlegend !== false).map(t => t.legendgroup ?? t.name))
       return {
         labels: items.map(i => i.textContent),
-        // Plotly scrolls a legend taller than its max height.
-        scrolls: gd._fullLayout.legend._height > gd._fullLayout.legend._maxHeight,
-        pastSvg: last.bottom > el.querySelector('.main-svg')!.getBoundingClientRect().bottom,
-        hitLegend: !!hit?.closest('.legend'),
-        years: [...years],
+        pastSvg: last.bottom > svg.getBoundingClientRect().bottom,
+        hitLegend: !!hit?.closest('.pltly-legend-item'),
       }
     })
     expect(legend).toEqual({
-      labels: legend.years,
-      scrolls: false,
+      // '01 through the newest year, in order.
+      labels: Array.from({ length: Number(legend.labels.at(-1)!.slice(1)) }, (_, i) => `'${String(i + 1).padStart(2, '0')}`),
       pastSvg: true,
       hitLegend: true,
-      // '01 through the newest year, in order.
-      years: Array.from({ length: Number(legend.years.at(-1)!.slice(1)) }, (_, i) => `'${String(i + 1).padStart(2, '0')}`),
     })
   })
 })

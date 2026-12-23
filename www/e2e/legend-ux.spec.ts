@@ -1,23 +1,39 @@
 import { test, expect, Page, Locator } from '@playwright/test'
 
 /**
- * Legend-interaction tests. The homepage has two legend implementations:
- *  - Plotly's native SVG legend (`.legend .traces`) — YtdDeathsPlot,
- *    FatalitiesByMonthBarsPlot, CrashPlot.
+ * Legend-interaction tests. The homepage has three legend implementations:
+ *  - Plotly's native SVG legend (`.legend .traces`) — FatalitiesByMonthBarsPlot,
+ *    CrashPlot.
+ *  - pltly's SVG renderer's legend (`g.pltly-legend-item`, with the trace's index
+ *    in `data-trace`) — YtdDeathsPlot.
  *  - `pltly`'s custom HTML legend (`.pltly-legend-item`) — FatalitiesPerYearPlot,
  *    HomicidesComparisonPlot. Pinned item → `font-weight: 600`; non-active
  *    items → `opacity: 0.3` while another is hovered/pinned.
+ *
+ * Charts are picked by their section's `<h2 id>`, on either renderer, so moving
+ * one to SVG doesn't shift the others.
  */
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-/** Wait for all Plotly plots to render (no "Loading..." fallbacks remain). */
+/** A chart on either renderer: plotly's graph div, or pltly's `<svg>`. */
+const CHARTS = '.js-plotly-plot, svg.pltly-svg'
+
+/** The chart in the section headed `<h2 id={sectionId}>`. */
+const chart = (page: Page, sectionId: string): Locator =>
+  page.locator(`h2[id="${sectionId}"] ~ *`).locator(CHARTS).first()
+
+/** Wait for all plots to render (no "Loading..." fallbacks remain). */
 async function waitForPlots(page: Page, { count, timeout = 15_000 }: { count?: number, timeout?: number } = {}) {
-  await page.locator('.js-plotly-plot').first().waitFor({ timeout })
+  await page.locator(CHARTS).first().waitFor({ timeout })
   if (count !== undefined) {
-    await expect(page.locator('.js-plotly-plot')).toHaveCount(count, { timeout })
+    await expect(page.locator(CHARTS)).toHaveCount(count, { timeout })
   }
 }
+
+/** A trace's drawn line width on pltly's SVG renderer, by trace index. */
+const svgLineWidth = (plot: Locator, trace: string) =>
+  plot.locator(`g.pltly-scatter[data-trace="${trace}"] polyline`).first().getAttribute('stroke-width').then(Number)
 
 /** Plotly native-SVG-legend items / texts for a given plot. */
 const legendItems = (plot: Locator): Locator => plot.locator('.legend .traces')
@@ -178,7 +194,7 @@ test.describe('Custom legend (Homicides)', () => {
     await page.goto('/#vs-homicides')
     await waitForPlots(page)
     const items = customLegendItems(page, 'vs-homicides')
-    const plot = page.locator('.js-plotly-plot').nth(2)
+    const plot = chart(page, 'vs-homicides')
 
     await items.nth(1).click()
     await expect(async () => {
@@ -197,7 +213,7 @@ test.describe('Custom legend (Homicides)', () => {
     await page.goto('/#vs-homicides')
     await waitForPlots(page)
     const items = customLegendItems(page, 'vs-homicides')
-    const plot = page.locator('.js-plotly-plot').nth(2)
+    const plot = chart(page, 'vs-homicides')
 
     const visBefore = await plot.evaluate(el => (el as any).data.map((t: any) => t.visible ?? true))
     await items.nth(1).click()
@@ -211,9 +227,9 @@ test.describe('CrashPlot solo mode', () => {
   test('hover LI solos trace (hides others)', async ({ page }) => {
     await page.goto('/#njdot')
     await waitForPlots(page)
-    const plot = page.locator('.js-plotly-plot').nth(4)
+    const plot = chart(page, 'njdot')
     const items = legendItems(plot)
-    if (await items.count() < 2) return  // skip if only one trace
+    await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(1)
 
     const allVisible = await visibleTraceCount(plot)
     expect(allVisible).toBeGreaterThan(1)
@@ -229,56 +245,35 @@ test.describe('CrashPlot solo mode', () => {
 })
 
 test.describe('YTD legend', () => {
-  test('hovering a legend item thickens its trace line', async ({ page }) => {
+  /** The second-to-last legend item (not the current year), its trace's index, and a reader of that trace's line
+   *  width. YtdDeathsPlot highlights via a thicker line (`activeStyle` → `line.width` 5), not bold legend text. */
+  async function secondToLast(page: Page) {
     await page.goto('/#ytd')
     await waitForPlots(page)
-    const plot = page.locator('.js-plotly-plot').nth(1)
-    const items = legendItems(plot)
-    const count = await items.count()
-    if (count < 2) return
+    const plot = chart(page, 'ytd')
+    const items = plot.locator('.pltly-legend-item')
+    await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(20)
+    const item = items.nth(await items.count() - 2)
+    const trace = (await item.getAttribute('data-trace'))!
+    await item.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    // `force`: the sticky `GeoNavBar` / NjspSection `controlsWrapper` can sit over the item (a slow-CI flake).
+    const hit = item.locator('.pltly-legend-hit')
+    return { plot, hit, lineWidth: () => svgLineWidth(plot, trace) }
+  }
 
-    // The legend auto-scrolls to the bottom (current year), so `nth(count-2)`
-    // is a visible, non-current-year item. YtdDeathsPlot highlights via a
-    // thicker trace line (`activeStyle` → `line.width` 5), not bold legend text.
-    const idx = count - 2
-    const name = (await legendTexts(plot).nth(idx).textContent())?.trim()
-    const lineWidth = () => plot.evaluate(
-      (el, n) => ((el as any).data.find((t: any) => t.name === n)?.line?.width) as number | undefined,
-      name,
-    )
-
+  test('hovering a legend item thickens its trace line', async ({ page }) => {
+    const { hit, lineWidth } = await secondToLast(page)
     expect(await lineWidth()).toBe(2)
-    // pltly's `useLegendHover` binds `mouseover`/`mouseout` directly on the
-    // `.legend .traces` element, so dispatching those events on the LI is
-    // sufficient to drive the highlight — no real hover needed. This avoids
-    // Playwright's actionability check tripping on the sticky `GeoNavBar` or
-    // NjspSection `controlsWrapper` intercepting pointer events at the LI's
-    // scroll-target position (a slow-CI-runner flake seen in GHA).
-    await items.nth(idx).dispatchEvent('mouseover')
+    await hit.hover({ force: true })
     await expect.poll(lineWidth).toBe(5)
-
-    await items.nth(idx).dispatchEvent('mouseout')
+    await page.mouse.move(0, 0)
     await expect.poll(lineWidth).toBe(2)
   })
 
   test('clicking a legend item pins it (stays thickened after unhover)', async ({ page }) => {
-    await page.goto('/#ytd')
-    await waitForPlots(page)
-    const plot = page.locator('.js-plotly-plot').nth(1)
-    const items = legendItems(plot)
-    const count = await items.count()
-    if (count < 2) return
-
-    const idx = count - 2
-    const name = (await legendTexts(plot).nth(idx).textContent())?.trim()
-    const lineWidth = () => plot.evaluate(
-      (el, n) => ((el as any).data.find((t: any) => t.name === n)?.line?.width) as number | undefined,
-      name,
-    )
-
+    const { hit, lineWidth } = await secondToLast(page)
     expect(await lineWidth()).toBe(2)
-    await items.nth(idx).evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await clickNativeLegendItem(items.nth(idx))
+    await hit.click({ force: true })
     await expect.poll(lineWidth).toBe(5)
 
     // Pinned — move away; should STAY at width 5 (vs hover test which reverts to 2).
@@ -287,7 +282,7 @@ test.describe('YTD legend', () => {
     expect(await lineWidth()).toBe(5)
 
     // Click again to unpin.
-    await clickNativeLegendItem(items.nth(idx))
+    await hit.click({ force: true })
     await page.mouse.move(0, 0)
     await expect.poll(lineWidth).toBe(2)
   })
@@ -297,10 +292,10 @@ test.describe('FBM pin', () => {
   test('click LI pins year trace', async ({ page }) => {
     await page.goto('/#by-month-bars')
     await waitForPlots(page)
-    const plot = page.locator('.js-plotly-plot').nth(3)
+    const plot = chart(page, 'by-month-bars')
     const items = legendItems(plot)
     const texts = legendTexts(plot)
-    if (await items.count() < 2) return
+    await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(1)
 
     await clickNativeLegendItem(items.first())
     await page.waitForTimeout(200)
@@ -325,7 +320,7 @@ test.describe('FatalitiesPerYearPlot hover', () => {
     await page.goto('/#per-year')
     await waitForPlots(page)
     const items = customLegendItems(page, 'per-year')
-    if (await items.count() < 2) return
+    await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(1)
 
     await items.first().hover()
     await expect.poll(() => opacity(items.nth(1))).toBe(0.3)
@@ -335,21 +330,24 @@ test.describe('FatalitiesPerYearPlot hover', () => {
 })
 
 test.describe('CrashPlot pin', () => {
-  test('clicking a stack-segment legend item toggles trace visibility', async ({ page }) => {
+  test('clicking a stack-segment legend item pins it solo; clicking again restores', async ({ page }) => {
     await page.goto('/#njdot')
     await waitForPlots(page)
-    const plot = page.locator('.js-plotly-plot').nth(4)
+    const plot = chart(page, 'njdot')
     const items = legendItems(plot)
-    if (await items.count() < 2) return
+    await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(1)
     const visBefore = await visibleTraceCount(plot)
 
-    await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await items.first().click()
-    // Plotly native: single click on a legend item toggles its trace
-    // between `visible: true` and `visible: 'legendonly'`.
-    await expect.poll(() => visibleTraceCount(plot)).toBe(visBefore - 1)
+    expect(visBefore).toBeGreaterThan(1)
 
-    await items.first().click()  // restore
+    await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
+    // pltly: a click pins the item, hiding the other traces (`visible: 'legendonly'`) after the pointer leaves too.
+    await items.first().click()
+    await page.mouse.move(0, 0)
+    await expect.poll(() => visibleTraceCount(plot)).toBe(1)
+
+    await items.first().click()  // unpin
+    await page.mouse.move(0, 0)
     await expect.poll(() => visibleTraceCount(plot)).toBe(visBefore)
   })
 })
@@ -359,7 +357,7 @@ test.describe('Homicides y-range', () => {
     await page.goto('/#vs-homicides')
     await waitForPlots(page)
     const items = customLegendItems(page, 'vs-homicides')
-    const plot = page.locator('.js-plotly-plot').nth(2)
+    const plot = chart(page, 'vs-homicides')
 
     const yRange = () => plot.evaluate(el => {
       const r = (el as any)._fullLayout?.yaxis?.range
@@ -387,16 +385,13 @@ test.describe('Tooltip order', () => {
   test('Plot1 unified hover shows top-of-stack first', async ({ page }) => {
     await page.goto('/')
     await waitForPlots(page, { count: 5 })
-    const traceorder = await page.evaluate(() => {
-      const gd = document.querySelector('.js-plotly-plot') as any
-      return gd?._fullLayout?.legend?.traceorder ?? 'not set'
-    })
+    const traceorder = await chart(page, 'per-year').evaluate(el => (el as any)._fullLayout?.legend?.traceorder ?? 'not set')
     expect(traceorder).toContain('reversed')
   })
 
   test('CrashPlot tooltip order matches stack', async ({ page }) => {
     await page.goto('/#njdot')
-    const plot = page.locator('.js-plotly-plot').nth(4)
+    const plot = chart(page, 'njdot')
     await plot.waitFor({ timeout: 15000 })
     await page.waitForTimeout(2000)
     await plot.scrollIntoViewIfNeeded()

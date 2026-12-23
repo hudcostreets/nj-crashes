@@ -575,6 +575,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             })()}</div>
             <div ref={wrapRef} className={legendPosition === 'right' ? css.legendSpill : undefined} style={{ position: 'relative' }}>
                 <PlotWrapper
+                    backend="svg"
                     key={viewMode}
                     id={id}
                     data={data}
