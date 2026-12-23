@@ -15,6 +15,7 @@ import type { FeatureCollection } from "geojson"
 import { useTouchPitch } from "./hooks/useTouchPitch"
 import { cellsToSegments, buildStackedCellLayer, Segment, StackedCell } from "./StackedCellLayer"
 import { binIntoS2Cells, pickS2LevelForPixels, tokenBoundary, latLngToToken, S2_EDGE_METERS } from "./s2"
+import { GestureHint, useCooperativeGestures } from "./cooperativeGestures"
 
 export type MapMode = "scatter" | "heatmap" | "bins"
 
@@ -767,6 +768,8 @@ export function CrashMap({
     }, [isPitchingRef])
 
     const style = useMemo(() => rasterStyle(theme), [theme])
+    // Touch screens: one finger scrolls the page past the map, two move it
+    const gestures = useCooperativeGestures(containerRef)
 
     return (
         <div ref={containerRef} style={{ position: "relative", height, width: "100%" }}>
@@ -776,6 +779,7 @@ export function CrashMap({
                 controller={{ touchRotate: true, dragRotate: true, maxPitch: MAX_PITCH, maxZoom: 20, minZoom: 0 } as any}
                 layers={layers}
                 onClick={onMapClick ? () => { onMapClick() } : undefined}
+                touchAction={gestures.touchAction}
                 style={{ position: "absolute", inset: "0" }}
             >
                 <MapGl
@@ -787,6 +791,7 @@ export function CrashMap({
                     attributionControl={false}
                 />
             </DeckGL>
+            <GestureHint show={gestures.hint} />
             {showInternalControls && <PitchSlider viewState={viewState} setViewState={setViewState} theme={theme} />}
             {showInternalControls && mode === "bins" && (
                 <CellControls
