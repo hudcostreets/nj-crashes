@@ -12,7 +12,7 @@ test('capture OG image', async ({ page }) => {
     await page.goto('/og', { waitUntil: 'domcontentloaded' })
 
     // Wait for plot to render
-    await page.locator('.js-plotly-plot').first().waitFor({ timeout: 15000 })
+    await page.locator('svg.pltly-svg').first().waitFor({ timeout: 15000 })
 
     // Wait for the crashes table — race against any ResultTable error
     // panel (rendered when the D1 API fails). If the error wins, fail
