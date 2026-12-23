@@ -141,9 +141,6 @@ export default function HarmonizationPage() {
             font: { color: "#ffffff" },
         },
         xaxis: {
-            tickmode: "array",
-            tickvals: years,
-            ticktext: years.map(y => `'${String(y).slice(2)}`),
             tickfont: { color: plotColors.textColor },
             gridcolor: plotColors.gridColor,
         },

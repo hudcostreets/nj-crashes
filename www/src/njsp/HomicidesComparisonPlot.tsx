@@ -493,11 +493,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,
                 automargin: true,
-                tickangle: -45,
                 fixedrange: true,
-                tickmode: 'array',
-                tickvals: years,
-                ticktext: years.map(y => `'${String(y).slice(2)}`),
                 domain: [0.0, 0.94],
             },
             yaxis: {

@@ -32,3 +32,17 @@ From the pltly session, 2026-12-22. Implements crashes' spec `fitted-year-ticks-
    - `/harmonization`: zoom in, and the ticks re-fit; double-click, and they come back.
 
 pltly's `demo/fit-ticks.html` shows the same cases on both backends.
+
+## Done (2026-12-23)
+
+Bumped straight to dist `6112cfa` (source `634e0a2`), which has these changes plus the SVG fixes for `specs/pltly-svg-migration.md`. Every step above, as written. Checked in a headless browser at 1280px and on a Pixel 7:
+
+| View | 1280px | Pixel 7 |
+|---|---|---|
+| By Year, Homicides, NJ DOT (26 years) | every year ('01 … '26; Homicides every 2nd) | '05 '10 '15 '20 '25 |
+| By Month, 3 years | Jan '24 Apr Jul Oct … | Jan '24 Jul Jan '25 … |
+| By Month, 8 years | Jan '19 Jul Jan '20 … | '19 '20 … '26 |
+| By Month, 26 years | '01 … '26 | '05 '10 '15 '20 '25 |
+| `/harmonization` | '08 … '26; zoomed: '14 '15 '16; double-click: back | '08 '10 … '26 |
+
+Hover titles are the full value at ticked and unticked x's ("2014", "Jan '26").

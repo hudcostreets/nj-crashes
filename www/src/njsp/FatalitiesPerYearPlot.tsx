@@ -515,31 +515,19 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     bordercolor: plotColors.gridColor,
                     font: { color: '#ffffff' },
                 },
-                xaxis: (() => {
-                    // Trace `x` is numeric ms-since-epoch (see `dates` map
-                    // above). Without an explicit date type, Plotly infers
-                    // `linear` and coerces `dtick: "M12"` → 1, producing a
-                    // tick at every millisecond (empty visually).
-                    //
-                    // Tick density scales to the year-range span so a 3-year
-                    // filter gets quarterly ticks (12 labels) instead of just
-                    // 3, and a 25-year default view stays at yearly.
-                    const yrs = (yearRange?.[1] ?? curYear) - (yearRange?.[0] ?? 2001) + 1
-                    const dtick = yrs <= 3 ? "M3" : yrs <= 8 ? "M6" : "M12"
-                    const tickformat = yrs <= 8 ? "%b '%y" : "'%y"
-                    return {
-                        type: "date",
-                        tickfont: { color: plotColors.textColor },
-                        gridcolor: plotColors.gridColor,
-                        automargin: true,
-                        tickangle: -45,
-                        tick0: "2001-01-01",
-                        dtick,
-                        tickformat,
-                        hoverformat: "%b '%y",
-                        fixedrange: true,
-                    }
-                })(),
+                // Trace `x` is numeric ms-since-epoch (see `dates` map above),
+                // so the axis needs an explicit date type (Plotly would infer
+                // `linear`). pltly fits the ticks to the plot's width: months
+                // ("Jan '24 Apr Jul …") on shorter ranges, years ('yy) on
+                // longer ones.
+                xaxis: {
+                    type: "date",
+                    tickfont: { color: plotColors.textColor },
+                    gridcolor: plotColors.gridColor,
+                    automargin: true,
+                    hoverformat: "%b '%y",
+                    fixedrange: true,
+                },
                 yaxis: {
                     automargin: true,
                     tickfont: { color: plotColors.textColor },
@@ -784,24 +772,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 fixedrange: true,
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,
-                tickangle: -45,  // Slant from LL to UR
                 automargin: true,
-                // By-year: force integer tickvals + tight range so all years
-                // in the active window get a labeled bar. By-month: let
-                // Plotly pick date ticks; year-range narrows via the row
-                // filter above, so no explicit `range` is needed.
-                ...(isMonthly ? {} : {
-                    dtick: 1,
-                    range: [(yearRange?.[0] ?? 2001) - 0.5, (yearRange?.[1] ?? curYear) + 0.5],
-                    tickvals: Array.from(
-                        { length: (yearRange?.[1] ?? curYear) - (yearRange?.[0] ?? 2001) + 1 },
-                        (_, i) => (yearRange?.[0] ?? 2001) + i,
-                    ),
-                    ticktext: Array.from(
-                        { length: (yearRange?.[1] ?? curYear) - (yearRange?.[0] ?? 2001) + 1 },
-                        (_, i) => `'${String((yearRange?.[0] ?? 2001) + i).slice(2)}`,
-                    ),
-                }),
+                // Every year in the active window gets a bar (tight range).
+                range: [(yearRange?.[0] ?? 2001) - 0.5, (yearRange?.[1] ?? curYear) + 0.5],
             },
             yaxis: {
                 fixedrange: true,

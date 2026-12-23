@@ -871,24 +871,12 @@ export default function CrashPlot({
             margin: { t: 20, b: 40, l: 60, r: 20 },
             xaxis: {
                 showspikes: false,
-                dtick: timeGranularity === 'year' ? 1 : undefined,
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,
                 fixedrange: true,
-                tickangle: -45,
-                // Format years as 'yy when in year granularity; show all years in range
-                // (including empty ones) so tick density is consistent across geos.
-                ...(timeGranularity === 'year' ? (() => {
-                    const years = Array.from(
-                        { length: yearHi - yearLo + 1 },
-                        (_, i) => yearLo + i,
-                    )
-                    return {
-                        range: [yearLo - 0.5, yearHi + 0.5],
-                        tickvals: years,
-                        ticktext: years.map(y => `'${String(y).slice(2)}`),
-                    }
-                })() : {}),
+                // Years: every year in range (including empty ones) gets a slot, so tick density is consistent across
+                // geos. pltly fits the ticks (years or months) to the plot's width.
+                ...(timeGranularity === 'year' ? { range: [yearLo - 0.5, yearHi + 0.5] } : {}),
             },
             yaxis: {
                 gridcolor: plotColors.gridColor,
