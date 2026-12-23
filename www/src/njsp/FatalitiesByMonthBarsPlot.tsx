@@ -15,6 +15,7 @@ import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
+import { isPhoneWidth } from "@/src/lib/phone"
 
 const HEIGHT = 550
 
@@ -65,7 +66,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
 
     // Per-plot settings (scoped by plot ID in session storage)
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
-    const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, 'right')
+    const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const colorScale = COLORSCALES[colorScaleName]
 

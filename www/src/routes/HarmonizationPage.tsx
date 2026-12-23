@@ -162,9 +162,9 @@ export default function HarmonizationPage() {
 
     return (
         <div style={{
-            maxWidth: 980, margin: "0 auto", padding: "1em 1.5em 4em",
+            maxWidth: 980, margin: "0 auto", padding: "1em 1.5em 4em", "--page-pad": "1.5em",
             fontFamily: "system-ui, -apple-system, sans-serif",
-        }}>
+        } as React.CSSProperties}>
             <Head
                 title="Fatal-Crash Harmonization — NJ Crashes"
                 description="Three-way reconciliation of NJ fatal-crash records from NJSP, NJDOT per-table, and NJDOT AASHTO." />

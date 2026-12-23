@@ -1,5 +1,7 @@
 .container {
     padding: 0 1em;
+    // Charts widen into it on phones (`globals.css`)
+    --page-pad: 1em;
     margin: 0 auto;
     width: 100%;
     max-width: 52em;

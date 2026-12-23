@@ -19,6 +19,7 @@ import { VICTIM_TYPES, VICTIM_LABEL_SINGULAR, type VictimType } from "./victim-t
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { enumParam, useUrlState } from "use-prms"
+import { isPhoneWidth } from "@/src/lib/phone"
 
 const HEIGHT = 450
 
@@ -151,7 +152,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
     // Per-plot settings (scoped by plot ID in session storage)
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
-    const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, 'right')
+    const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     // Opens on the last 12 months: complete, comparable windows, which don't go flat for weeks after Jan 1.
     const [viewMode, setViewMode] = useUrlState('yv', viewModeParam)
     const trailing = viewMode === '12mo'
@@ -238,7 +239,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             const trailingLayout: Partial<Layout> = {
                 showlegend: true,
                 height: HEIGHT,
-                margin: { t: 0, b: legendPosition === 'bottom' ? 80 : 40, l: 35, r: 5 },
+                margin: { t: 0, b: legendPosition === 'bottom' ? 80 : 40, l: 0, r: 5 },
                 paper_bgcolor: plotColors.paperBg,
                 plot_bgcolor: plotColors.plotBg,
                 hovermode: "x",
@@ -255,7 +256,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     ...spikes(plotColors.gridColor),
                 },
                 yaxis: {
-                    automargin: false,
+                    automargin: true,
                     tickfont: { color: plotColors.textColor, size: 11 },
                     gridcolor: plotColors.gridColor,
                     fixedrange: true,
@@ -501,7 +502,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         const layout: Partial<Layout> = {
             showlegend: true,
             height: HEIGHT,
-            margin: { t: 0, b: bottomMargin, l: 35, r: 5 },
+            margin: { t: 0, b: bottomMargin, l: 0, r: 5 },
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             hovermode: "x",
@@ -519,7 +520,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 ...(isYtd ? { range: ['1999-12-31', currentRefDate] } : {}),
             },
             yaxis: {
-                automargin: false,
+                automargin: true,
                 tickfont: { color: plotColors.textColor, size: 11 },
                 gridcolor: plotColors.gridColor,
                 fixedrange: true,

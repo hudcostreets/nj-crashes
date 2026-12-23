@@ -79,3 +79,13 @@ h1 a, h2 a {
   background-color: var(--bg-secondary);
   color: var(--text-primary);
 }
+
+/* Phones: charts take their page's side padding (`--page-pad`, set by its container), all but 4px;
+   headings, text and controls keep it. pltly sets `width: 100%` inline. */
+@media (max-width: 600px) {
+  .pltly-svg-plot {
+    margin-left: calc(4px - var(--page-pad, 4px));
+    margin-right: calc(4px - var(--page-pad, 4px));
+    width: calc(100% + 2 * var(--page-pad, 4px) - 8px) !important;
+  }
+}

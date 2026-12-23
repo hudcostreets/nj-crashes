@@ -859,12 +859,13 @@ export default function CrashPlot({
             barmode: effectiveStackBy !== 'none' && !isSingleBarTrace ? 'stack' : undefined,
             barnorm: stackPercent && effectiveStackBy !== 'none' ? 'percent' : undefined,
             height,
-            margin: { t: 20, b: 40, l: 60, r: 20 },
+            margin: { t: 20, b: 40, l: 0, r: 12 },
             xaxis: {
                 showspikes: false,
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,
                 fixedrange: true,
+                automargin: true,
                 // Years: every year in range (including empty ones) gets a slot, so tick density is consistent across
                 // geos. pltly fits the ticks (years or months) to the plot's width.
                 ...(timeGranularity === 'year' ? { range: [yearLo - 0.5, yearHi + 0.5] } : {}),
@@ -873,6 +874,7 @@ export default function CrashPlot({
                 gridcolor: plotColors.gridColor,
                 tickfont: { color: plotColors.textColor },
                 fixedrange: true,
+                automargin: true,
             },
             dragmode: false,
             showlegend: true,

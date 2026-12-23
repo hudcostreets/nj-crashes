@@ -245,7 +245,7 @@ export default function PortalPage() {
         ? weekStart(cur.year, completeThrough + 1) : null
 
     return (
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "1em 1.5em 4em", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "1em 1.5em 4em", "--page-pad": "1.5em", fontFamily: "system-ui, -apple-system, sans-serif" } as React.CSSProperties}>
             <Head
                 title="How complete is NJDOT's crash portal? — NJ Car Crash Data"
                 description="Each NJDOT Crash Data Portal export, compared with the year before and with NJ State Police counts, to show how long crashes take to appear." />
