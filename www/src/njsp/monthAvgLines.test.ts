@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { monthAvgShapes, trailingMonthAvgs } from "./monthAvgLines"
+import { monthAvgShapes, monthMeans, monthMeanShapes, trailingMonthAvgs } from "./monthAvgLines"
 
 const months = (jan: number | null, feb: number | null) => [jan, feb, ...Array(10).fill(0)]
 
@@ -36,5 +36,30 @@ describe("monthAvgShapes", () => {
         const avgs = [{ month: 0, points: [{ year: 2001, avg: 1 }, { year: 2002, avg: 2 }] }]
         const shapes = monthAvgShapes(avgs, [2001, 2002], { color: "#fff", underlay: { color: "#000", width: 4 } })
         expect(shapes.map(s => s.line)).toEqual([{ color: "#000", width: 4 }, { color: "#fff", width: 2 }])
+    })
+})
+
+describe("monthMeans", () => {
+    const values = new Map([
+        [2001, months(10, 4)],
+        [2002, months(20, null)],  // Feb 2002 incomplete
+        [2003, months(30, 8)],
+    ])
+    it("averages each month over the given years, skipping incomplete months", () => {
+        expect(monthMeans(values, [2002, 2003]).slice(0, 3)).toEqual([25, 8, 0])
+        expect(monthMeans(values, [2001, 2002, 2003]).slice(0, 2)).toEqual([20, 6])
+    })
+    it("has no mean for a month no year has", () => {
+        expect(monthMeans(values, [2002]).slice(0, 2)).toEqual([20, null])
+    })
+})
+
+describe("monthMeanShapes", () => {
+    it("spans each month's group of bars (1 - bargap wide), flat at its mean; underlay first", () => {
+        const means = [12, null, ...Array(10).fill(null)]
+        expect(monthMeanShapes(means, { bargap: 0.2, color: "#fff", underlay: { color: "#000", width: 4 } })).toEqual([
+            { type: "line", xref: "x", yref: "y", x0: -0.4, y0: 12, x1: 0.4, y1: 12, layer: "above", line: { color: "#000", width: 4 } },
+            { type: "line", xref: "x", yref: "y", x0: -0.4, y0: 12, x1: 0.4, y1: 12, layer: "above", line: { color: "#fff", width: 2 } },
+        ])
     })
 })

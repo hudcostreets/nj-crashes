@@ -17,14 +17,31 @@ import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-t
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { isPhoneWidth } from "@/src/lib/phone"
-import { monthAvgShapes, trailingMonthAvgs } from "./monthAvgLines"
+import { monthAvgShapes, monthMeans, monthMeanShapes, trailingMonthAvgs } from "./monthAvgLines"
+
+/** The average lines: light over a dark edge on the dark theme, dark over a light one on the light theme */
+const avgColors = (isDark: boolean) => isDark
+    ? { line: 'rgba(255,255,255,0.9)', underlay: 'rgba(0,0,0,0.5)' }
+    : { line: 'rgba(0,0,0,0.8)', underlay: 'rgba(255,255,255,0.7)' }
+
+const selectStyle = {
+    padding: '2px 6px',
+    borderRadius: '4px',
+    border: '1px solid var(--border-primary)',
+    background: 'var(--bg-secondary)',
+    color: 'var(--text-primary)',
+    fontSize: '12px',
+}
 
 const HEIGHT = 550
 const BARGAP = 0.2
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** The average lines' window: off, or this many years. */
-const AVG_YEARS = [0, 3, 5, 10] as const
+/** Lines over each month's bars: its mean over the years shown (flat), or its trailing n-year mean at each year */
+const AVG_MODES = ['all', '10', '5', '3', 'off'] as const
+type AvgMode = typeof AVG_MODES[number]
+const AVG_LABELS: Record<AvgMode, string> = { all: 'all years', 10: '10-yr', 5: '5-yr', 3: '3-yr', off: 'off' }
 
 export type Props = {
     id?: string
@@ -74,7 +91,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
-    const [avgYears, setAvgYears] = useSessionStorage<number>(`plot-${id}-avg-years`, 5)
+    const [avgMode, setAvgMode] = useSessionStorage<AvgMode>(`plot-${id}-avg`, 'all')
     const colorScale = COLORSCALES[colorScaleName]
 
     // Load monthly data
@@ -182,10 +199,11 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return trace as Trace
         })
 
-        // Each month's trailing `avgYears`-year average, over that month's bars. Years before the first
-        // drawn one count (a year range filter doesn't shorten the lines); a year with no rows had no deaths.
+        // Each month's mean over the years shown, flat across its bars; or its trailing n-year mean over each year's
+        // bar, where years before the first drawn one count (a year range filter doesn't shorten the lines). A year
+        // with no rows had no deaths.
         let shapes: Partial<ShapeLayout>[] = []
-        if (avgYears > 0) {
+        if (avgMode !== 'off') {
             const values = new Map<number, (number | null)[]>()
             const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
             for (let year = firstYear; year <= currentYear; year++) {
@@ -194,11 +212,10 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             for (const row of monthlyRowsAll) {
                 if (isMonthComplete(row.year, row.month)) values.get(row.year)![row.month - 1] = getValue(row)
             }
-            shapes = monthAvgShapes(trailingMonthAvgs(values, years, avgYears), years, {
-                bargap: BARGAP,
-                color: isDark ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
-                underlay: { color: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.7)', width: 4 },
-            })
+            const opts = { bargap: BARGAP, color: avgColors(isDark).line, underlay: { color: avgColors(isDark).underlay, width: 4 } }
+            shapes = avgMode === 'all'
+                ? monthMeanShapes(monthMeans(values, years), opts)
+                : monthAvgShapes(trailingMonthAvgs(values, years, Number(avgMode)), years, opts)
         }
 
         // Increase bottom margin when legend is at bottom
@@ -257,7 +274,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         }
 
         return { data: traces, layout }
-    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgYears])
+    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode])
 
 
     if (!data.length) {
@@ -268,7 +285,11 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     return (
         <div>
             <h2 id={id}><SectionLink id={id}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</SectionLink></h2>
-            <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{avgYears ? ` · lines: ${avgYears}-year average` : ''}</div>
+            <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{' '}
+                <PlotInfo source="njsp">
+                    <p style={{ margin: 0 }}>Lines ("Avg", by the gear): each month's mean over the years shown, or its mean over the 3, 5 or 10 years up to each year, over that year's bar.</p>
+                </PlotInfo>
+            </div>
             <PlotWrapper
                 id={id}
                 data={data}
@@ -285,7 +306,13 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <ControlsGear
                 open={controlsOpen}
                 onToggle={setControlsOpen}
-                extra={<PlotInfo source="njsp" />}
+                extra={<label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', fontSize: 13, opacity: avgMode === 'off' ? 0.6 : 1 }}>
+                    <span style={{ display: 'inline-block', width: 18, height: 2, background: avgColors(isDark).line, boxShadow: `0 0 0 1px ${avgColors(isDark).underlay}` }} />
+                    Avg
+                    <select value={avgMode} onChange={e => setAvgMode(e.target.value as AvgMode)} style={selectStyle}>
+                        {AVG_MODES.map(m => <option key={m} value={m}>{AVG_LABELS[m]}</option>)}
+                    </select>
+                </label>}
                 bottomLegend={legendPosition === 'bottom'}
             >
                 <div>
@@ -307,23 +334,6 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                         <option value="plasma">Plasma</option>
                         <option value="grayscale">Grayscale</option>
                         <option value="blueOrange">Blue -&gt; Orange</option>
-                    </select>
-                </div>
-                <div>
-                    <label style={{ marginRight: '0.5em' }}>Avg:</label>
-                    <select
-                        value={avgYears}
-                        onChange={e => setAvgYears(Number(e.target.value))}
-                        style={{
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            border: '1px solid var(--border-primary)',
-                            background: 'var(--bg-secondary)',
-                            color: 'var(--text-primary)',
-                            fontSize: '12px',
-                        }}
-                    >
-                        {AVG_YEARS.map(n => <option key={n} value={n}>{n ? `${n} years` : 'Off'}</option>)}
                     </select>
                 </div>
                 <div>
