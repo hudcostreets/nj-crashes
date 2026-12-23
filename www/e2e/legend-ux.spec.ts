@@ -327,11 +327,17 @@ test.describe('Homicides y-range', () => {
 })
 
 test.describe('Tooltip order', () => {
-  test('Plot1 unified hover shows top-of-stack first', async ({ page }) => {
-    await page.goto('/')
+  test('Car Crash Deaths unified hover shows the total, then top-of-stack first', async ({ page }) => {
+    await page.goto('/#per-year')
     await waitForPlots(page, { count: 5 })
-    const traceorder = await chart(page, 'per-year').evaluate(el => (el as any)._fullLayout?.legend?.traceorder ?? 'not set')
-    expect(traceorder).toContain('reversed')
+    const plot = chart(page, 'per-year')
+    await plot.scrollIntoViewIfNeeded()
+    const bg = (await plot.locator('rect.pltly-plot-bg').boundingBox())!
+    await page.mouse.move(bg.x + bg.width * 0.55, bg.y + bg.height * 0.8)
+    const rows = plot.locator('.pltly-hover-unified .pltly-hover-item text')
+    await expect(rows.first()).toBeVisible()
+    // Stacked bottom to top: Cyclists, Drivers, Pedestrians, Passengers.
+    expect((await rows.allTextContents()).map(r => r.split(' : ')[0])).toEqual(['Total', 'Passengers', 'Pedestrians', 'Drivers', 'Cyclists'])
   })
 
   test('CrashPlot tooltip order matches stack', async ({ page }) => {

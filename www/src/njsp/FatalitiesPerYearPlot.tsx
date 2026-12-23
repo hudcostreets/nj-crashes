@@ -248,37 +248,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         ? new Date(rundate).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: 'UTC' })
         : null
 
-    // Pin the unified hover label at a constant y so it doesn't bob up/down
-    // with bar heights as the user moves across x. Plotly anchors the label
-    // to the topmost trace value at each x; we override its SVG `transform`
-    // attribute with a CSS transform (which wins per spec), so Plotly's
-    // re-renders don't fight back.
-    useEffect(() => {
-        if (!container) return
-        const ANCHOR_Y = 24  // pixels from plot top
-        const reposition = (lg: SVGGElement) => {
-            const transform = lg.getAttribute('transform') ?? ''
-            const match = transform.match(/translate\(([-\d.]+)[ ,]\s*([-\d.]+)\)/)
-            if (!match) return
-            const x = parseFloat(match[1])
-            lg.style.transform = `translate(${x}px, ${ANCHOR_Y}px)`
-        }
-        const scan = () => {
-            const lg = container.querySelector(
-                '.js-plotly-plot .hoverlayer g.legend',
-            ) as SVGGElement | null
-            if (lg) reposition(lg)
-        }
-        const observer = new MutationObserver(scan)
-        observer.observe(container, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['transform'],
-        })
-        return () => observer.disconnect()
-    }, [container])
-
     // Load data sources
     const ytcDb = useRegisteredParquetDb({ db, table: "ytc", url: YtcParquet })
     const monthlyDb = useRegisteredParquetDb({ db, table: "monthly", url: MonthlyParquet })
@@ -871,12 +840,14 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             </h2>
             <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}</div>
             <PlotWrapper
+                backend="svg"
                 key={`${timeGranularity}-${activeType ?? 'all'}-${highlightProjected}-${showPop ? 'pop' : 'nopop'}`}
                 id={id}
                 data={data}
                 layout={layout}
                 disableFade
-
+                // The unified hover box's top stays 24px below the figure's top, instead of following the bars.
+                unifiedHoverY={24}
                 onResetSolo={legend.clear}
             />
             <LegendRow
