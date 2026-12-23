@@ -122,8 +122,11 @@ function legendLayout(position: 'bottom' | 'right', textColor: string) {
         traceorder: 'normal' as const,
         ...(position === 'right' ? {
             orientation: 'v' as const,
-            // Never scroll: past the plot's height, the legend runs below it (the SVG's `overflow: visible`), so every year shows.
-            maxheight: 2000,
+            // As tall as the plot: tighter rows, then a smaller font, to list every year; past that it scrolls,
+            // starting at the current year.
+            maxheight: 1,
+            overflow: 'shrink' as const,
+            scrollstart: 'end' as const,
             x: 1.02,
             xanchor: 'left' as const,
             y: 1,

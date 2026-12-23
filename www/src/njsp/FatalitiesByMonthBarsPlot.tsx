@@ -238,6 +238,9 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 traceorder: 'normal',
                 ...(legendPosition === 'right' ? {
                     orientation: 'v' as const,
+                    // Tighter rows, then a smaller font, to fit the plot's height; past that it scrolls, from the latest year
+                    overflow: 'shrink' as const,
+                    scrollstart: 'end' as const,
                     x: 1.02,
                     xanchor: 'left' as const,
                     y: 1,

@@ -76,7 +76,8 @@ test.describe('YTD plot', () => {
     expect(seen).toEqual(['full', 'ytd', 'faded', null])
   })
 
-  test('the legend lists every year; the last entry, below the plot, takes the pointer', async ({ page }) => {
+  // `legend.overflow: 'shrink'`: tighter rows (then a smaller font) fit every year beside the plot, with no scrollbar.
+  test('the legend lists every year, within the plot\'s height; the last entry takes the pointer', async ({ page }) => {
     await page.goto('/?s=ytd&yv=ytd')
     const plot = ytdPlot(page)
     await expect.poll(() => legendItems(plot).count(), { timeout: 20_000 }).toBeGreaterThan(20)
@@ -86,14 +87,16 @@ test.describe('YTD plot', () => {
       const hit = document.elementFromPoint(last.left + 20, last.top + last.height / 2)
       return {
         labels: items.map(i => i.textContent),
-        pastSvg: last.bottom > svg.getBoundingClientRect().bottom,
+        inPlot: last.bottom <= svg.querySelector('rect.pltly-plot-bg')!.getBoundingClientRect().bottom + 1,
+        scrollbar: !!svg.querySelector('.pltly-legend-scrollbar'),
         hitLegend: !!hit?.closest('.pltly-legend-item'),
       }
     })
     expect(legend).toEqual({
       // '01 through the newest year, in order.
       labels: Array.from({ length: Number(legend.labels.at(-1)!.slice(1)) }, (_, i) => `'${String(i + 1).padStart(2, '0')}`),
-      pastSvg: true,
+      inPlot: true,
+      scrollbar: false,
       hitLegend: true,
     })
   })

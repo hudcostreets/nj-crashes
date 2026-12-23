@@ -3,6 +3,8 @@ import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
 import type { Layout, Trace } from "pltly/svg"
 import { lightenColor } from "pltly/plotly"
+import { interestPriority } from "pltly/core"
+import { isPhoneWidth } from "@/src/lib/phone"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
@@ -439,7 +441,8 @@ export default function CrashPlot({
                 // legibility problem when annotations get clipped onto the bar top.)
                 text: timeGranularity === 'year' ? textLabels : undefined,
                 textposition: isStacking ? 'inside' : 'outside',
-                textangle: 0,
+                // Upright; inside a phone's thin bars, turned along the bar when that fits better
+                textangle: isStacking && isPhoneWidth() ? undefined : 0,
                 textfont: { size: 9, color: labelColor },
                 // Store original counts in customdata for hover display
                 ...(originalCounts ? { customdata: originalCounts } : {}),
@@ -836,9 +839,12 @@ export default function CrashPlot({
             const isSingleTrace = barTraces.length === 1
             const yshift = isSingleTrace ? 6 : 10
             const fontSize = isSingleTrace ? 13 : 10
-            for (const [x, total] of periodTotals) {
-                // No totals over the shaded make-less years: they'd read as real zeros.
-                if (makeMode && lastMakeYear && parseInt(String(x)) > lastMakeYear) continue
+            // No totals over the shaded make-less years: they'd read as real zeros.
+            const totals = [...periodTotals].filter(([x]) => !(makeMode && lastMakeYear && parseInt(String(x)) > lastMakeYear))
+            // Where totals would overlap, the interesting ones stay (`annotationoverlap: 'hide'`): the latest,
+            // the max and min, the first, then peaks and troughs.
+            const priorities = interestPriority(totals.map(([, total]) => total))
+            totals.forEach(([x, total], i) => {
                 annotations.push({
                     x,
                     y: total,
@@ -847,8 +853,9 @@ export default function CrashPlot({
                     yshift,
                     ...(isSingleTrace ? { yanchor: 'bottom' as const } : {}),
                     font: { color: plotColors.textColor, size: fontSize },
+                    priority: priorities[i],
                 })
-            }
+            })
         }
 
         // When filters collapse to one bar trace, drop `barmode: 'stack'`
@@ -860,6 +867,10 @@ export default function CrashPlot({
             barnorm: stackPercent && effectiveStackBy !== 'none' ? 'percent' : undefined,
             height,
             margin: { t: 20, b: 40, l: 0, r: 12 },
+            annotationoverlap: 'hide',
+            // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
+            bartextpad: 'scaled',
+            uniformtext: { mode: 'hide', minsize: 7 },
             xaxis: {
                 showspikes: false,
                 tickfont: { color: plotColors.textColor },
