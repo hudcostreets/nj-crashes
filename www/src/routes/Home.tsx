@@ -28,6 +28,7 @@ import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES } from "@/src/njsp/victim-types"
 import { LazySection } from "@/src/components/LazySection"
 import { PlotInfo } from "@/src/icons"
 import { useEffect } from "react"
+import { KEEP_PIN_SELECTOR } from "pltly/interaction"
 import { ResetSoloProvider, useResetAllSolo } from "@/src/lib/ResetSoloContext"
 import { SectionLink } from "use-prms/sections"
 
@@ -129,10 +130,10 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
         const handler = (e: MouseEvent) => {
             const target = e.target as Element | null
             if (!target) return
-            if (target.closest('.legend .traces')) return
-            if (target.closest('.trace')) return
+            // Legend items, and annotations (clicking ⚠ pins its note, as pltly's own dismiss allows).
+            if (target.closest(`${KEEP_PIN_SELECTOR}, .pltly-annotation`)) return
             if (target.closest('button, a, select, input, label, summary')) return
-            if (target.closest('[class*="iconLegend"], .pltly-legend-row, .pltly-legend-item')) return
+            if (target.closest('[class*="iconLegend"], .pltly-legend-row')) return
             if (target.closest('[class*="controlsContent"]')) return
             if (target.closest('[class*="bodyPanel"]')) return
             resetAll()

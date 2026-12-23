@@ -591,6 +591,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 {minYear}–{maxYear}{regionLabel || county ? ` · ${region}` : ''}
             </div>
             <PlotWrapper
+                backend="svg"
                 key={rows.length}
                 id={id}
                 data={data}

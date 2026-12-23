@@ -1,7 +1,7 @@
 import { test, expect, Page, Locator } from '@playwright/test'
 
 /**
- * Legend-interaction tests. The homepage has two legend implementations:
+ * Legend-interaction tests. The homepage's charts are all on pltly's SVG renderer, with two legend implementations:
  *  - pltly's SVG renderer's legend (`g.pltly-legend-item`, with the trace's index
  *    in `data-trace`, and a `.pltly-legend-hit` rect taking the pointer) —
  *    YtdDeathsPlot, FatalitiesByMonthBarsPlot, CrashPlot.
@@ -9,20 +9,18 @@ import { test, expect, Page, Locator } from '@playwright/test'
  *    HomicidesComparisonPlot. Pinned item → `font-weight: 600`; non-active
  *    items → `opacity: 0.3` while another is hovered/pinned.
  *
- * Charts are picked by their section's `<h2 id>`, on either renderer, so moving
- * one to SVG doesn't shift the others.
+ * Charts are picked by their section's `<h2 id>`.
  */
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-/** A chart on either renderer: plotly's graph div, or pltly's `<svg>`. */
-const CHARTS = '.js-plotly-plot, svg.pltly-svg'
+const CHARTS = 'svg.pltly-svg'
 
 /** The chart in the section headed `<h2 id={sectionId}>`. */
 const chart = (page: Page, sectionId: string): Locator =>
   page.locator(`h2[id="${sectionId}"] ~ *`).locator(CHARTS).first()
 
-/** Wait for all plots to render (no "Loading..." fallbacks remain). */
+/** Wait for the charts to render. */
 async function waitForPlots(page: Page, { count, timeout = 15_000 }: { count?: number, timeout?: number } = {}) {
   await page.locator(CHARTS).first().waitFor({ timeout })
   if (count !== undefined) {
@@ -70,7 +68,9 @@ test.describe('Plot rendering', () => {
   test('all plots render without stuck Loading state', async ({ page }) => {
     await page.goto('/')
     await waitForPlots(page, { count: 5 })
-    await expect(page.locator('.js-plotly-plot >> text=Loading...')).toHaveCount(0)
+    for (const id of ['per-year', 'ytd', 'vs-homicides', 'by-month-bars', 'njdot']) {
+      await expect(chart(page, id).locator('g.pltly-marks > g[data-trace]').first()).toBeAttached()
+    }
   })
 })
 
@@ -157,11 +157,13 @@ test.describe('Custom legend (Homicides)', () => {
     const items = customLegendItems(page, 'vs-homicides')
     const plot = chart(page, 'vs-homicides')
 
-    const visBefore = await plot.evaluate(el => (el as any).data.map((t: any) => t.visible ?? true))
+    // Sorted: pinning raises the pinned series (draw order), but mustn't drop any.
+    const drawn = () => plot.locator('g.pltly-marks > g[data-trace]').evaluateAll(gs => gs.map(g => g.getAttribute('data-trace')).sort())
+    const before = await drawn()
+    expect(before.length).toBeGreaterThan(2)
     await items.nth(1).click()
-    await page.waitForTimeout(300)
-    const visAfter = await plot.evaluate(el => (el as any).data.map((t: any) => t.visible ?? true))
-    expect(visAfter).toEqual(visBefore)
+    await expect.poll(async () => isBold(await fontWeight(items.nth(1)))).toBe(true)
+    expect(await drawn()).toEqual(before)
   })
 })
 
@@ -298,10 +300,7 @@ test.describe('Homicides y-range', () => {
     const items = customLegendItems(page, 'vs-homicides')
     const plot = chart(page, 'vs-homicides')
 
-    const yRange = () => plot.evaluate(el => {
-      const r = (el as any)._fullLayout?.yaxis?.range
-      return r ? [r[0], r[1]] : null
-    })
+    const yRange = () => plot.locator('g.pltly-yaxis').getAttribute('data-range').then(r => r ? r.split(',').map(Number) : null)
 
     const before = await yRange()
     expect(before).not.toBeNull()
