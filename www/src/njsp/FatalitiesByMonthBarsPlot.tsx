@@ -238,6 +238,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <h2 id={id}><SectionLink id={id}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</SectionLink></h2>
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}</div>
             <PlotWrapper
+                backend="svg"
                 id={id}
                 data={data}
                 layout={layout}
