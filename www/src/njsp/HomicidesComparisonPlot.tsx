@@ -504,11 +504,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 // Add 10% headroom above max bar value so outside text labels aren't cropped
                 range: [0, max(...trafficDeaths, ...homicides) * 1.1],
                 ...axisAlignment?.yaxis,
-                title: {
-                    text: "Deaths",
-                    font: { color: plotColors.textColor },
-                    standoff: 10,
-                },
             },
             yaxis2: {
                 // Towns with no year of ≥1 homicide have no ratio to plot
@@ -522,11 +517,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 // Explicit, so a band running off the top doesn't stretch the axis
                 ...(hasBand && { range: [0, bandTop] }),
                 ...axisAlignment?.yaxis2,
-                title: {
-                    text: ratioYears > 1 ? `Ratio, ${ratioYears}-yr` : "Ratio",
-                    font: { color: plotColors.textColor },
-                    standoff: 5,
-                },
+                // "2×": crash deaths per homicide, in place of an axis title
+                ticksuffix: '×',
             },
             dragmode: false,
         }
@@ -588,7 +580,21 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         <div ref={setContainer}>
             <h2 id={id}><SectionLink id={id}>{titleText}</SectionLink></h2>
             <div className={css.subtitle}>
-                {minYear}–{maxYear}{regionLabel || county ? ` · ${region}` : ''}
+                {minYear}–{maxYear}{regionLabel || county ? ` · ${region}` : ''}{' '}
+                <PlotInfo source={SOURCES} showLegendHint={false}>
+                    <p style={{ margin: 0 }}>
+                        Homicides: <A href={NjspUcr}>NJSP's annual crime reports</A>
+                        {fbiYears.length > 0 && <>; for {fbiYears.join(', ')}, which NJSP hasn't published yet, <A href={FbiCde}>the FBI's monthly counts</A> per police department</>}.
+                        {filledTotal >= 0.05 && (patrolled
+                            ? <> Hatched: estimated. The State Police patrol {town}{patrol && patrol.towns > 1 && <> and {patrol.towns - 1} other {county} towns</>}, and from {PATROL_SHARE_FROM} report one count for all of them (2022–2023: one for the whole state){patrol?.share != null
+                                ? <>; {town}, with {fmtPct(patrol.share)} of their population, is given {fmtPct(patrol.share)} of it.</>
+                                : <>; each town is given a share by population.</>}</>
+                            : <> Hatched: estimated, for months a police department didn't report.</>
+                        )}
+                        {hasBand && <> Shaded above the ratio line: the ratio counting only reported homicides{bandUnbounded && <> (off the chart where none were)</>}.</>}
+                    </p>
+                    {hasRatio && <p style={{ margin: '0.5em 0 0' }}>Ratio: crash deaths per homicide, each year, or over the 3 or 5 years up to it. The default is the shortest of those whose ratio isn't mostly noise (±{round(MAX_RATIO_NOISE * 100)}%, typically).</p>}
+                </PlotInfo>
             </div>
             <PlotWrapper
                 key={rows.length}
@@ -601,26 +607,19 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 onUnhoverAnnotation={() => annOpen.setHovered(false)}
             />
             <LegendRow
+                className="phone-bleed"
                 width={containerWidth}
-                left={<>
-                    <PlotInfo source={SOURCES} showLegendHint={false} />
-                    <AnnotationTrigger annotations={plotAnnotations} state={annOpen} />
-                </>}
+                left={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
                 center={<>
                     <LegendItem color={TRAFFIC_COLOR} label="Car crash deaths" {...legend.getItemProps('Car crash deaths')} />
                     <LegendItem color={HOMICIDE_COLOR} label="Homicides" {...legend.getItemProps('Homicides')} />
-                    {ratioValues.length > 0 && <LegendItem type="line" color="#fff" label={ratioYears > 1 ? `Ratio, ${ratioYears}-yr` : 'Ratio'} {...legend.getItemProps('Ratio')} />}
+                    {ratioValues.length > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+                        <LegendItem type="line" color="#fff" label="Ratio" {...legend.getItemProps('Ratio')} />
+                        {hasRatio && <select aria-label="Ratio window" value={ratioYears} onChange={e => setRatioYears(parseInt(e.target.value))} style={selectStyle}>
+                            {RATIO_WINDOWS.map(n => <option key={n} value={n}>{n}y</option>)}
+                        </select>}
+                    </span>}
                 </>}
-                right={hasRatio && (
-                    <label>
-                        Ratio:{' '}
-                        <select value={ratioYears} onChange={e => setRatioYears(parseInt(e.target.value))} style={selectStyle}>
-                            {RATIO_WINDOWS.map(n => (
-                                <option key={n} value={n}>{n === 1 ? 'yearly' : `${n}-yr`}{n === autoRatioYears ? ' (default)' : ''}</option>
-                            ))}
-                        </select>
-                    </label>
-                )}
             />
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
             {avgRatio != null && (
@@ -661,17 +660,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     })()}
                 </p>
             )}
-            <p className={css.plotStats}>
-                Homicides: <A href={NjspUcr}>NJSP's annual crime reports</A>
-                {fbiYears.length > 0 && <>; for {fbiYears.join(', ')}, which NJSP hasn't published yet, <A href={FbiCde}>the FBI's monthly counts</A> per police department</>}.
-                {filledTotal >= 0.05 && (patrolled
-                    ? <> Hatched: estimated. The State Police patrol {town}{patrol && patrol.towns > 1 && <> and {patrol.towns - 1} other {county} towns</>}, and from {PATROL_SHARE_FROM} report one count for all of them (2022–2023: one for the whole state){patrol?.share != null
-                        ? <>; {town}, with {fmtPct(patrol.share)} of their population, is given {fmtPct(patrol.share)} of it.</>
-                        : <>; each town is given a share by population.</>}</>
-                    : <> Hatched: estimated, for months a police department didn't report.</>
-                )}
-                {hasBand && <> Shaded above the ratio line: the ratio counting only reported homicides{bandUnbounded && <> (off the chart where none were)</>}.</>}
-            </p>
         </div>
     )
 }
