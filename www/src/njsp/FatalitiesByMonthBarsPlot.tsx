@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, Trace } from "pltly/svg"
+import type { Layout, ShapeLayout, Trace } from "pltly/svg"
+import { useTheme } from "pltly/react/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
@@ -16,10 +17,14 @@ import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-t
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { isPhoneWidth } from "@/src/lib/phone"
+import { monthAvgShapes, trailingMonthAvgs } from "./monthAvgLines"
 
 const HEIGHT = 550
+const BARGAP = 0.2
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** The average lines' window: off, or this many years. */
+const AVG_YEARS = [0, 3, 5, 10] as const
 
 export type Props = {
     id?: string
@@ -60,6 +65,7 @@ const monthlyQueryFn = (county: string | null, cc: number | null, mc: number | n
 export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = null, mc = null, regionLabel }: Props) {
     const db = useDb()
     const plotColors = usePlotColors()
+    const { isDark } = useTheme()
 
     const [activeTrace, setActiveTrace] = useState<string | null>(null)
     useResetSolo(useCallback(() => setActiveTrace(null), []))
@@ -68,6 +74,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
+    const [avgYears, setAvgYears] = useSessionStorage<number>(`plot-${id}-avg-years`, 5)
     const colorScale = COLORSCALES[colorScaleName]
 
     // Load monthly data
@@ -175,11 +182,32 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return trace as Trace
         })
 
+        // Each month's trailing `avgYears`-year average, over that month's bars. Years before the first
+        // drawn one count (a year range filter doesn't shorten the lines); a year with no rows had no deaths.
+        let shapes: Partial<ShapeLayout>[] = []
+        if (avgYears > 0) {
+            const values = new Map<number, (number | null)[]>()
+            const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
+            for (let year = firstYear; year <= currentYear; year++) {
+                values.set(year, MONTH_NAMES.map((_, i) => isMonthComplete(year, i + 1) ? 0 : null))
+            }
+            for (const row of monthlyRowsAll) {
+                if (isMonthComplete(row.year, row.month)) values.get(row.year)![row.month - 1] = getValue(row)
+            }
+            shapes = monthAvgShapes(trailingMonthAvgs(values, years, avgYears), years, {
+                bargap: BARGAP,
+                color: isDark ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                underlay: { color: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.7)', width: 4 },
+            })
+        }
+
         // Increase bottom margin when legend is at bottom
         const bottomMargin = legendPosition === 'bottom' ? 80 : 40
 
         const layout: Partial<Layout> = {
             barmode: "group",
+            bargap: BARGAP,
+            shapes,
             showlegend: true,
             height: HEIGHT,
             margin: { t: 0, b: bottomMargin, l: 0, r: 0 },
@@ -226,7 +254,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         }
 
         return { data: traces, layout }
-    }, [monthlyRows, colorScale, plotColors, legendPosition, selectedTypes, allSelected])
+    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgYears])
 
 
     if (!data.length) {
@@ -237,7 +265,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     return (
         <div>
             <h2 id={id}><SectionLink id={id}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</SectionLink></h2>
-            <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}</div>
+            <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{avgYears ? ` · lines: ${avgYears}-year average` : ''}</div>
             <PlotWrapper
                 id={id}
                 data={data}
@@ -276,6 +304,23 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                         <option value="plasma">Plasma</option>
                         <option value="grayscale">Grayscale</option>
                         <option value="blueOrange">Blue -&gt; Orange</option>
+                    </select>
+                </div>
+                <div>
+                    <label style={{ marginRight: '0.5em' }}>Avg:</label>
+                    <select
+                        value={avgYears}
+                        onChange={e => setAvgYears(Number(e.target.value))}
+                        style={{
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            border: '1px solid var(--border-primary)',
+                            background: 'var(--bg-secondary)',
+                            color: 'var(--text-primary)',
+                            fontSize: '12px',
+                        }}
+                    >
+                        {AVG_YEARS.map(n => <option key={n} value={n}>{n ? `${n} years` : 'Off'}</option>)}
                     </select>
                 </div>
                 <div>
