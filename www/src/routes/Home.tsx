@@ -130,8 +130,8 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
         const handler = (e: MouseEvent) => {
             const target = e.target as Element | null
             if (!target) return
-            // Legend items, and annotations (clicking ⚠ pins its note, as pltly's own dismiss allows).
-            if (target.closest(`${KEEP_PIN_SELECTOR}, .pltly-annotation`)) return
+            // Legend items and annotations (clicking ⚠ pins its note)
+            if (target.closest(KEEP_PIN_SELECTOR)) return
             if (target.closest('button, a, select, input, label, summary')) return
             if (target.closest('[class*="iconLegend"], .pltly-legend-row')) return
             if (target.closest('[class*="controlsContent"]')) return

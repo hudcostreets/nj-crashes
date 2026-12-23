@@ -20,7 +20,7 @@ If a chart has changed since 12-22, strict mode will say so (see "When something
 ## What's lost on SVG without a change here
 
 - **FPY's pinned hover box.** The `MutationObserver` (`FatalitiesPerYearPlot.tsx:258-282`) looks for `.js-plotly-plot .hoverlayer g.legend`, which SVG doesn't render. `<Plot unifiedHoverY={24}>` keeps the unified box's top at 24px on both backends. `PlotWrapper` doesn't forward it yet (`plot-wrapper.tsx:76-109`). Switch FPY to the prop and delete the observer; this works before the flip too.
-- **Box zoom on Portal and Harmonization.** Neither sets `dragmode` or `fixedrange`, so on desktop plotly box-zooms. SVG doesn't do `dragmode: 'zoom'` yet; pltly is building it next. If these charts shouldn't zoom anyway, set `dragmode: false`, and both backends agree now.
+- **Box zoom on Portal and Harmonization.** Neither sets `dragmode` or `fixedrange`, so on desktop plotly box-zooms. SVG didn't do `dragmode: 'zoom'` yet; pltly built it next (dist `05a70c4`, below).
 - **`home.module.scss:59`** (mobile full bleed) targets `.js-plotly-plot`. SVG renders `<div>` → `<div>` → `<svg class="pltly-svg">`, so give the chart's wrapper a class of crashes' own and target that on both.
 - **`njsp/plot.module.scss:91`** (`.legendSpill .main-svg`) isn't needed: SVG's `<svg>` has `overflow: visible`, so YTD's legend runs past the figure without it. Delete it with plotly.
 - **`routes/Home.tsx:132-133`** (`.legend .traces`, `.trace`) matches nothing on SVG; :134's `.pltly-legend-item` already covers SVG legend clicks.
@@ -91,7 +91,7 @@ Every chart is on pltly's SVG renderer, strict, and plotly.js is out of `package
 Then step 5 as written: `PlotlyProvider`, the plotly loader, `plotly.js` / `@types/plotly.js`, the dedupe entry and both `.d.ts` shims went; the type imports moved to `pltly/svg`'s `Trace` / `Layout` / `AnnotationLayout` / `ShapeLayout`, which the chart code already satisfied (no type errors); every import moved off `pltly` / `pltly/react` to `pltly/react/svg`, `pltly/plotly` and `pltly/interaction`, and `PlotWrapper` renders `<SvgBackend>` itself (`backend`, `fallback`, `config` and the `?svg` survey went). `pnpm build` has no plotly.js code; `pnpm tc`, 238 unit tests and the chart e2e specs pass.
 
 Found along the way:
-- **`Home.tsx`'s unpin-on-click handler** exempted plotly's `.legend .traces` / `.trace`. It now exempts pltly's `KEEP_PIN_SELECTOR` and `.pltly-annotation`: without the latter, clicking a ⚠ note pinned it and unpinned it in the same click. Now a click pins the note and a plot click unpins it. Prod's plotly charts never pinned it.
+- **`Home.tsx`'s unpin-on-click handler** exempted plotly's `.legend .traces` / `.trace`. It now exempts pltly's `KEEP_PIN_SELECTOR`, which includes annotations since dist `05a70c4` (before that, `Home.tsx` added `.pltly-annotation` itself): without it, clicking a ⚠ note pinned it and unpinned it in the same click. Now a click pins the note and a plot click unpins it. Prod's plotly charts never pinned it.
 - **FPY's "Total" markers** were meant to be invisible (hover only); plotly drew a dot on each bar after `986e084a30` dropped `marker.opacity: 0`. SVG doesn't draw them.
 - **CrashPlot's legend click** pins the clicked item solo, on prod too; the e2e test expected plotly's hide-one toggle and passed only because it returned early.
 - **e2e picked charts by `.nth()`**, which flipping YTD shifted, so two YTD tests passed while testing another chart. Charts are picked by their section's `<h2 id>` now, and the tests that returned early on a short legend wait for it instead.
@@ -99,4 +99,4 @@ Found along the way:
 - **Mobile full bleed** (`home.module.scss`) hadn't applied on prod either: every home chart is the heading's width on a Pixel 7. Deleted rather than restored.
 - `globals.css`'s dark-mode rules for plotly's hover box went too: pltly's hover box looks the same as plotly's in both themes.
 
-Still lost: box zoom on Portal and Harmonization, until pltly's `dragmode: 'zoom'`.
+Box zoom came back with dist `05a70c4` (source `9e95485`): on Portal's two charts and Harmonization's two, a drag zooms to the same ranges as prod's plotly, a drag under 8px zooms nothing, and a double-click restores the start. On a Pixel 7, as on prod, a touch swipe over a chart scrolls the page and never zooms. `e2e/harmonization.spec.ts` checks the zoom on the sources chart (and fails with `dragmode: false`).

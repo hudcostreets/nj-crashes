@@ -96,3 +96,39 @@ test('sources chart on SVG: legend, a label per year, and 2017 hover rows', asyn
     ],
   })
 })
+
+/** Box zoom (pltly's default `dragmode`): a drag over the sources chart zooms both axes; a double-click restores them. */
+test('sources chart: dragging a box zooms in, a double-click zooms back out', async ({ page }) => {
+  await page.goto('/harmonization')
+  const chart = page.locator('svg.pltly-svg').first()
+  await expect(chart.locator('g.pltly-marks > g[data-trace]').first()).toBeAttached({ timeout: 20_000 })
+  // The table and stories load separately and move the chart; let them land first
+  await expect(page.locator('table tbody tr')).toHaveCount(25, { timeout: 20_000 })
+  await chart.scrollIntoViewIfNeeded()
+  const view = async () => ({
+    x: await chart.locator('g.pltly-xaxis').getAttribute('data-range'),
+    ticks: await chart.locator('g.pltly-xaxis .pltly-axis-labels text').allTextContents(),
+  })
+  /** Drag between two points given as fractions of the plot area, measured just before. */
+  const drag = async ([x0, y0]: [number, number], [x1, y1]: [number, number], steps: number) => {
+    const bg = (await chart.locator('rect.pltly-plot-bg').boundingBox())!
+    await page.mouse.move(bg.x + bg.width * x0, bg.y + bg.height * y0)
+    await page.mouse.down()
+    await page.mouse.move(bg.x + bg.width * x1, bg.y + bg.height * y1, { steps })
+    await page.mouse.up()
+  }
+  const start = await view()
+  expect(start).toEqual({
+    x: '2007.5,2026.5',
+    ticks: Array.from({ length: 19 }, (_, i) => `'${String(8 + i).padStart(2, '0')}`),
+  })
+  // Under 8px, nothing zooms
+  const bg = (await chart.locator('rect.pltly-plot-bg').boundingBox())!
+  await drag([0.5, 0.5], [0.5 + 5 / bg.width, 0.5 + 3 / bg.height], 3)
+  expect(await view()).toEqual(start)
+  await drag([0.3, 0.2], [0.6, 0.8], 10)
+  await expect.poll(async () => (await view()).ticks).toEqual(["'14", "'15", "'16", "'17", "'18"])
+  const bg2 = (await chart.locator('rect.pltly-plot-bg').boundingBox())!
+  await page.mouse.dblclick(bg2.x + bg2.width * 0.5, bg2.y + bg2.height * 0.5)
+  await expect.poll(view).toEqual(start)
+})
