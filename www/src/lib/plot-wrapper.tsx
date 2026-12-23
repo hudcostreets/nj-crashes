@@ -1,6 +1,7 @@
 import React from "react"
 import type { PlotData, Layout, Margin } from "plotly.js"
 import { Plot } from "pltly/react"
+import { SvgBackend } from "pltly/react/svg"
 import type { StyleFn } from "pltly/react"
 
 export type LegendHandlers = {
@@ -43,7 +44,16 @@ export type Props = {
     /** Content shown while Plotly is initializing (after mount, before first paint).
      *  Defaults to pltly's centered "Loading..." text; pass `null` to hide entirely. */
     fallback?: React.ReactNode
+    /** pltly renderer: plotly.js (default) or pltly's own SVG renderer (`specs/pltly-svg-migration.md`). */
+    backend?: 'plotly' | 'svg'
+    /** SVG only: `false` warns about, and ignores, attributes the SVG renderer doesn't support yet. */
+    strict?: boolean
+    /** With `hovermode: 'x unified'`: keep the hover box's top here, px from the figure's top (both renderers). */
+    unifiedHoverY?: number
 } & LegendHandlers & OtherHandlers
+
+/** Dev-only survey: `?svg` renders every chart on the SVG backend, non-strict, so the console lists what it drops. */
+const SVG_SURVEY = import.meta.env.DEV && new URLSearchParams(window.location.search).has('svg')
 
 export const DEFAULT_MARGIN: Partial<Margin> = { t: 0, r: 15, b: 0, l: 0 }
 export const DEFAULT_HEIGHT = 450
@@ -69,11 +79,21 @@ export default function PlotWrapper({
     activeStyle,
     inactiveStyle,
     fallback,
+    backend,
+    strict,
+    unifiedHoverY,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
+    if (SVG_SURVEY && backend !== 'svg') {
+        backend = 'svg'
+        strict = false
+    }
 
     return (
         <Plot
+            backend={backend === 'svg' ? SvgBackend : 'plotly'}
+            strict={strict}
+            unifiedHoverY={unifiedHoverY}
             data={data as any}
             layout={layout as any}
             config={{ displayModeBar: false, scrollZoom: false, responsive: true }}

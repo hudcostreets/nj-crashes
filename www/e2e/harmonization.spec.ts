@@ -63,3 +63,36 @@ test('stories quote the data', async ({ page }) => {
     ],
   })
 })
+
+test('sources chart on SVG: legend, a label per year, and 2017 hover rows', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('/harmonization')
+  const charts = page.locator('svg.pltly-svg')
+  await expect(charts).toHaveCount(2, { timeout: 20_000 })
+  const chart = charts.first()
+  const tick = chart.locator('g.pltly-xaxis .pltly-axis-labels text', { hasText: "'17" })
+  const tb = (await tick.boundingBox())!
+  const bg = (await chart.locator('rect.pltly-plot-bg').boundingBox())!
+  await page.mouse.move(tb.x + tb.width / 2, bg.y + bg.height * 0.7)
+  const hover = chart.locator('.pltly-hover-unified')
+  await expect(hover.locator('text.title')).toHaveText('2017')
+  expect({
+    errors,
+    legend: await chart.locator('.pltly-legend-item').allTextContents(),
+    ticks: await chart.locator('g.pltly-xaxis .pltly-axis-labels text').allTextContents(),
+    hover: await hover.locator('.pltly-hover-item text').allTextContents(),
+  }).toEqual({
+    errors: [],
+    legend: ['DOTa only', 'DOTr only', 'SP only', 'SP + DOTa', 'SP + DOTr', 'All 3 (SP+DOTr+DOTa)'],
+    ticks: Array.from({ length: 19 }, (_, i) => `'${String(8 + i).padStart(2, '0')}`),
+    hover: [
+      'DOTa only : 0',
+      'DOTr only : 71',
+      'SP only : 10',
+      'SP + DOTa : 0',
+      'SP + DOTr : 581',
+      'All 3 (SP+DOTr+DOTa) : 0',
+    ],
+  })
+})

@@ -185,7 +185,7 @@ export default function HarmonizationPage() {
             {loading && <p style={{ opacity: 0.7 }}>Loading…</p>}
             {error && <p style={{ color: "salmon" }}>Error: {error}</p>}
             {data && (
-                <PlotWrapper data={traces as PlotData[]} layout={layout} />
+                <PlotWrapper backend="svg" data={traces as PlotData[]} layout={layout} />
             )}
 
             <h2 id="stories" style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Stories the data tells</h2>
@@ -319,7 +319,7 @@ function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: st
 
     if (error) return <p style={{ color: "salmon" }}>Error loading county lag: {error}</p>
     if (!data) return <p style={{ opacity: 0.7 }}>Loading county lag…</p>
-    return <PlotWrapper data={traces as PlotData[]} layout={layout} />
+    return <PlotWrapper backend="svg" data={traces as PlotData[]} layout={layout} />
 }
 
 // Per-source-set color for the `src` cell badge.
