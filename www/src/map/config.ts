@@ -13,8 +13,10 @@ export const MAP_BASE_URL = (
 /** Base URL for the dynamic cells API (CFW worker reading from R2 — see
  *  `specs/cfw-cells-api.md`).
  *
- *  Local dev: defaults to the wrangler dev port. Prod: set
- *  `VITE_CELLS_API_BASE` to the worker's domain. */
+ *  Local dev: defaults to the dev server's `/cells` proxy (prod's worker, or
+ *  `CELLS_TARGET`; see `vite.config.ts`). Prod: set `VITE_CELLS_API_BASE` to the
+ *  worker's domain. */
 export const CELLS_API_BASE = (
-    (import.meta.env.VITE_CELLS_API_BASE as string | undefined) ?? "http://localhost:51895"
+    (import.meta.env.VITE_CELLS_API_BASE as string | undefined)
+    ?? `${typeof window === "undefined" ? "http://localhost:4006" : window.location.origin}/cells`
 ).replace(/\/+$/, "")

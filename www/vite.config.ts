@@ -66,11 +66,24 @@ export default defineConfig({
     host: true,
     // Any Host: reached over the tailnet by MagicDNS short name (e.g. `m3:4006`).
     allowedHosts: true,
+    // Prod's APIs by default, through this server, so a dev page works from
+    // any device on the tailnet. For local workers: `API_TARGET=http://localhost:51894`
+    // (crashes API), `CELLS_TARGET=http://localhost:51895` (cells API).
     proxy: {
       '/api': {
-        target: 'http://localhost:51894',
+        target: process.env.API_TARGET ?? 'https://crashes-api.hccs.dev',
+        changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
+      '/cells': {
+        target: process.env.CELLS_TARGET ?? 'https://crashes-cells.hccs.dev',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/cells/, ''),
+      },
+      // Map shards, when they aren't pulled into `public/` (`dvx pull public/njdot/map.dvc`)
+      ...fs.existsSync(path.resolve(__dirname, 'public/njdot/map'))
+        ? {}
+        : { '/njdot/map': { target: 'https://crashes-data.hccs.dev', changeOrigin: true } },
     },
   }
 })
