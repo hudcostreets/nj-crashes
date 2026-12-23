@@ -66,6 +66,9 @@ export default defineConfig({
     host: true,
     // Any Host: reached over the tailnet by MagicDNS short name (e.g. `m3:4006`).
     allowedHosts: true,
+    // `NO_HMR=1`: no websocket, so no hot updates. For review from a phone: its browser drops the socket when the
+    // tab is in the background, and Vite's client reloads the whole page when it reconnects.
+    ...process.env.NO_HMR ? { ws: false as const } : {},
     // Prod's APIs by default, through this server, so a dev page works from
     // any device on the tailnet. For local workers: `API_TARGET=http://localhost:51894`
     // (crashes API), `CELLS_TARGET=http://localhost:51895` (cells API).
@@ -84,6 +87,16 @@ export default defineConfig({
       ...fs.existsSync(path.resolve(__dirname, 'public/njdot/map'))
         ? {}
         : { '/njdot/map': { target: 'https://crashes-data.hccs.dev', changeOrigin: true } },
+      // Other data files this checkout hasn't pulled (DVC outputs under `public/`, e.g. the NJDOT cube): prod's copies.
+      // Ones it has are served from `public/` as usual. Unanswered, Vite would serve `index.html` in their place.
+      '^/(?:(?:data|njdot|njsp)/.+\\.(?:parquet|db|json|csv|geojson|pdf)|[^/]+\\.(?:geojson|pdf))(?:\\?.*)?$': {
+        target: process.env.DATA_TARGET ?? 'https://crashes.hccs.dev',
+        changeOrigin: true,
+        bypass: (req) => {
+          const file = path.join(__dirname, 'public', decodeURIComponent(req.url!.split('?')[0]))
+          return fs.existsSync(file) ? req.url : undefined
+        },
+      },
     },
   }
 })

@@ -30,7 +30,7 @@ export function MakeDropdown({
     const suppressToggle = useRef(false)
 
     // Statewide vehicle counts per make, for ordering and display. Loaded once the list is first needed.
-    const { data } = useParquet<CubeRow>(isOpen || selected !== null ? STATEWIDE : null, ['val', 'k'])
+    const { data, error } = useParquet<CubeRow>(isOpen || selected !== null ? STATEWIDE : null, ['val', 'k'])
     const counts = useMemo(() => {
         const totals = new Map<string, number>()
         for (const r of data ?? []) totals.set(r.val, (totals.get(r.val) ?? 0) + Number(r.k))
@@ -116,7 +116,7 @@ export function MakeDropdown({
                             {allSelected ? 'Deselect All' : 'Select All'}
                         </label>
                     )}
-                    {!data && <div className={css.makeCount}>Loading…</div>}
+                    {!data && <div className={css.makeCount}>{error ? "Couldn't load the makes" : 'Loading…'}</div>}
                     {shown.map(name => (
                         <label key={name} className={css.muniRow}>
                             <input type="checkbox" checked={isSelected(name)} onChange={() => toggle(name)} />
