@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import type { Layout, PlotData } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { defStringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -99,7 +99,7 @@ export default function HarmonizationPage() {
 
     // Pivot: year × src → count
     const { years, traces } = useMemo(() => {
-        if (!data) return { years: [], traces: [] as Partial<PlotData>[] }
+        if (!data) return { years: [], traces: [] as Partial<Trace>[] }
         const counts = new Map<number, Map<Src, number>>()
         for (const r of data) {
             const y = Number(r.year)
@@ -113,7 +113,7 @@ export default function HarmonizationPage() {
         // Only source sets that occur: DOTr and DOTa overlap only in 2023, and
         // every 2023 fatal in both is also in SP, so "DOTr + DOTa" stays empty.
         const present = SRC_ORDER.filter(src => years.some(y => counts.get(y)?.get(src)))
-        const traces: Partial<PlotData>[] = present.map(src => {
+        const traces: Partial<Trace>[] = present.map(src => {
             const ys = years.map(y => counts.get(y)?.get(src) ?? 0)
             return {
                 x: years,
@@ -185,7 +185,7 @@ export default function HarmonizationPage() {
             {loading && <p style={{ opacity: 0.7 }}>Loading…</p>}
             {error && <p style={{ color: "salmon" }}>Error: {error}</p>}
             {data && (
-                <PlotWrapper backend="svg" data={traces as PlotData[]} layout={layout} />
+                <PlotWrapper data={traces as Trace[]} layout={layout} />
             )}
 
             <h2 id="stories" style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Stories the data tells</h2>
@@ -242,7 +242,7 @@ function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: st
     const plotColors = usePlotColors()
 
     const { traces, layout } = useMemo(() => {
-        if (!data) return { traces: [] as Partial<PlotData>[], layout: {} as Partial<Layout> }
+        if (!data) return { traces: [] as Partial<Trace>[], layout: {} as Partial<Layout> }
         const [yPrev, yCur] = data.years
         const ratio = (cur: number, prev: number) => (prev > 0 ? cur / prev : 0)
         // Sort counties by fatal-ratio ascending (most-laggy at top of horizontal bar chart).
@@ -255,7 +255,7 @@ function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: st
         const iCounts = rows.map(r => `${r.i_cur}/${r.i_prev}`)
         const pCounts = rows.map(r => `${r.p_cur}/${r.p_prev}`)
 
-        const traces: Partial<PlotData>[] = [
+        const traces: Partial<Trace>[] = [
             {
                 type: "bar", orientation: "h", name: "Fatal",
                 y: labels, x: fRatio, customdata: fCounts,
@@ -319,7 +319,7 @@ function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: st
 
     if (error) return <p style={{ color: "salmon" }}>Error loading county lag: {error}</p>
     if (!data) return <p style={{ opacity: 0.7 }}>Loading county lag…</p>
-    return <PlotWrapper backend="svg" data={traces as PlotData[]} layout={layout} />
+    return <PlotWrapper data={traces as Trace[]} layout={layout} />
 }
 
 // Per-source-set color for the `src` cell badge.

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, PlotData } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
@@ -141,7 +141,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         // (width/zorder/text labels) is declared via pltly's `activeStyle`
         // prop on the wrapper — pltly applies it via Plotly.restyle so
         // hovering doesn't trigger a Plotly.react redraw of all 25 traces.
-        const traces: PlotData[] = years.map((year, idx) => {
+        const traces: Trace[] = years.map((year, idx) => {
             const monthData = yearData.get(year)!
             const t = (year - minYear) / (maxYear - minYear)
             const color = getColorAt(colorScale, t)
@@ -171,7 +171,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 cliponaxis: false,
             }
 
-            return trace as PlotData
+            return trace as Trace
         })
 
         // Increase bottom margin when legend is at bottom
@@ -238,7 +238,6 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <h2 id={id}><SectionLink id={id}>{typeTitlePhrase ? `${typeTitlePhrase} Fatalities` : 'Fatalities'} by Month</SectionLink></h2>
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}</div>
             <PlotWrapper
-                backend="svg"
                 id={id}
                 data={data}
                 layout={layout}

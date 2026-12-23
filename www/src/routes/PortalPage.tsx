@@ -3,8 +3,8 @@
  *  monthly deaths. */
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import type { Layout, PlotData, Shape } from "plotly.js"
-import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react"
+import type { Layout, ShapeLayout, Trace } from "pltly/svg"
+import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react/svg"
 import { boolParam, optIntParam, stringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -110,13 +110,13 @@ export default function PortalPage() {
         const weeks = [...Array(lastWeek + 1).keys()]
         const x = weeks.map(w => weekStart(cur.year, w).toISOString().slice(0, 10))
         const complete = (w: number) => completeThrough === null || w <= completeThrough
-        const bars = (ws: number[], name: string, color: string, k: WeeklyItem): Partial<PlotData> => ({
+        const bars = (ws: number[], name: string, color: string, k: WeeklyItem): Partial<Trace> => ({
             type: "bar", name, x: ws.map(w => x[w]), y: ws.map(w => curW[w]), opacity: weeklyOpacity(k),
             customdata: ws.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
             marker: { color },
             hovertemplate: `Week of %{x|%b %-d}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
         })
-        const traces: Partial<PlotData>[] = [bars(weeks.filter(complete), String(cur.year), BLUE, "cur")]
+        const traces: Partial<Trace>[] = [bars(weeks.filter(complete), String(cur.year), BLUE, "cur")]
         const short = weeks.filter(w => !complete(w))
         if (short.length) traces.push(bars(short, `${cur.year}, under ${pct(COMPLETE)} of ${cur.year - 1}`, AMBER, "short"))
         if (prev && prevW) traces.push({
@@ -179,7 +179,7 @@ export default function PortalPage() {
             }
         }
         const share = portal.map((p, i) => sp[i] ? p / sp[i] : null)
-        const traces: Partial<PlotData>[] = [
+        const traces: Partial<Trace>[] = [
             portalLines
                 ? { type: "scatter", mode: "lines+markers", line: { color: RED, width: 2 }, marker: { size: 4 }, opacity: deathsOpacity("portal") }
                 : { type: "bar", marker: { color: RED }, opacity: deathsOpacity("portal") },
@@ -200,7 +200,7 @@ export default function PortalPage() {
         })
         const years = [...new Set(months.map(m => Number(m.slice(0, 4))))]
         // A line between years.
-        const shapes: Partial<Shape>[] = [
+        const shapes: Partial<ShapeLayout>[] = [
             ...years.slice(1).map(y => ({
                 type: "line" as const, xref: "x" as const, yref: "paper" as const, x0: `${y}-01-01`, x1: `${y}-01-01`, y0: 0, y1: 1,
                 line: { color: colors.textColor, width: 1 }, opacity: 0.3, layer: "below" as const,
@@ -314,7 +314,7 @@ export default function PortalPage() {
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <div ref={weeklyWidth.ref}>
-                    <PlotWrapper backend="svg" data={weeklyPlot.traces as PlotData[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
+                    <PlotWrapper data={weeklyPlot.traces as Trace[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
                     <LegendRow
                         width={weeklyWidth.width}
                         center={<>
@@ -351,7 +351,7 @@ export default function PortalPage() {
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>
                 <div ref={deathsWidth.ref}>
-                    <PlotWrapper backend="svg" data={deathsPlot.traces as PlotData[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
+                    <PlotWrapper data={deathsPlot.traces as Trace[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
                     <LegendRow
                         width={deathsWidth.width}
                         breakpoint={760}

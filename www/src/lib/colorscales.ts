@@ -1,7 +1,7 @@
 // Colorscale definitions for dark-mode-adjusted plots.
 // Uses pltly's ColorScale type and getColorAt interpolation.
 
-import { type ColorScale, getColorAt as _getColorAt } from "pltly"
+import { type ColorScale, getColorAt as _getColorAt } from "pltly/plotly"
 
 export type { ColorScale }
 export const getColorAt = _getColorAt

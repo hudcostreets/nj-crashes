@@ -9,7 +9,7 @@ import { range } from "@rdub/base/arr";
 import strftime from "strftime";
 import css from "@/src/use-crashes.module.scss";
 import { Cyclist, Driver, Passenger, Pedestrian, Person } from "@/src/icons";
-import { fadeColor } from "pltly";
+import { fadeColor } from "pltly/plotly";
 import { Tooltip } from "@/src/tooltip";
 import CityLink from "@/src/city-link";
 import CountyLink from "@/src/county-link";

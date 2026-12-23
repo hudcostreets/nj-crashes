@@ -1,4 +1,4 @@
-import type { Layout } from "plotly.js"
+import type { Layout } from "pltly/svg"
 import type { Annotation } from "./types"
 
 type LayoutShape = NonNullable<Layout['shapes']>[number]

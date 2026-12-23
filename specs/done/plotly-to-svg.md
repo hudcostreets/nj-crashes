@@ -1,5 +1,7 @@
 # Moving crashes off plotly.js, onto pltly's SVG renderer
 
+*(Done 2026-12-23: every chart is on SVG and plotly.js is gone; see [`pltly-svg-migration.md`](./pltly-svg-migration.md). Its open items: pltly's dist is pinned from GitHub, pltly built the gaps, and the `?svg` survey went with plotly.)*
+
 *(2026-12-17. Prototype on branch `svg-backend`, worktree `wt/svg-backend`. pltly side: [`svg-backend.md`][pltly-spec] on pltly's `svg` branch, and the crashes asks in [`crashes-gaps.md`][pltly-asks].)*
 
 ## Decision
@@ -102,5 +104,5 @@ Per chart, as in pltly's spec: the same tick values and labels, legend entries a
 - Who builds the pltly gaps: the pltly session, from [`crashes-gaps.md`][pltly-asks].
 - Keep the `?svg` survey flag for the duration of the move, then delete it with plotly.
 
-[pltly-spec]: ../../../js/pltly/wt/svg/specs/svg-backend.md
-[pltly-asks]: ../../../js/pltly/wt/svg/specs/crashes-gaps.md
+[pltly-spec]: ../../../../js/pltly/specs/svg-backend.md
+[pltly-asks]: ../../../../js/pltly/specs/done/crashes-gaps.md

@@ -1,11 +1,11 @@
 import React, { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, PlotData } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { useDb, useQuery } from "@/src/lib/DuckDbContext"
 import { useRegisteredParquetDb } from "@/src/tableData"
 import { CrashHomicideParquet, MonthlyParquet, YtcParquet } from "@/src/paths"
 import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
-import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react"
+import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { PlotInfo, DataSource } from "@/src/icons"
 import A from "@/src/lib/a"
@@ -356,7 +356,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     // Build plot data
     const { data, layout, highlightRow, avgRatio } = useMemo(() => {
         if (!rows.length) {
-            return { data: [] as PlotData[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null }
+            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null }
         }
 
         const years = rows.map(r => r.year)
@@ -375,7 +375,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         const barTrace = (
             name: string, ys: number[], color: string, offsetgroup: string,
             { base, hatched, hover, labels }: { base?: number[], hatched?: boolean, hover?: string[], labels?: string[] } = {},
-        ): PlotData => ({
+        ): Trace => ({
             type: "bar",
             name,
             x: years,
@@ -396,12 +396,12 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             constraintext: 'none',
             width: isActive(name) ? 0.6 : undefined,
             zorder: isActive(name) ? 100 : undefined,
-        } as any as PlotData)
+        } as any as Trace)
 
         // The band between the ratio line and the ratio counting only reported homicides: one closed shape per run of
         // years with a ratio. Above the right axis' top (or unbounded), it stops at the top.
         const bandTop = axisAlignment?.yaxis2.range[1] ?? max(...ratioAxisValues) * 1.1
-        const ratioBand = (years: number[]): PlotData => {
+        const ratioBand = (years: number[]): Trace => {
             const x: (number | null)[] = [], y: (number | null)[] = []
             let run: number[] = []
             const flush = () => {
@@ -425,10 +425,10 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 opacity: 0.18,
                 // pltly's legend fade leaves `hoverinfo: 'skip'` traces alone
                 hoverinfo: "skip",
-            } as any as PlotData
+            } as any as Trace
         }
 
-        const traces: PlotData[] = [
+        const traces: Trace[] = [
             barTrace('Car crash deaths', trafficDeaths, TRAFFIC_COLOR, 'deaths', {
                 hover: trafficDeaths.map(v => `${v} car crash deaths`),
                 labels: trafficDeaths.map(String),
@@ -474,7 +474,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 }),
                 hovertemplate: `%{customdata}<extra>Ratio</extra>`,
                 zorder: isActive('Ratio') ? 100 : undefined,
-            } as any as PlotData,
+            } as any as Trace,
         ]
 
         const layout: Partial<Layout> = {
@@ -591,7 +591,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 {minYear}–{maxYear}{regionLabel || county ? ` · ${region}` : ''}
             </div>
             <PlotWrapper
-                backend="svg"
                 key={rows.length}
                 id={id}
                 data={data}

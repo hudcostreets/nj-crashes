@@ -68,18 +68,6 @@ h1 a, h2 a {
   cursor: pointer;
 }
 
-/* Style Plotly unified hover tooltip for dark mode */
-[data-theme="dark"] .hoverlayer .hovertext {
-  stroke: var(--border-primary) !important;
-}
-[data-theme="dark"] .hoverlayer .hovertext path {
-  fill: var(--bg-secondary) !important;
-  stroke: var(--border-primary) !important;
-}
-[data-theme="dark"] .hoverlayer .hovertext text {
-  fill: var(--text-primary) !important;
-}
-
 /* MUI table theming */
 .MuiPaper-root {
   background-color: var(--bg-primary) !important;

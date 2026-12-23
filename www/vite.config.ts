@@ -54,7 +54,7 @@ export default defineConfig({
       'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
       'react-dom/client': path.resolve(__dirname, 'node_modules/react-dom/client'),
     },
-    dedupe: ['plotly.js', 'react', 'react-dom'],
+    dedupe: ['react', 'react-dom'],
   },
 
   build: {

@@ -1,8 +1,9 @@
 import { type ComponentProps, useEffect, useMemo, useState, useCallback, useRef } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
-import type { Layout, PlotData } from "plotly.js"
-import { lightenColor, useTheme } from "pltly"
+import type { Layout, Trace } from "pltly/svg"
+import { lightenColor } from "pltly/plotly"
+import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
 import { useGeoFilter } from "@/src/GeoFilterContext"
@@ -374,7 +375,7 @@ export default function CrashPlot({
             }
         }
 
-        const traces: Partial<PlotData>[] = []
+        const traces: Partial<Trace>[] = []
         // Make: the last year with any recorded make. Any later years in view are all `Unknown`.
         let lastMakeYear = 0
         if (makeMode) {
@@ -413,7 +414,7 @@ export default function CrashPlot({
             name: string,
             color?: string,
             originalGrouped?: Map<string, number>,  // Raw counts when in percent mode
-        ): Partial<PlotData> => {
+        ): Partial<Trace> => {
             const sorted = [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0]))
             const ys = sorted.map(([, v]) => v)
             // Format text labels: percentages (rounded) or counts
@@ -914,7 +915,7 @@ export default function CrashPlot({
     // replacing the whole plot area with text. Only kicks in while loading
     // — if filters collapse to an empty trace set without a fetch in flight,
     // we render empty (correct behavior, not a stale carry-over).
-    const lastChartRef = useRef<{ traces: Partial<PlotData>[], layout: Partial<Layout> }>({ traces: [], layout: {} })
+    const lastChartRef = useRef<{ traces: Partial<Trace>[], layout: Partial<Layout> }>({ traces: [], layout: {} })
     if (traces.length > 0) lastChartRef.current = { traces, layout }
     const isLoading = loading || waitingForCountyData
     const useStale = isLoading && traces.length === 0 && lastChartRef.current.traces.length > 0
@@ -958,8 +959,7 @@ export default function CrashPlot({
                     </div>
                 ) : (
                     <PlotWrapper
-                        backend="svg"
-                        data={renderTraces as PlotData[]}
+                        data={renderTraces as Trace[]}
                         layout={renderLayout}
                         onActiveTrace={setActiveTrace}
                         onHover={handleHover}
@@ -971,11 +971,6 @@ export default function CrashPlot({
                         disableFade
                         disableSolo
                         boldWeight="normal"
-                        // Empty (vs pltly's default centered "Loading…") so
-                        // any brief fallback window is invisible — just
-                        // reserves the chart's vertical space so the
-                        // surrounding layout doesn't jump.
-                        fallback={<div style={{ height }} />}
                     />
                 )}
             </div>

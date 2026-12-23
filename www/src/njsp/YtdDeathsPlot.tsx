@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo, useRef, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, PlotData } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
 import { YtdParquet } from "@/src/paths"
-import { fadeColor, useCustomHover } from "pltly"
+import { fadeColor } from "pltly/plotly"
+import { useCustomHover } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
@@ -120,8 +121,7 @@ function legendLayout(position: 'bottom' | 'right', textColor: string) {
         traceorder: 'normal' as const,
         ...(position === 'right' ? {
             orientation: 'v' as const,
-            // Never scroll: past the plot's height, the legend runs below it
-            // (`css.legendSpill`), so every year shows.
+            // Never scroll: past the plot's height, the legend runs below it (the SVG's `overflow: visible`), so every year shows.
             maxheight: 2000,
             x: 1.02,
             xanchor: 'left' as const,
@@ -208,7 +208,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
             const minWin = series[0]?.year ?? curYear
             const maxWin = (series[series.length - 1]?.year ?? curYear) + 1
-            const traces: PlotData[] = series.map((s, idx) => {
+            const traces: Trace[] = series.map((s, idx) => {
                 const color = getColorAt(colorScale, (s.year - minWin) / (maxWin - minWin))
                 const yearLabel = `'${String(s.year).slice(2)}`
                 return {
@@ -221,7 +221,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     line: { color, width: s.year === curYear ? 4 : 2 },
                     legendrank: idx,
                     hoverinfo: 'none',
-                } as PlotData
+                } as Trace
             })
 
             // Month-boundary ticks across the window.
@@ -303,7 +303,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         const isFaded = viewMode === 'faded' || viewMode === 'full'
 
         // Build traces - use reference dates as x values for consistent alignment
-        const traces: PlotData[] = []
+        const traces: Trace[] = []
         for (let idx = 0; idx < years.length; idx++) {
             const year = years[idx]
             const rows = yearData.get(year)!
@@ -354,7 +354,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     line: { color, width: defaultWidth },
                     legendrank: idx,
                     hoverinfo: 'none',
-                } as PlotData)
+                } as Trace)
             } else if (isFaded && !isCurrentYear && filledRows.length > 0) {
                 // Faded/Full mode: solid + faded future traces
                 const solidRows = filledRows.filter(r => r.day <= dayOfYear)
@@ -372,7 +372,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         legendrank: idx,
                         legendgroup: yearLabel,
                         hoverinfo: 'none',
-                    } as PlotData)
+                    } as Trace)
                 }
 
                 if (futureRows.length > 0) {
@@ -393,7 +393,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         legendgroup: yearLabel,
                         showlegend: false,
                         hoverinfo: 'none',
-                    } as PlotData)
+                    } as Trace)
                 }
             } else {
                 traces.push({
@@ -407,7 +407,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     legendrank: idx,
                     legendgroup: yearLabel,
                     hoverinfo: 'none',
-                } as PlotData)
+                } as Trace)
             }
         }
 
@@ -573,9 +573,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     : ''
                 return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
             })()}</div>
-            <div ref={wrapRef} className={legendPosition === 'right' ? css.legendSpill : undefined} style={{ position: 'relative' }}>
+            <div ref={wrapRef} style={{ position: 'relative' }}>
                 <PlotWrapper
-                    backend="svg"
                     key={viewMode}
                     id={id}
                     data={data}

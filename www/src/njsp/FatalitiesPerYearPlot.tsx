@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Annotations, Layout, PlotData } from "plotly.js"
+import type { AnnotationLayout, Layout, Trace } from "pltly/svg"
 import { useDb, useQuery, useQueryState } from "@/src/lib/DuckDbContext"
 import { useRegisteredDb, useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet, ProjectedCsv, YtcParquet } from "@/src/paths"
-import { fadeColor, lightenColor } from "pltly"
-import { LegendRow, LegendItem, useLegendPin } from "pltly/react"
+import { fadeColor, lightenColor } from "pltly/plotly"
+import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import A from "@/src/lib/a"
 import { GitHub } from "@/src/socials"
@@ -402,7 +402,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             // Stacked bars by victim type
             // Fade bars when 12-mo avg is highlighted
             const barsGreyed = avgActive
-            const traces: PlotData[] = enabledTypes.map(type => {
+            const traces: Trace[] = enabledTypes.map(type => {
                 const col = typesMap[type]
                 const isVisible = visibleTypes.has(type)
                 const isGreyed = barsGreyed || (activeType !== null && !isVisible)
@@ -428,7 +428,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     },
                     visible: isVisible || activeType === null || avgActive ? true : 'legendonly',
                     hovertemplate: `%{y:${yFmt}}<extra>${type}</extra>`,
-                } as PlotData
+                } as Trace
             })
 
             // 12-mo avg line — tinted toward solo'd type color, or emphasized when hovered
@@ -446,7 +446,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     width: avgActive ? 6 : 4,
                 },
                 hovertemplate: `%{y:.2f}<extra>12-mo avg</extra>`,
-            } as PlotData)
+            } as Trace)
 
 
             // Optional population overlay on y2.
@@ -467,7 +467,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                         yaxis: "y2",
                         line: { color: POP_COLOR, width: 2, dash: "dot" },
                         hovertemplate: `%{y:,.0f}<extra>Population</extra>`,
-                    } as PlotData)
+                    } as Trace)
                 }
             }
 
@@ -558,7 +558,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         // Build traces: actual data for each type
         // Use visible:'legendonly' for solo (removes from stack) — key={activeType} on
         // PlotWrapper forces remount to work around d3 v7 data join bug
-        const traces: PlotData[] = enabledTypes.map(type => {
+        const traces: Trace[] = enabledTypes.map(type => {
             const col = typesMap[type]
             const isActive = !activeType || activeType === type
             const isSolo = activeType === type
@@ -581,7 +581,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 textposition: isSolo ? "auto" : "inside",
                 visible: isActive ? true : 'legendonly',
                 hovertemplate: `%{y:${yFmt}}<extra>${type}</extra>`,
-            } as PlotData
+            } as Trace
         })
 
         // Add invisible trace for total (shows once in unified hover)
@@ -599,7 +599,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 }),
                 marker: { size: 0 },
                 hovertemplate: `<b>%{y:${yFmt}}</b><extra>Total</extra>`,
-            } as PlotData)
+            } as Trace)
         }
 
         // Add projected remainder traces (only for current year, stacked by type)
@@ -638,7 +638,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                         textangle: 0,  // Force upright text
                         hovertemplate: `${curYear} est: ${projTotalDisp} (+%{y:${yFmt}})<extra>${type}*</extra>`,
                         visible: (!activeType || activeType === type) ? true : 'legendonly',
-                    } as PlotData)
+                    } as Trace)
                 }
             }
         }
@@ -652,7 +652,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 y: [null],
                 marker: { color: "#ccc" },
                 showlegend: false,
-            } as PlotData)
+            } as Trace)
         }
 
         // Optional population overlay on y2.
@@ -674,12 +674,12 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     line: { color: POP_COLOR, width: 2, dash: "dot" },
                     marker: { color: POP_COLOR, size: 5 },
                     hovertemplate: `%{y:,.0f}<extra>Population</extra>`,
-                } as PlotData)
+                } as Trace)
             }
         }
 
         // Build annotations (totals above bars)
-        const annotations: Partial<Annotations>[] = []
+        const annotations: Partial<AnnotationLayout>[] = []
         const fmtTotal = (year: number, total: number): string => {
             const v = scale(total, year)
             return effectivePerCapita ? v.toPrecision(2) : String(Math.round(v))
@@ -840,7 +840,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             </h2>
             <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}</div>
             <PlotWrapper
-                backend="svg"
                 key={`${timeGranularity}-${activeType ?? 'all'}-${highlightProjected}-${showPop ? 'pop' : 'nopop'}`}
                 id={id}
                 data={data}

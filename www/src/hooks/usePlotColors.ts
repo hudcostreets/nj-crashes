@@ -1,4 +1,4 @@
-import { useTheme } from 'pltly'
+import { useTheme } from 'pltly/react/svg'
 
 export type PlotColors = {
   plotBg: string

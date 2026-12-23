@@ -73,3 +73,30 @@ Strict mode throws `UnsupportedFeatureError`, naming the attribute (e.g. `bar.of
 As in [`plotly-to-svg.md`]: per chart, the same tick values and labels, legend entries and order, and hover rows as on plotly, not the same pixels. The e2e tests pass with every chart on SVG, and the build has no plotly.js.
 
 [`plotly-to-svg.md`]: ./plotly-to-svg.md
+
+## Done (2026-12-23)
+
+Every chart is on pltly's SVG renderer, strict, and plotly.js is out of `package.json` and the build. Nothing threw in strict mode, so there was nothing to send pltly. Branch `svg`, one commit per chart, each with what was compared against prod's plotly chart (headless, at 1280px and on a Pixel 7):
+
+| Chart | Checked | Removed |
+|---|---|---|
+| Harmonization (both) | legend, ticks, 2017 hover rows: same as plotly; new e2e test | |
+| Portal (both) | legends, weekly and monthly hover rows: same; e2e reads the SVG | the deaths chart's quarter ticks and year annotations (fitted ticks instead) |
+| YTD | screenshots match in all four modes; React tooltip rows = legend years | |
+| FBM | screenshots match, plain and with a year pinned | |
+| FPY | hover rows match in 6 variants (By Year / Month, Pop, per 100k, a town); hover box 24px from the top on both | the hover-box `MutationObserver` (`unifiedHoverY={24}`) |
+| CrashPlot | legends and hover rows match in 6 modes; live Stack-By and victim-type switches keep every trace's color and update the totals | `uid`, `datarevision` / `revision` |
+| Homicides | hover rows match statewide, by county, by town, NJDOT source; Monmouth's ⚠ band | |
+
+Then step 5 as written: `PlotlyProvider`, the plotly loader, `plotly.js` / `@types/plotly.js`, the dedupe entry and both `.d.ts` shims went; the type imports moved to `pltly/svg`'s `Trace` / `Layout` / `AnnotationLayout` / `ShapeLayout`, which the chart code already satisfied (no type errors); every import moved off `pltly` / `pltly/react` to `pltly/react/svg`, `pltly/plotly` and `pltly/interaction`, and `PlotWrapper` renders `<SvgBackend>` itself (`backend`, `fallback`, `config` and the `?svg` survey went). `pnpm build` has no plotly.js code; `pnpm tc`, 238 unit tests and the chart e2e specs pass.
+
+Found along the way:
+- **`Home.tsx`'s unpin-on-click handler** exempted plotly's `.legend .traces` / `.trace`. It now exempts pltly's `KEEP_PIN_SELECTOR` and `.pltly-annotation`: without the latter, clicking a ⚠ note pinned it and unpinned it in the same click. Now a click pins the note and a plot click unpins it. Prod's plotly charts never pinned it.
+- **FPY's "Total" markers** were meant to be invisible (hover only); plotly drew a dot on each bar after `986e084a30` dropped `marker.opacity: 0`. SVG doesn't draw them.
+- **CrashPlot's legend click** pins the clicked item solo, on prod too; the e2e test expected plotly's hide-one toggle and passed only because it returned early.
+- **e2e picked charts by `.nth()`**, which flipping YTD shifted, so two YTD tests passed while testing another chart. Charts are picked by their section's `<h2 id>` now, and the tests that returned early on a short legend wait for it instead.
+- **`og-screenshot.spec.ts`** waited for `.js-plotly-plot`; it waits for `svg.pltly-svg`.
+- **Mobile full bleed** (`home.module.scss`) hadn't applied on prod either: every home chart is the heading's width on a Pixel 7. Deleted rather than restored.
+- `globals.css`'s dark-mode rules for plotly's hover box went too: pltly's hover box looks the same as plotly's in both themes.
+
+Still lost: box zoom on Portal and Harmonization, until pltly's `dragmode: 'zoom'`.
