@@ -576,7 +576,12 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     ? ` in the 365 days to ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, each year`
                     : ''
                 return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
-            })()}</div>
+            })()}{' '}
+                <PlotInfo source="njsp">
+                    <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
+                    {trailing && <p style={{ margin: '0.5em 0 0' }}>Each line is a 365-day window, so 2001's would need 2000's crashes, which the State Police data doesn't have.</p>}
+                </PlotInfo>
+            </div>
             <div ref={wrapRef} style={{ position: 'relative' }}>
                 <PlotWrapper
                     key={viewMode}
@@ -642,9 +647,6 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 open={controlsOpen}
                 onToggle={setControlsOpen}
                 extra={<>
-                    <PlotInfo source="njsp">
-                        <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
-                    </PlotInfo>
                     <div className={css.buttonBar}>
                         {([['12mo', 'Last 12 mo'], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
                             <button

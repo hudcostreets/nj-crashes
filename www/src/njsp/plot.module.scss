@@ -87,6 +87,24 @@
 }
 
 // Button bar (segmented control) for view mode, etc.
+// Groups of legend items and controls, centered on each line they wrap to
+.rowGroups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25em 0.75em;
+  width: 100%;
+}
+
+// A group of legend items or controls in a `LegendRow`, wrapping within itself
+.rowGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
 .buttonBar {
   display: inline-flex;
   border-radius: 4px;

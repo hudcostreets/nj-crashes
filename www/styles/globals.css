@@ -80,12 +80,13 @@ h1 a, h2 a {
   color: var(--text-primary);
 }
 
-/* Phones: charts take their page's side padding (`--page-pad`, set by its container), all but 4px;
-   headings, text and controls keep it. pltly sets `width: 100%` inline. */
+/* Phones: charts, their legend and control rows, and tables (`.phone-bleed`) take their page's side padding
+   (`--page-pad`, set by its container), all but 4px; headings and text keep it. pltly and MUI's table container set
+   `width: 100%`, pltly's inline. */
 @media (max-width: 600px) {
-  .pltly-svg-plot {
+  .pltly-svg-plot, .phone-bleed {
     margin-left: calc(4px - var(--page-pad, 4px));
     margin-right: calc(4px - var(--page-pad, 4px));
-    width: calc(100% + 2 * var(--page-pad, 4px) - 8px) !important;
+    width: auto !important;
   }
 }

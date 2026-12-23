@@ -19,7 +19,7 @@ export function ControlsGear({ open, onToggle, children, contentClassName, extra
     const detailsRef = useRef<HTMLDetailsElement>(null)
 
     return (
-        <div className={`${css.controlsWrapper} ${bottomLegend ? css.bottomLegend : ''} ${inlineWithLegend ? css.inlineWithLegend : ''}`}>
+        <div className={`phone-bleed ${css.controlsWrapper} ${bottomLegend ? css.bottomLegend : ''} ${inlineWithLegend ? css.inlineWithLegend : ''}`}>
             <div className={css.controlsHeader}>
                 <details
                     ref={detailsRef}

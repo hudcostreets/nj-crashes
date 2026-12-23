@@ -851,7 +851,13 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             <h2 id={id}>
                 <SectionLink id={id}>Car Crash Deaths</SectionLink>
             </h2>
-            <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}</div>
+            <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}{' '}
+                <PlotInfo source="njsp">
+                    {!isMonthly && county === null && total2021 > 0 && total2022 > 0 ? (
+                        <p style={{ margin: 0 }}>2021 and 2022 were the worst years in the NJSP record (since 2008), with {total2021} and {total2022} deaths, resp.</p>
+                    ) : null}
+                </PlotInfo>
+            </div>
             <PlotWrapper
                 key={`${timeGranularity}-${activeType ?? 'all'}-${highlightProjected}-${showPop ? 'pop' : 'nopop'}`}
                 id={id}
@@ -863,13 +869,11 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 onResetSolo={legend.clear}
             />
             <LegendRow
+                className="phone-bleed"
                 width={containerWidth}
-                center={<>
-                    <PlotInfo source="njsp">
-                        {!isMonthly && county === null && total2021 > 0 && total2022 > 0 ? (
-                            <p style={{ margin: 0 }}>2021 and 2022 were the worst years in the NJSP record (since 2008), with {total2021} and {total2022} deaths, resp.</p>
-                        ) : null}
-                    </PlotInfo>
+                // Two groups, each wrapping on its own: the legend under the plot, the controls after it (on the same
+                // line where both fit).
+                center={(() => { const controls = <span className={css.rowGroup} style={{ gap: '0.5em' }}>
                     <div className={css.buttonBar}>
                         {([['year', 'By Year'], ['month', 'By Month']] as const).map(([mode, label]) => (
                             <button
@@ -879,7 +883,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                             >{label}</button>
                         ))}
                     </div>
-                    <div className={css.buttonBar} style={{ marginLeft: '0.5em' }}>
+                    <div className={css.buttonBar}>
                         {([[false, 'Total'], [true, 'Per 100k']] as const).map(([val, label]) => (
                             <button
                                 key={String(val)}
@@ -888,13 +892,15 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                             >{label}</button>
                         ))}
                     </div>
-                    <div className={css.buttonBar} style={{ marginLeft: '0.5em' }}>
+                    <div className={css.buttonBar}>
                         <button
                             className={showPop ? css.active : ''}
                             onClick={() => setShowPop(!showPop)}
                             title="Overlay population (right axis)"
                         >Pop</button>
                     </div>
+                </span>
+                const items = <span className={css.rowGroup}>
                     {enabledTypes.map(type => {
                         const IconComponent = TYPE_ICONS[type]
                         return (
@@ -952,7 +958,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                             </div>
                         </details>
                     )}
-                </>}
+                </span>
+                return <div className={css.rowGroups}>{items}{controls}</div>
+                })()}
             />
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>

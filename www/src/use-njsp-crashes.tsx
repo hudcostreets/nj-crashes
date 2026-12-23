@@ -124,9 +124,11 @@ export function getNjspCrashRows({ rows, cols, cc2mc2mn, }: {
                 let txt: ReactNode = ''
                 if (col == 'date') {
                     const date = new Date(row.dt)
-                    const fmt = date.getFullYear() == curYear ? '%a %b %-d' : `%-m/%-d/%y`
+                    // This year's: "Mon Dec 21", wrapping (on phones) only after the weekday
                     txt = <Tooltip title={`NJSP ACCID: ${id}`}>
-                        <span>{strftime(fmt, date)}</span>
+                        {date.getFullYear() == curYear
+                            ? <span>{strftime('%a', date)} <span style={{ whiteSpace: 'nowrap' }}>{strftime('%b %-d', date)}</span></span>
+                            : <span>{strftime('%-m/%-d/%y', date)}</span>}
                     </Tooltip>
                 } else if (col == 'time') {
                     const date = new Date(row.dt)

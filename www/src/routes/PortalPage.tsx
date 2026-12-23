@@ -316,6 +316,7 @@ export default function PortalPage() {
                 <div ref={weeklyWidth.ref}>
                     <PlotWrapper data={weeklyPlot.traces as Trace[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
                     <LegendRow
+                        className="phone-bleed"
                         width={weeklyWidth.width}
                         center={<>
                             <LegendItem color={BLUE} label={String(cur.year)} {...weeklyLegend.getItemProps("cur")} />
@@ -353,6 +354,7 @@ export default function PortalPage() {
                 <div ref={deathsWidth.ref}>
                     <PlotWrapper data={deathsPlot.traces as Trace[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
                     <LegendRow
+                        className="phone-bleed"
                         width={deathsWidth.width}
                         breakpoint={760}
                         center={<>
