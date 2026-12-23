@@ -1,11 +1,10 @@
 import { test, expect, Page, Locator } from '@playwright/test'
 
 /**
- * Legend-interaction tests. The homepage has three legend implementations:
- *  - Plotly's native SVG legend (`.legend .traces`) — FatalitiesByMonthBarsPlot,
- *    CrashPlot.
+ * Legend-interaction tests. The homepage has two legend implementations:
  *  - pltly's SVG renderer's legend (`g.pltly-legend-item`, with the trace's index
- *    in `data-trace`) — YtdDeathsPlot.
+ *    in `data-trace`, and a `.pltly-legend-hit` rect taking the pointer) —
+ *    YtdDeathsPlot, FatalitiesByMonthBarsPlot, CrashPlot.
  *  - `pltly`'s custom HTML legend (`.pltly-legend-item`) — FatalitiesPerYearPlot,
  *    HomicidesComparisonPlot. Pinned item → `font-weight: 600`; non-active
  *    items → `opacity: 0.3` while another is hovered/pinned.
@@ -35,8 +34,12 @@ async function waitForPlots(page: Page, { count, timeout = 15_000 }: { count?: n
 const svgLineWidth = (plot: Locator, trace: string) =>
   plot.locator(`g.pltly-scatter[data-trace="${trace}"] polyline`).first().getAttribute('stroke-width').then(Number)
 
-/** Plotly native-SVG-legend items for a given plot. */
-const legendItems = (plot: Locator): Locator => plot.locator('.legend .traces')
+/** pltly SVG-legend items for a given plot, in legend order. */
+const legendItems = (plot: Locator): Locator => plot.locator('g.pltly-legend-item')
+
+/** The part of an SVG legend item that takes the pointer. `force`: the sticky
+ * `GeoNavBar` / section controls can sit over it (a slow-CI flake). */
+const legendHit = (item: Locator): Locator => item.locator('.pltly-legend-hit')
 
 /** `pltly` custom-HTML-legend items, scoped to a plot section by its `<h2 id>`. */
 const customLegendItems = (page: Page, sectionId: string): Locator =>
@@ -57,14 +60,9 @@ function isBold(weight: number): boolean {
   return weight >= 600
 }
 
-/** Count visible (not legendonly) traces in a plot. */
-async function visibleTraceCount(plot: Locator): Promise<number> {
-  return plot.evaluate(el => {
-    const gd = el as any
-    if (!gd.data) return 0
-    return gd.data.filter((t: any) => t.visible !== 'legendonly' && t.visible !== false).length
-  })
-}
+/** Count the traces an SVG chart draws (hidden ones, `visible: 'legendonly'`, aren't drawn). */
+const visibleTraceCount = (plot: Locator): Promise<number> =>
+  plot.locator('g.pltly-marks > g[data-trace]').count()
 
 // ─── Tests ────────────────────────────────────────────────────────────────
 
@@ -178,13 +176,12 @@ test.describe('CrashPlot solo mode', () => {
     const allVisible = await visibleTraceCount(plot)
     expect(allVisible).toBeGreaterThan(1)
 
-    await items.first().hover()
-    await page.waitForTimeout(500)
-    expect(await visibleTraceCount(plot)).toBeLessThan(allVisible)
+    await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await legendHit(items.first()).hover({ force: true })
+    await expect.poll(() => visibleTraceCount(plot)).toBe(1)
 
     await page.mouse.move(0, 0)
-    await page.waitForTimeout(500)
-    expect(await visibleTraceCount(plot)).toBe(allVisible)
+    await expect.poll(() => visibleTraceCount(plot)).toBe(allVisible)
   })
 })
 
@@ -195,14 +192,12 @@ test.describe('YTD legend', () => {
     await page.goto('/#ytd')
     await waitForPlots(page)
     const plot = chart(page, 'ytd')
-    const items = plot.locator('.pltly-legend-item')
+    const items = legendItems(plot)
     await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(20)
     const item = items.nth(await items.count() - 2)
     const trace = (await item.getAttribute('data-trace'))!
     await item.evaluate(el => el.scrollIntoView({ block: 'center' }))
-    // `force`: the sticky `GeoNavBar` / NjspSection `controlsWrapper` can sit over the item (a slow-CI flake).
-    const hit = item.locator('.pltly-legend-hit')
-    return { plot, hit, lineWidth: () => svgLineWidth(plot, trace) }
+    return { plot, hit: legendHit(item), lineWidth: () => svgLineWidth(plot, trace) }
   }
 
   test('hovering a legend item thickens its trace line', async ({ page }) => {
@@ -237,13 +232,12 @@ test.describe('FBM pin', () => {
     await page.goto('/#by-month-bars')
     await waitForPlots(page)
     const plot = chart(page, 'by-month-bars')
-    const items = plot.locator('.pltly-legend-item')
+    const items = legendItems(plot)
     await expect.poll(() => items.count(), { timeout: 15_000 }).toBeGreaterThan(1)
-    const hit = items.first().locator('.pltly-legend-hit')
+    const hit = legendHit(items.first())
     const text = items.first().locator('text')
     await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
 
-    // `force`: the sticky `GeoNavBar` / NjspSection `controlsWrapper` can sit over the item (a slow-CI flake).
     await hit.click({ force: true })
     await expect.poll(async () => isBold(await fontWeight(text))).toBe(true)
 
@@ -287,11 +281,11 @@ test.describe('CrashPlot pin', () => {
 
     await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
     // pltly: a click pins the item, hiding the other traces (`visible: 'legendonly'`) after the pointer leaves too.
-    await items.first().click()
+    await legendHit(items.first()).click({ force: true })
     await page.mouse.move(0, 0)
     await expect.poll(() => visibleTraceCount(plot)).toBe(1)
 
-    await items.first().click()  // unpin
+    await legendHit(items.first()).click({ force: true })  // unpin
     await page.mouse.move(0, 0)
     await expect.poll(() => visibleTraceCount(plot)).toBe(visBefore)
   })
@@ -340,30 +334,20 @@ test.describe('Tooltip order', () => {
     expect((await rows.allTextContents()).map(r => r.split(' : ')[0])).toEqual(['Total', 'Passengers', 'Pedestrians', 'Drivers', 'Cyclists'])
   })
 
-  test('CrashPlot tooltip order matches stack', async ({ page }) => {
+  test('CrashPlot unified hover lists traces bottom-of-stack first, as the legend does', async ({ page }) => {
     await page.goto('/#njdot')
+    await waitForPlots(page)
     const plot = chart(page, 'njdot')
-    await plot.waitFor({ timeout: 15000 })
-    await page.waitForTimeout(2000)
+    await expect.poll(() => legendItems(plot).count(), { timeout: 15_000 }).toBeGreaterThan(1)
     await plot.scrollIntoViewIfNeeded()
-    const box = await plot.boundingBox()
+    const legend = await legendItems(plot).allTextContents()
+    expect(legend).toEqual(['Fatal', 'Injury', 'Other'])
 
-    // Plotly's x-unified tooltip lists traces in `gd.data` order (matches
-    // `layout.legend.traceorder: 'normal'` set on CrashPlot). For our stacked
-    // bars that's bottom-of-stack first. Top-first would arguably be better
-    // UX (eye reads top-to-bottom), but plotly couples tooltip order to
-    // `legend.traceorder` — switching one swaps the other. Asserting against
-    // the live `data.order` keeps this robust to severity-label changes;
-    // `toPass` retries the hover in case the first sweep lands between bars.
-    await expect(async () => {
-      await page.mouse.move(box!.x + 50, box!.y + box!.height / 2, { steps: 3 })
-      await page.waitForTimeout(200)
-      await page.mouse.move(box!.x + box!.width * 0.4, box!.y + box!.height / 2, { steps: 10 })
-      await page.waitForTimeout(600)
-      const stackOrder = await plot.evaluate(el => (el as any).data.map((t: any) => t.name))
-      const tip = await plot.locator('.hoverlayer .legend .traces .legendtext').allTextContents()
-      const tipTypes = tip.map(n => n.split(':')[0].trim())
-      expect(tipTypes).toEqual(stackOrder)
-    }).toPass({ timeout: 15000 })
+    const bg = (await plot.locator('rect.pltly-plot-bg').boundingBox())!
+    await page.mouse.move(bg.x + bg.width * 0.4, bg.y + bg.height * 0.8)
+    const rows = plot.locator('.pltly-hover-unified .pltly-hover-item text')
+    await expect(rows.first()).toBeVisible()
+    // Top-first would arguably read better, but the hover box follows `legend.traceorder: 'normal'`.
+    expect((await rows.allTextContents()).map(r => r.split(':')[0].trim())).toEqual(legend)
   })
 })

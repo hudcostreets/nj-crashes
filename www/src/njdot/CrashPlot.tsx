@@ -64,9 +64,7 @@ const DEFAULT_HEIGHT = 550
 const ALL_COUNTIES = Object.keys(Counties).map(Number)
 
 // Plotly's default qualitative palette. Used explicitly for county /
-// municipality stack-by traces; combined with per-trace `uid` (see
-// `buildTrace`) so Plotly.react doesn't reuse old SVG fills when the
-// trace set changes shape.
+// municipality stack-by traces.
 const PLOTLY_COLORWAY = [
     '#636EFA', '#EF553B', '#00CC96', '#AB63FA', '#FFA15A',
     '#19D3F3', '#FF6692', '#B6E880', '#FF97FF', '#FECB52',
@@ -431,14 +429,6 @@ export default function CrashPlot({
             // sit on the plot bg so they use the theme font color.
             const labelColor = isStacking ? contrastTextFor(color) : plotColors.textColor
             return {
-                // `uid` includes `effectiveStackBy` so Plotly.react treats
-                // traces across a Stack-By change as entirely new — otherwise
-                // it diffs the old severity SVG paths into the new county
-                // ones, leaving inline `style="fill: <old-color>"` on some
-                // paths even though `_fullData[i].marker.color` has the new
-                // colorway value. CIC confirms: without this, 2 of 21 county
-                // traces render with stale severity colors.
-                uid: `${effectiveStackBy}-${measure}-${name}`,
                 x: sorted.map(([k]) => timeGranularity === 'month' ? k : parseInt(k)),
                 y: ys,
                 type: 'bar',
@@ -950,23 +940,6 @@ export default function CrashPlot({
         ? `Select one or more ${emptyFacets.join(" and ")} to view data.`
         : null
 
-    // Belt-and-suspenders alongside per-trace `uid` (see `buildTrace`):
-    // `layout.datarevision` forces Plotly to do a full data refresh on
-    // the next `Plotly.react` call instead of the attribute-level diff.
-    // `layout.revision` forces the layout-side redraw — needed so the
-    // above-bar total annotations re-render when the periodTotals
-    // change (e.g. after toggling the page-level victim-type filter
-    // from Peds → All: the trace y-values update but Plotly's layout
-    // diff leaves the annotation `<text>` children empty).
-    // The per-trace `uid` is what actually keeps stale SVG fills from
-    // carrying over (Plotly's diff would otherwise reuse old `<path>`
-    // elements with `style="fill: <old-color>"` even though
-    // `_fullData[i].marker.color` has the new value — CIC-confirmed).
-    // We avoid `key={plotKey}` (React remount) because the fallback
-    // flash would be visible on every Stack-By / Measure change.
-    // `effectiveVictimTypes` is included so toggling `t` from the top
-    // nav bumps the revision and forces the layout redraw.
-    const plotKey = `${measure}-${effectiveStackBy}-${effectiveVictimTypes.join('') || 'x'}-${makeMode ? makes?.join(',') ?? 'all' : ''}`
 
     return (
         <div>
@@ -985,24 +958,16 @@ export default function CrashPlot({
                     </div>
                 ) : (
                     <PlotWrapper
+                        backend="svg"
                         data={renderTraces as PlotData[]}
-                        layout={{ ...renderLayout, datarevision: plotKey, revision: plotKey } as Partial<Layout>}
+                        layout={renderLayout}
                         onActiveTrace={setActiveTrace}
                         onHover={handleHover}
                         onUnhover={handleUnhover}
                         onClickAnnotation={() => annOpen.setPinned(!annOpen.pinned)}
                         onHoverAnnotation={() => annOpen.setHovered(true)}
                         onUnhoverAnnotation={() => annOpen.setHovered(false)}
-                        // Both `disableFade` AND `disableSolo` are needed —
-                        // pltly's `applyFadeSolo` only short-circuits when
-                        // BOTH `disableLegendHover` and `disableSoloTrace`
-                        // are true (see pltly Plot.tsx:435). With just
-                        // `disableFade`, pltly still fires a
-                        // `Plotly.restyle` on hover BEFORE our React render
-                        // lands, producing the two-frame transition where
-                        // axes recalibrate for the soloed view while the
-                        // old stacked bars are still rendered. We own
-                        // visibility entirely from the useMemo above.
+                        // We own visibility entirely from the useMemo above: pltly's own fade and solo are off.
                         disableFade
                         disableSolo
                         boldWeight="normal"
