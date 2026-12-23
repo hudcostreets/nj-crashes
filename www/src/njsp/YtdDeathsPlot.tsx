@@ -20,6 +20,7 @@ import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { enumParam, useUrlState } from "use-prms"
 import { isPhoneWidth } from "@/src/lib/phone"
+import { yearLegend } from "./yearLegend"
 
 const HEIGHT = 450
 
@@ -112,32 +113,6 @@ function spikes(color: string) {
         spikethickness: 1,
         spikedash: 'dot' as const,
         spikecolor: color,
-    }
-}
-
-// Shared legend layout — extracted so the trailing-365 branch reuses it.
-function legendLayout(position: 'bottom' | 'right', textColor: string) {
-    return {
-        font: { color: textColor },
-        traceorder: 'normal' as const,
-        ...(position === 'right' ? {
-            orientation: 'v' as const,
-            // As tall as the plot: tighter rows, then a smaller font, to list every year; past that it scrolls,
-            // starting at the current year.
-            maxheight: 1,
-            overflow: 'shrink' as const,
-            scrollstart: 'end' as const,
-            x: 1.02,
-            xanchor: 'left' as const,
-            y: 1,
-            yanchor: 'top' as const,
-        } : {
-            orientation: 'h' as const,
-            x: 0.5,
-            xanchor: 'center' as const,
-            y: -0.08,
-            yanchor: 'top' as const,
-        }),
     }
 }
 
@@ -266,7 +241,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     rangemode: "tozero",
                     autorange: true,
                 },
-                legend: legendLayout(legendPosition, plotColors.textColor),
+                legend: yearLegend(legendPosition, plotColors.textColor),
                 dragmode: false,
             }
             return { data: traces, layout: trailingLayout }
@@ -531,7 +506,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 autorange: !isYtd,
                 ...yRangeOverride,
             },
-            legend: legendLayout(legendPosition, plotColors.textColor),
+            legend: yearLegend(legendPosition, plotColors.textColor),
             shapes,
             dragmode: false,
         }

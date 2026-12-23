@@ -17,6 +17,7 @@ import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-t
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { isPhoneWidth } from "@/src/lib/phone"
+import { yearLegend } from "./yearLegend"
 import { monthAvgShapes, monthMeans, monthMeanShapes, trailingMonthAvgs } from "./monthAvgLines"
 
 /** The average lines: light over a dark edge on the dark theme, dark over a light one on the light theme */
@@ -250,26 +251,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 fixedrange: true,
                 rangemode: "tozero",
             },
-            legend: {
-                font: { color: plotColors.textColor },
-                traceorder: 'normal',
-                ...(legendPosition === 'right' ? {
-                    orientation: 'v' as const,
-                    // Tighter rows, then a smaller font, to fit the plot's height; past that it scrolls, from the latest year
-                    overflow: 'shrink' as const,
-                    scrollstart: 'end' as const,
-                    x: 1.02,
-                    xanchor: 'left' as const,
-                    y: 1,
-                    yanchor: 'top' as const,
-                } : {
-                    orientation: 'h' as const,
-                    x: 0.5,
-                    xanchor: 'center' as const,
-                    y: -0.08,
-                    yanchor: 'top' as const,
-                }),
-            },
+            legend: yearLegend(legendPosition, plotColors.textColor),
             dragmode: false,
         }
 
