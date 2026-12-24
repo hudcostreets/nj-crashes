@@ -378,14 +378,6 @@ export default function CrashPlot({
         }
 
         const traces: Partial<Trace>[] = []
-        // Make: the last year with any recorded make. Any later years in view are all `Unknown`.
-        let lastMakeYear = 0
-        if (makeMode) {
-            for (const row of data as CubeRow[]) {
-                if (row.val !== MakeUnknown && row.n > 0) lastMakeYear = Math.max(lastMakeYear, getYear(row))
-            }
-        }
-
         // Format number with adaptive precision (2 significant figures)
         const formatK = (n: number): string => {
             if (n >= 10000) return `${Math.round(n / 1000)}k`
@@ -789,25 +781,6 @@ export default function CrashPlot({
 
         // Inject page-annotation shapes/icons (e.g. shade years with known data gaps)
         const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
-        // Make: years after the last one with any recorded make are all `Unknown`;
-        // shade them, so a make filter's empty bars there don't read as zero.
-        if (makeMode && lastMakeYear && lastMakeYear < yearHi) {
-            const [x0, x1] = timeGranularity === 'year'
-                ? [lastMakeYear + 0.5, yearHi + 0.5]
-                : [`${lastMakeYear}-12-16`, `${yearHi}-12-31`]
-            annShapes.push({
-                type: 'rect', xref: 'x', yref: 'paper', x0, x1, y0: 0, y1: 1,
-                fillcolor: plotColors.gridColor, opacity: 0.35, line: { width: 0 }, layer: 'below',
-            })
-            annTextEls.push({
-                xref: 'x', yref: 'paper', y: 1, yanchor: 'top', showarrow: false,
-                ...(timeGranularity === 'year'
-                    ? { x: (lastMakeYear + yearHi + 1) / 2, xanchor: 'center' as const }
-                    : { x: x0, xanchor: 'left' as const, xshift: 4 }),
-                text: 'No make<br>data', font: { color: plotColors.textColor, size: 11 },
-            })
-        }
-
         // Compute totals for annotations (only when few enough bars to label, not in percentage mode)
         const annotations: Layout['annotations'] = [...annTextEls]
         // Count unique x values to determine if we should annotate
@@ -839,8 +812,7 @@ export default function CrashPlot({
             const isSingleTrace = barTraces.length === 1
             const yshift = isSingleTrace ? 6 : 10
             const fontSize = isSingleTrace ? 13 : 10
-            // No totals over the shaded make-less years: they'd read as real zeros.
-            const totals = [...periodTotals].filter(([x]) => !(makeMode && lastMakeYear && parseInt(String(x)) > lastMakeYear))
+            const totals = [...periodTotals]
             // Where totals would overlap, the interesting ones stay (`annotationoverlap: 'hide'`): the latest,
             // the max and min, the first, then peaks and troughs.
             const priorities = interestPriority(totals.map(([, total]) => total))
