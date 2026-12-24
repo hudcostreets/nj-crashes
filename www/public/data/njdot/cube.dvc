@@ -1,7 +1,7 @@
 outs:
 - path: cube
-  md5: 935835a9fdc9f50a5689b6140419da1a.dir
-  size: 20677113
+  md5: 7b5f1279e1d9d2ce7dfb4aa39afc72d3.dir
+  size: 21531863
   hash: md5
   nfiles: 161
 meta:
@@ -13,11 +13,11 @@ meta:
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
       /njdot/data/aashto_supplemented_crashes.parquet: 372d541848b2252a1552a339c234c45a
       /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
-      /njdot/data/aashto_supplemented_vehicles.parquet: 49608096e7a9ee6931f99b6ba560656d
+      /njdot/data/aashto_supplemented_vehicles.parquet: bbbfe41d2ca202cb67ea7e8cdfb75c27
       ymccmcs: 432d4e4c8b75f45d03ca091a2dfdc2c0
     git_deps:
-      /njdot/cube.py: 122f14bc961dba3bd1390e19662168c28d1ec40d
-      /njdot/agg.py: 0debb7365f7d66c78a54467c197a705a1e3c764f
-      /njdot/makes.py: e2603945e19370715997af5708e6f3fb239b66ba
+      /njdot/cube.py: c44ff05da5a07003c8e00051baf436e318d71d45
+      /njdot/agg.py: 0515de8136b3bea2249c040bb726d7c56b45f1a2
+      /njdot/makes.py: 277f29b49badf60faef4ba7f79117277401d069a
       yms.parquet: 449ba6adbea66c4b8255f74d73fa13cf7c95f495
       ymccs.parquet: 21d4965ad8d5d142667e13f9b62c90b228ad89cf
