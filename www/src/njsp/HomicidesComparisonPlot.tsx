@@ -89,6 +89,28 @@ function autoRatioWindow(rows: Counts[]): number {
     return RATIO_WINDOWS[RATIO_WINDOWS.length - 1]
 }
 
+/** Windows (years) the caption's "Over the last N years" offers. */
+const CAPTION_WINDOWS = [3, 5, 10, 15]
+
+/** The caption's default window, ending in the latest year: of those whose ratio isn't mostly noise, the one where crash
+ *  deaths most outnumber homicides (the shorter on a tie); else the least noisy. */
+function captionWindow(rows: Counts[]): number | null {
+    if (!rows.length) return null
+    const latest = rows[rows.length - 1].year
+    const windows = CAPTION_WINDOWS
+        .filter(n => n <= rows.length)
+        .flatMap(n => {
+            const w = trailing(rows, n).get(latest)
+            return w && w.homicides >= 1 ? [{ n, ratio: w.deaths / w.homicides, noise: ratioNoise(w) }] : []
+        })
+    if (!windows.length) return null
+    const quiet = windows.filter(w => w.noise <= MAX_RATIO_NOISE)
+    const pick = quiet.length
+        ? quiet.reduce((a, b) => b.ratio > a.ratio ? b : a)
+        : windows.reduce((a, b) => b.noise < a.noise ? b : a)
+    return pick.n
+}
+
 /** A window's ratio, and (`max`) the ratio counting only its reported homicides: `Infinity` if none were reported. */
 type Ratio = { ratio: number, max: number }
 /** Whether a window's estimated homicides move its ratio enough (3%) to draw and mention. */
@@ -240,7 +262,6 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const authoredAnnotations = useAnnotations({ page: 'homicides-comparison', cc, mc })
     const annOpen = useAnnotationOpenState()
 
-    const [avgYears, setAvgYears] = useSessionStorage<number>('homicides-avg-years', 5)
     // Page-level victim-type filter (NJSP-only — NJDOT doesn't share our
     // categorization). When the user narrows via `nst`, force the crash
     // source to NJSP so the plot compares filtered NJSP fatalities vs.
@@ -304,6 +325,11 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const [ratioYearsPicked, setRatioYears] = useState<number | null>(null)
     useEffect(() => setRatioYears(null), [county, cc, mc])
     const ratioYears = ratioYearsPicked ?? autoRatioYears
+    // Caption window ("Over the last N years"): picked, else `captionWindow`'s, per region.
+    const autoAvgYears = useMemo(() => captionWindow(rows), [rows])
+    const [avgYearsPicked, setAvgYears] = useState<number | null>(null)
+    useEffect(() => setAvgYears(null), [county, cc, mc])
+    const avgYears = avgYearsPicked ?? autoAvgYears ?? 5
     const ratioWindows = useMemo(() => trailing(rowsAll, ratioYears), [rowsAll, ratioYears])
     const ratioPoints = useMemo(() => rows.map(r => windowRatio(ratioWindows.get(r.year))), [rows, ratioWindows])
     const ratios = useMemo(() => ratioPoints.map(p => p?.ratio ?? null), [ratioPoints])
@@ -531,17 +557,12 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         const avgRatio = recentHomicides >= 1 && !recent.some(r => r.homicides_months === 0)
             ? recent.reduce((s, r) => s + r.traffic_deaths, 0) / recentHomicides
             : null
-        const recentN = recent
-            .filter(r => r.homicides >= 1)
-            .map(r => ({ ...r, ratio: r.traffic_deaths / r.homicides }))
-
-        // One year to name, where the ratio is shown yearly: the latest, or the window's peak if well above it. Not
-        // where it's smoothed: one year's ratio there is mostly noise.
-        const latestYear = recentN.length ? recentN[recentN.length - 1] : null
-        const recentMax = recentN.length ? recentN.reduce((a, b) => b.ratio > a.ratio ? b : a) : null
-        const highlightRow = ratioYears > 1 ? null : (recentMax && latestYear && recentMax.ratio > latestYear.ratio * 1.2)
-            ? recentMax
-            : latestYear
+        // The latest year's own ratio, where the ratio is shown yearly. Not where it's smoothed: one year's ratio there
+        // is mostly noise.
+        const latest = rows.length ? rows[rows.length - 1] : null
+        const highlightRow = ratioYears === 1 && latest && latest.homicides >= 1 && latest.homicides_months !== 0
+            ? { year: latest.year, ratio: latest.traffic_deaths / latest.homicides }
+            : null
 
         // Inject annotation shapes/icons (e.g. shaded year ranges for known data issues)
         const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
