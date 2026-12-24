@@ -1,6 +1,6 @@
 outs:
-- md5: e7a8d03dd78fe8d09248b2aa3537d5e6
-  size: 2063532032
+- md5: 5de4d784b694dd64e4cd47061ee6aee6
+  size: 2243493888
   hash: md5
   path: crashes.db
 meta:
@@ -10,8 +10,8 @@ meta:
       mem_gb: 40
     deps:
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njdot/data/aashto_db_crashes.parquet: null
+      /njdot/data/aashto_db_crashes.parquet: 5f6dd1b0c276876a7847e591ed28d28e
     git_deps:
-      /njdot/cli/base.py: 7e648ff962cf04bbbba125fea649a8d5008e1f05
+      /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
       /njdot/load.py: 77446ab26435ed4c5ef578547367304fb43c42f9
-      /nj_crashes/utils/sql.py: e8ac1897df37719dc8dffd9c4de67489d1737224
+      /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a

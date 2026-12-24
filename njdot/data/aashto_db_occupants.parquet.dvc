@@ -1,5 +1,8 @@
 outs:
 - path: aashto_db_occupants.parquet
+  md5: 4c42d214a3d59b08df4c705a9ced1807
+  size: 29869971
+  hash: md5
 meta:
   computation:
     cmd: njdot aashto db -t occupants -y 2024,2025

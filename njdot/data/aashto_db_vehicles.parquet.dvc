@@ -1,5 +1,8 @@
 outs:
 - path: aashto_db_vehicles.parquet
+  md5: 771497833ea0275d8c71e7be5fb39ad9
+  size: 19007073
+  hash: md5
 meta:
   computation:
     cmd: njdot aashto db -t vehicles -y 2024,2025
@@ -16,7 +19,7 @@ meta:
     git_deps:
       /njdot/aashto/to_njdot_db.py: 430872caaa336eb6e5e6d24083ea162dc76fa2ca
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
-      /njdot/aashto/to_njdot_vehicles.py: 6dbcc982eafe7f2d1bbdbbe2ee8391d96a1bba12
+      /njdot/aashto/to_njdot_vehicles.py: 9f840308dcd868ba34ed418fb34a31dc86fa44c0
       /njdot/paths.py: c72a96705e32d9c6d689fef42d58f274f229900c
     note: |
       AASHTO 2024-25 vehicles in the legacy `vehicles.db` schema (ids in [2**52, 2**53)),

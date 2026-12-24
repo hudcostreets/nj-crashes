@@ -1,6 +1,6 @@
 outs:
-- md5: adede7942c3e008e37b5b3de49f54232
-  size: 985137152
+- md5: 432525c2851a635ed6448c1a6ec8e2e2
+  size: 1069940736
   hash: md5
   path: vehicles.db
 meta:
@@ -10,7 +10,7 @@ meta:
       mem_gb: 32
     deps:
       /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
-      /njdot/data/aashto_db_vehicles.parquet: null
+      /njdot/data/aashto_db_vehicles.parquet: 771497833ea0275d8c71e7be5fb39ad9
     git_deps:
-      /njdot/cli/base.py: 7e648ff962cf04bbbba125fea649a8d5008e1f05
-      /nj_crashes/utils/sql.py: e8ac1897df37719dc8dffd9c4de67489d1737224
+      /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
+      /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a
