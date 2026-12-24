@@ -5,7 +5,8 @@
  *
  *     OG_LIVE=https://crashes.hccs.dev pnpm exec vitest run worker/og/live
  *
- * `OG_PAGES` (space-separated page paths) overrides the default list (`/og/review`'s).
+ * `OG_PAGES` (space-separated page paths) overrides the default list (`/og/review`'s). Region pages' descriptions
+ * go to `tmp/og/live-descriptions.txt`.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,6 +17,7 @@ import { pageView } from './routes'
 import { cardSvg, loadCc2mc2mn } from './draw'
 import { pageCardSvg, pageOfPath } from './page-cards'
 import type { Source } from './data'
+import { regionDescription, regionStats } from './description'
 
 const SITE = process.env.OG_LIVE
 const API = process.env.OG_API ?? 'https://crashes-api.hccs.dev'
@@ -43,5 +45,11 @@ describe.skipIf(!SITE)('live cards', () => {
             const name = page.replace(/^\//, '').replace(/[/?&=]+/g, '_') || 'index'
             writeFileSync(join(out, `live-${name}.png`), png)
         }
+        const descriptions: string[] = []
+        for (const page of PAGES) {
+            const pv = pageView(new URL(page, SITE), cc2mc2mn, curYear)
+            if (pv) descriptions.push(`${page}\n  ${regionDescription(await regionStats(src, pv.scope), curYear)}`)
+        }
+        writeFileSync(join(out, 'live-descriptions.txt'), `${descriptions.join('\n')}\n`)
     }, 120_000)
 })

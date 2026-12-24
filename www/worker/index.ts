@@ -8,7 +8,8 @@
  * Anything that isn't HTML passes through.
  */
 import type { CC2MC2MN } from '../src/county'
-import { ogMeta, pageView, SITE_NAME, type OgMeta } from './og/routes'
+import { ogMeta, pageView, SITE_DESCRIPTION, SITE_NAME, type OgMeta } from './og/routes'
+import { regionSummary } from './og/description'
 import { loadCc2mc2mn } from './og/draw'
 import { crashKeyOfPath, crashMeta, loadCrash } from './og/crash-card'
 import { reviewPage } from './og/review'
@@ -20,11 +21,9 @@ interface Env extends OgEnv {
     OG_BUCKET?: R2Bucket
 }
 
-const DESCRIPTION = 'Analysis & Visualization of car crash data published by NJ State Police and NJ DOT'
-
 /** Pages without a card of their own: the site's static card. */
 function staticMeta(url: URL): OgMeta {
-    return { title: SITE_NAME, description: DESCRIPTION, image: STATIC_CARD, url: url.origin }
+    return { title: SITE_NAME, description: SITE_DESCRIPTION, image: STATIC_CARD, url: url.origin }
 }
 
 /** Per isolate, i.e. per deployment, like the asset it's read from. */
@@ -52,8 +51,16 @@ async function resolveOgMeta(url: URL, env: Env): Promise<OgMeta> {
             })
             return crashMeta(crash, d, names, url.origin)
         }
-        const pv = pageView(url, names, new Date().getFullYear())
-        if (pv) return ogMeta(pv, url.origin, url)
+        const curYear = new Date().getFullYear()
+        const pv = pageView(url, names, curYear)
+        if (pv) {
+            // The page still gets its title and card if the numbers don't load.
+            const summary = await regionSummary(source(env, url.origin), pv.scope, curYear).catch(e => {
+                console.error(`og meta ${url.pathname}: region summary:`, e)
+                return null
+            })
+            return ogMeta(pv, url.origin, url, summary)
+        }
     } catch (e) {
         console.error(`og meta ${url.pathname}${url.search}:`, e)
     }
@@ -85,6 +92,9 @@ export default {
                 element(el) { el.setAttribute('content', og.title) },
             })
             .on('meta[property="og:description"]', {
+                element(el) { el.setAttribute('content', og.description) },
+            })
+            .on('meta[name="description"]', {
                 element(el) { el.setAttribute('content', og.description) },
             })
             .on('meta[property="og:image"]', {

@@ -207,7 +207,11 @@ export function sectionTitle(section: Section, types: VictimType[] | null): stri
     return section.title
 }
 
-export function ogMeta(pv: PageView, origin: string, url: URL): OgMeta {
+/** The site's own description: pages without a card of their own, and the statewide page if its numbers don't load. */
+export const SITE_DESCRIPTION = 'Analysis & Visualization of car crash data published by NJ State Police and NJ DOT'
+
+/** `summary`: the scope's deaths and crashes (`description.ts`); without it (its data didn't load), a generic line. */
+export function ogMeta(pv: PageView, origin: string, url: URL, summary: string | null = null): OgMeta {
     const where = scopeLabel(pv.scope)
     const what = pv.section ? ` · ${sectionTitle(pv.section, pv.filters.types)}` : ''
     // The page, with what its card draws (scrapers that follow `og:url` get the same card).
@@ -217,8 +221,8 @@ export function ogMeta(pv: PageView, origin: string, url: URL): OgMeta {
     return {
         title: `${pv.scope.cc === null && !pv.section ? SITE_NAME : `${where}${what} — ${SITE_NAME}`}`,
         description: pv.scope.cc === null
-            ? 'Analysis & Visualization of car crash data published by NJ State Police and NJ DOT'
-            : `Car crash data for ${where}, NJ`,
+            ? summary ? `Crash data for every NJ county and town, from NJ State Police and NJ DOT. ${summary}` : SITE_DESCRIPTION
+            : summary ?? `Car crash data for ${where}, NJ`,
         image: `${origin}${cardPath(pv)}`,
         url: page.toString(),
     }

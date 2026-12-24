@@ -149,6 +149,20 @@ describe('ogMeta', () => {
         })
     })
 
+    const UC = '2 traffic deaths so far in 2026, 3 in 2025, and 31 since 2001.'
+
+    it('a muni, with its summary', () => {
+        const url = new URL('/c/sussex/hardyston', 'https://crashes.hccs.dev')
+        expect(ogMeta(pageView(url, CC2MC2MN, CUR)!, url.origin, url, UC).description).toBe(UC)
+    })
+
+    it('statewide, with its summary: the site, then the numbers', () => {
+        const url = new URL('/?s=ytd', 'https://crashes.hccs.dev')
+        expect(ogMeta(pageView(url, CC2MC2MN, CUR)!, url.origin, url, UC).description).toBe(
+            `Crash data for every NJ county and town, from NJ State Police and NJ DOT. ${UC}`,
+        )
+    })
+
     it('a section whose heading names the types', () => {
         expect(meta('/c/sussex?s=by-month-bars&y=19-25&t=ec')).toEqual({
             title: 'Sussex County · Pedestrian + Cyclist Fatalities by Month — NJ Car Crash Data',
