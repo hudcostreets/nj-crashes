@@ -1,5 +1,8 @@
 outs:
 - path: aashto_db_drivers.parquet
+  md5: d55c6b56e2a23e0e2af054fe3001a9fd
+  size: 14558660
+  hash: md5
 meta:
   computation:
     cmd: njdot aashto db -t drivers -y 2024,2025
