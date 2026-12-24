@@ -1,0 +1,24 @@
+outs:
+- path: aashto_db_vehicles.parquet
+meta:
+  computation:
+    cmd: njdot aashto db -t vehicles -y 2024,2025
+    # A placeholder until its first run (no output hash yet): `side_effect: false` keeps dvx from reading it as one.
+    side_effect: false
+    resources:
+      mem_gb: 4
+    deps:
+      /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
+      2024/crashes.parquet: 5944071954005d3430627ddff724764c
+      2024/vehicles.parquet: 10bd447c2631abc8029b5224a1ed9997
+      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2025/vehicles.parquet: b2e6d80ce5275d8165494af61733eeef
+    git_deps:
+      /njdot/aashto/to_njdot_db.py: 430872caaa336eb6e5e6d24083ea162dc76fa2ca
+      /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
+      /njdot/aashto/to_njdot_vehicles.py: 6dbcc982eafe7f2d1bbdbbe2ee8391d96a1bba12
+      /njdot/paths.py: c72a96705e32d9c6d689fef42d58f274f229900c
+    note: |
+      AASHTO 2024-25 vehicles in the legacy `vehicles.db` schema (ids in [2**52, 2**53)),
+      appended to the 2001-2023 rows by `www/public/njdot/vehicles.db.dvc`. See
+      `specs/njdot-db-2024-25.md`.

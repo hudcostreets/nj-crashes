@@ -1,0 +1,24 @@
+outs:
+- path: aashto_db_pedestrians.parquet
+meta:
+  computation:
+    cmd: njdot aashto db -t pedestrians -y 2024,2025
+    # A placeholder until its first run (no output hash yet): `side_effect: false` keeps dvx from reading it as one.
+    side_effect: false
+    resources:
+      mem_gb: 4
+    deps:
+      /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
+      2024/crashes.parquet: 5944071954005d3430627ddff724764c
+      2024/persons.parquet: e9abd0dc2fcb7fccc2a57e099caba6b6
+      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2025/persons.parquet: 2c311b054ff1f7fbb27c0c099ae0486b
+    git_deps:
+      /njdot/aashto/to_njdot_db.py: 430872caaa336eb6e5e6d24083ea162dc76fa2ca
+      /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
+      /njdot/aashto/to_njdot_persons.py: 21b6405b82bcf6c362c6f73052168a11f5896d48
+      /njdot/paths.py: c72a96705e32d9c6d689fef42d58f274f229900c
+    note: |
+      AASHTO 2024-25 pedestrians in the legacy `pedestrians.db` schema (ids in [2**52, 2**53)),
+      appended to the 2001-2023 rows by `www/public/njdot/pedestrians.db.dvc`. See
+      `specs/njdot-db-2024-25.md`.
