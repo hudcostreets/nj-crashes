@@ -2,7 +2,7 @@ from os import remove, stat
 from os.path import exists
 
 import pandas as pd
-from typing import Tuple, Optional
+from typing import Optional, Sequence, Tuple
 
 import sqlite3
 
@@ -72,7 +72,12 @@ def write(
         rm: bool = False,
         replace: bool = True,
         page_size: Optional[int] = None,
+        appends: Sequence[pd.DataFrame] = (),
 ):
+    """Write `df` to table `tbl`, then insert each of `appends` (same columns).
+
+    The table's DDL comes from `df` alone, so appended rows can't change it:
+    `df`'s rows are stored exactly as they would be without `appends`."""
     if rm and exists(db_path):
         err(f"Removing {db_path}")
         remove(db_path)
@@ -83,6 +88,9 @@ def write(
     # every row as Python objects at once, which OOMs a ~60 GB box on the wide
     # 6.5M-row crashes table. Output is identical either way.
     df.to_sql(tbl, f'sqlite:///{db_path}', chunksize=100_000, **kwargs)
+    for extra in appends:
+        err(f"Appending {len(extra)} rows to {db_path} ({tbl})")
+        extra.to_sql(tbl, f'sqlite:///{db_path}', chunksize=100_000, if_exists='append')
     err(f"Wrote DB: {stat(db_path).st_size} bytes")
     with sqlite3.connect(db_path) as con:
         cur = con.cursor()

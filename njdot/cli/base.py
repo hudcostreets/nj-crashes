@@ -64,7 +64,11 @@ def write_db(
         page_size: int = 2**16,
         s3_url: str = None,
         no_s3: bool = False,
+        no_aashto: bool = False,
 ):
+    """Write `tbl`'s SQLite DB: the legacy rows (`<pqt_dir>/<tbl>.parquet`,
+    2001–2023), then the AASHTO rows (`aashto_db_<tbl>.parquet`, 2024+;
+    `njdot aashto db`) unless `no_aashto`."""
     db_path = db_path or f'{WWW_DOT}/{tbl}.db'
     do_write_db = True
     if exists(db_path):
@@ -80,6 +84,14 @@ def write_db(
         pqt_dir = pqt_dir or DOT_DATA
         pqt_path = join(pqt_dir, f'{tbl}.parquet')
         df = pd.read_parquet(pqt_path)
+        appends = []
+        if not no_aashto:
+            from njdot.aashto.to_njdot_db import check_appendable
+            aashto_path = join(pqt_dir, f'aashto_db_{tbl}.parquet')
+            aashto_df = pd.read_parquet(aashto_path)
+            check_appendable(df, aashto_df, tbl)
+            err(f"{tbl}: appending {len(aashto_df):,} AASHTO rows from {aashto_path} to {len(df):,} legacy rows")
+            appends.append(aashto_df)
         idxs = CRASH_IDXS if tbl == 'crashes' else [('crash_id',)]
         sql.write(
             df=df,
@@ -90,6 +102,7 @@ def write_db(
             rm=not replace,
             replace=replace,
             page_size=page_size,
+            appends=appends,
         )
 
     if not no_s3:
@@ -123,6 +136,7 @@ def write_db(
 
 
 @compute.command('db')
+@click.option('-A', '--no-aashto', is_flag=True, help="Legacy rows only: don't append `aashto_db_<tbl>.parquet` (2024+)")
 @click.option('-f', '--force-recompute', is_flag=True, help="Force recompute, don't read from existing Parquet")
 @njobs_opt
 @click.option('-n', '--dry-run', is_flag=True, help="Don't write Parquet or DB, or upload to S3")
@@ -133,7 +147,7 @@ def write_db(
 @click.option('-S', '--no-s3', is_flag=True, help='Do not upload to S3')
 @tbls_opt
 @click.argument('db-path', required=False)
-def compute_db(force_recompute, db_path, n_jobs, dry_run, pqt_dir, replace, page_size, s3_url, no_s3, tbls: list[Tbl]):
+def compute_db(no_aashto, force_recompute, db_path, n_jobs, dry_run, pqt_dir, replace, page_size, s3_url, no_s3, tbls: list[Tbl]):
     f"""Compute SQLite DB from Parquet files.
 
     db-path: write SQLite to this path (default: {WWW_DOT}/<tbl>.db'
@@ -147,6 +161,7 @@ def compute_db(force_recompute, db_path, n_jobs, dry_run, pqt_dir, replace, page
         page_size=page_size,
         s3_url=s3_url,
         no_s3=no_s3,
+        no_aashto=no_aashto,
     )
     if len(tbls) > 1 and n_jobs != 1:
         from joblib import Parallel, delayed

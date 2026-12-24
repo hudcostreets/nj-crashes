@@ -48,6 +48,11 @@ def aashto_year_path(year: int, name: str) -> str:
     return f'{DOT_DATA}/{year}/{name}'
 
 
+def aashto_db_path(tbl: str) -> str:
+    """AASHTO (2024+) rows in `tbl`'s DB schema, appended by `njdot compute db`."""
+    return f'{DOT_DATA}/aashto_db_{tbl}.parquet'
+
+
 def raw_pqt_path(tpe, year, county=None):
     county = county or 'NewJersey'
     tpe = parse_type(tpe)

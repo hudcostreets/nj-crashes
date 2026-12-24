@@ -5,6 +5,7 @@ Subcommands exposed via `njdot aashto`:
   - `persons`    — AASHTO persons → DOTr-style occupants + pedestrians supplements
   - `vehicles`   — AASHTO vehicles → DOTr-style vehicles supplement (damage + departure)
   - `supplement` — combine AASHTO + NJSP-only fatals + per-crash VTC matrix
+  - `db`         — AASHTO crashes / vehicles / occupants / pedestrians / drivers in the crash-level DB schemas
   - `portal`     — portal "Raw Tables" CSVs (2019+) → parquet, minus personal details
   - `portal-stats` — each portal snapshot's daily crash counts by county (freshness page)
   - `portal-history` — per-version count changes in each year's latest export (the freshness page's "as of" slider)
@@ -27,6 +28,7 @@ from njdot.aashto.to_njdot_schema import schema
 from njdot.aashto.to_njdot_persons import persons
 from njdot.aashto.to_njdot_vehicles import vehicles
 from njdot.aashto.supplement_with_sp import supplement
+from njdot.aashto.to_njdot_db import db
 from njdot.aashto.portal import portal
 from njdot.aashto.portal_history import portal_history
 from njdot.aashto.portal_stats import portal_stats
@@ -36,6 +38,7 @@ aashto.add_command(schema)
 aashto.add_command(persons)
 aashto.add_command(vehicles)
 aashto.add_command(supplement)
+aashto.add_command(db)
 aashto.add_command(portal)
 aashto.add_command(portal_history)
 aashto.add_command(portal_stats)
