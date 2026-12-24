@@ -123,7 +123,9 @@ warm-up.
   `measure='vehicles'`. Parallel to (e)–(g), not blocked by them.
   Data prereq: normalize free-text AASHTO `Vehicle Make` (similar
   messiness to `Removed To`); legacy NJDOT has a structured field
-  already. Top-N + "Other" bucket on the FE.
+  already. Top-N + "Other" bucket on the FE. **Done**: Stack By /
+  filter by Make (`b0de72c9ac`); AASHTO 2023+ makes wired through
+  2026-12-24 (`specs/vehicle-facets.md` phase 3).
 
 Dependency notes: (g) wants (e)+(f) done first (otherwise the
 "table below" doesn't have a clean home). (j) depends on the

@@ -377,7 +377,7 @@ export default function CrashPlot({
         }
 
         const traces: Partial<PlotData>[] = []
-        // Make: the last year with any recorded make. Later years (AASHTO's 2023+ data has none) are all `Unknown`.
+        // Make: the last year with any recorded make. Any later years in view are all `Unknown`.
         let lastMakeYear = 0
         if (makeMode) {
             for (const row of data as CubeRow[]) {
@@ -648,7 +648,7 @@ export default function CrashPlot({
             }
         } else if (effectiveStackBy === 'make') {
             // The top makes in view (by the current measure) each get a trace, bottom-up; the rest share
-            // `MAKES_REST`, and `Unknown` (no make recorded, which includes every vehicle from 2023 on) stays apart.
+            // `MAKES_REST`, and `Unknown` (no make recorded) stays apart.
             const periodOf = (row: AnyRow) => timeGranularity === 'month' ? toYM(getYear(row), getMonth(row)) : String(getYear(row))
             const makeTotals = new Map<string, number>()
             for (const row of filtered) {
@@ -795,7 +795,7 @@ export default function CrashPlot({
 
         // Inject page-annotation shapes/icons (e.g. shade years with known data gaps)
         const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
-        // Make: years after the last one with any recorded make (AASHTO's 2023+ data has none) are all `Unknown`;
+        // Make: years after the last one with any recorded make are all `Unknown`;
         // shade them, so a make filter's empty bars there don't read as zero.
         if (makeMode && lastMakeYear && lastMakeYear < yearHi) {
             const [x0, x1] = timeGranularity === 'year'
@@ -1144,7 +1144,7 @@ export default function CrashPlot({
                     })()}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 (and AASHTO 2023+) vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
+                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
                             data={Damages.map(d => ({
                                 name: d,
                                 label: <Tooltip title={DamageDefs[d]}><span>{DamageLabels[d]}</span></Tooltip>,
@@ -1158,7 +1158,7 @@ export default function CrashPlot({
                     )}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle post-crash disposition (Driven / Left / Towed). Well-coded across all years 2001-2022; AASHTO 2023+ has no vehicles table yet."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Departure</span></Tooltip>}
+                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle post-crash disposition (Driven / Left / Towed), recorded for most vehicles in every year."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Departure</span></Tooltip>}
                             data={Departures.map(dep => ({
                                 name: dep,
                                 label: <Tooltip title={DepartureDefs[dep]}><span>{DepartureLabels[dep]}</span></Tooltip>,
