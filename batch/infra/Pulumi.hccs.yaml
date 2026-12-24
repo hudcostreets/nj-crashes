@@ -34,6 +34,6 @@ config:
     # DAG reproc / targeted rebuilds, with push-back to `reproc-results/*`.
     nj-crashes-reproc:
       arch: ARM64
-      ref: 29ab7ec2dfdc7f6be16475700b486a6e6f74c650
+      ref: da6853112934f3c27156d21dc538955af2474e19
       secrets: true
 encryptionsalt: v1:rpjZN+paDWQ=:v1:RHHHDa5nXKjyKcVl:flPS60rJuBrIAaLbufwGcBJIP7CQ+w==
