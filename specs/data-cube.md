@@ -35,7 +35,7 @@ Goal: filter and group NJDOT crash data by any combination of place, time, crash
 - **`njdot cube check`** pivots the long rows back to every wide column (`n`, totals, the 25 victim cells, damage, departure, `n_d/o/p/b`) and requires equality on every row of `yms`, `ymccs` and each `ymccmcs/<cc>`. The build also asserts the makes count the same vehicles as the damage tiers.
 - **Verified on Sussex** (all rows of cc 19 extracted from the public remote): `njdot agg` on the extract reproduces the committed `ymccmcs/19.parquet` value for value, and the cube checks clean against it at all three levels. Sussex: 214k municipal rows (433 KB) against 12k wide (178 KB); 67 makes.
 - **Stage**: `www/public/data/njdot/cube.dvc` (placeholder until its first run). The full build runs in CI, not on the laptop.
-- **Not yet**: `CrashPlot` reading the cube (and a make filter / stack in its UI); makes for 2024+ from the portal's vehicle table.
+- **Since**: `CrashPlot` reads the cube for its make filter and stack (`b0de72c9ac`). Makes for 2023 on come from AASHTO's `Vehicle Make` (2026-12-24): `njdot aashto vehicles` keeps it as `make`, and `make_rows` joins those vehicles to AASHTO crashes on `(year, cc, mc, case)`, as `load_combined` does for damage. Before, every 2023+ vehicle was `Unknown`.
 
 ## Phase 3 plan: people by age, sex, ZIP (asked 2026-12-13, Crashes Notebook #7)
 
