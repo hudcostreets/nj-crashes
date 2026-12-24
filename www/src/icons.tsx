@@ -4,6 +4,7 @@ import { Tooltip } from "@/src/tooltip"
 import MuiInfo from "@mui/icons-material/InfoOutlined";
 import A from "@/src/lib/a"
 import { NjdotRawData, NjspFatalAcc } from "@/src/urls";
+import { EndYear } from "@/src/constants"
 
 export type Props = {
     className?: string
@@ -217,7 +218,7 @@ const NJSP_SOURCE: DataSource = {
 const NJDOT_SOURCE: DataSource = {
     label: "NJ DOT",
     href: NjdotRawData,
-    note: "Includes all reported crashes; most recent data: 2023.",
+    note: `Includes all reported crashes; most recent data: ${EndYear}.`,
 }
 
 export type PlotInfoProps = {
