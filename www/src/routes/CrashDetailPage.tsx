@@ -111,6 +111,24 @@ function fmtBool(v: boolean | number | null | undefined): string {
     return v ? "Yes" : "No"
 }
 
+function occupantRole(pos: number | null | undefined): string {
+    return pos === 1 ? "Driver" : pos ? "Passenger" : "Occupant"
+}
+
+function conditionLabel(condition: number | null | undefined): string {
+    const cond = condition ?? 0
+    return cond === 5 ? "no apparent injury" : ConditionMap[cond]?.txt ?? `condition ${cond}`
+}
+
+function OccupantItems({ occupants }: { occupants: Occupant[] }) {
+    return <>
+        {occupants.map((o, i) => {
+            const ageSex = `${o.age ?? ""}${o.sex === "M" || o.sex === "F" ? o.sex : ""}`
+            return <li key={i}>{occupantRole(o.pos)}{ageSex ? `, ${ageSex}` : ""} — {conditionLabel(o.condition)}</li>
+        })}
+    </>
+}
+
 function fmtVehicleHeader(v: Vehicle): string {
     const parts: string[] = []
     if (v.vy) parts.push(String(v.vy))
@@ -181,6 +199,8 @@ export default function CrashDetailPage() {
     }
 
     const { crash, vehicles, pedestrians } = data
+    const vehicleIds = new Set(vehicles.map(v => v.id))
+    const otherOccupants = (data.occupants ?? []).filter(o => o.vehicle_id == null || !vehicleIds.has(o.vehicle_id))
     const dt = moment.tz(crash.dt, "America/New_York")
     const dateLabel = dt.format("ddd MMM D, YYYY · h:mm A")
     const sevLabel = SEVERITY_LABEL[crash.severity] ?? crash.severity
@@ -250,32 +270,25 @@ export default function CrashDetailPage() {
                                 {" · "}{codeLabel("vehicle_type", v.type, crash.year)}
                                 {" · "}damage {fmtCode(v.damage, DAMAGE)}
                                 {v.hit_run ? <> · <span style={{ color: "#d00" }}>hit-and-run</span></> : null}
-                                {occs.length > 0 && (
-                                    <ul>
-                                        {occs.map((o, i) => {
-                                            const cond = o.condition ?? 0
-                                            const condStr = ConditionMap[cond]?.txt ?? `condition ${cond}`
-                                            const role = o.pos === 1 ? "Driver" : "Passenger"
-                                            const ageSex = `${o.age ?? ""}${o.sex === "M" || o.sex === "F" ? o.sex : ""}`
-                                            return <li key={i}>{role}{ageSex ? `, ${ageSex}` : ""} — {condStr}</li>
-                                        })}
-                                    </ul>
-                                )}
+                                {occs.length > 0 && <ul><OccupantItems occupants={occs} /></ul>}
                             </li>
                         )
                     })}
                 </ul>
             }
 
+            {otherOccupants.length > 0 && <>
+                <h3 id="other-occupants">Occupants of unlisted vehicles ({otherOccupants.length})</h3>
+                <ul><OccupantItems occupants={otherOccupants} /></ul>
+            </>}
+
             {pedestrians.length > 0 && <>
                 <h2 id="pedestrians">Pedestrians & cyclists ({pedestrians.length})</h2>
                 <ul>
                     {pedestrians.map((p, i) => {
-                        const cond = p.condition ?? 0
-                        const condStr = ConditionMap[cond]?.txt ?? `condition ${cond}`
                         const role = p.cyclist ? "Cyclist" : "Pedestrian"
                         const ageSex = `${p.age ?? ""}${p.sex === "M" || p.sex === "F" ? p.sex : ""}`
-                        return <li key={i}>{role}{ageSex ? `, ${ageSex}` : ""} — {condStr}</li>
+                        return <li key={i}>{role}{ageSex ? `, ${ageSex}` : ""} — {conditionLabel(p.condition)}</li>
                     })}
                 </ul>
             </>}

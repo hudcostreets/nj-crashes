@@ -160,7 +160,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 		if (year === null || cc === null || mc === null || !caseStr) {
 			return Response.json({ error: "year, cc, mc, case all required" }, { status: 400, headers: corsHeaders(env) })
 		}
-		const crashSql = `SELECT * FROM crashes WHERE year = ?1 AND cc = ?2 AND mc = ?3 AND "case" = ?4 LIMIT 1`
+		// `ORDER BY id`: a few (year, cc, mc, case) repeat (Princeton Boro/Twp; AASHTO case numbers reused within a year)
+		const crashSql = `SELECT * FROM crashes WHERE year = ?1 AND cc = ?2 AND mc = ?3 AND "case" = ?4 ORDER BY id LIMIT 1`
 		const crash = await env.CRASHES_DB.prepare(crashSql).bind(year, cc, mc, caseStr).first()
 		if (!crash) {
 			return Response.json({ error: "not found" }, { status: 404, headers: corsHeaders(env) })

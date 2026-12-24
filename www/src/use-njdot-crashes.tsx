@@ -109,7 +109,9 @@ export function CrashIcons(
         const [ type, Component, ] =
             pos === 1
                 ? [ 'Driver', Driver, ]
-                : [ 'Passenger', Passenger, ]
+                : pos
+                    ? [ 'Passenger', Passenger, ]
+                    : [ 'Occupant', Passenger, ]  // seat unknown (0 / null)
         const { txt, fill } = ConditionMap[condition]
         const ageSexStr = `${age ?? ''}${sex === 'M' || sex === 'F' ? sex : ''}`
         let title = `${type}${ageSexStr ? `, ${ageSexStr},` : ''} ${txt}${ejectedStr ? `, ${ejectedStr}` : ''}`
@@ -148,8 +150,10 @@ export function CrashIcons(
                                 const impounded = departure === 4 || departure === 5
                                 const drivenAway = departure === 1
                                 const leftAtScene = departure === 2
-                                let { title } = CarDamageMap[damage]
-                                let { fill } = CarDamageMap[disabled || towed || impounded ? 4 : damage]
+                                // 98 / 99 ("not applicable" / "other") have no entry
+                                const damageInfo = (d: number) => CarDamageMap[d] ?? CarDamageMap[0]
+                                let { title } = damageInfo(damage)
+                                let { fill } = damageInfo(disabled || towed || impounded ? 4 : damage)
                                 if (drivenAway) title += ', driven away'
                                 if (leftAtScene) title += ', left at scene'
                                 if (towed) title += ', towed'
