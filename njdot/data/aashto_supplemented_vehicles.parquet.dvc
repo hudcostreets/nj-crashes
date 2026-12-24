@@ -1,13 +1,13 @@
 outs:
-- md5: 49608096e7a9ee6931f99b6ba560656d
-  size: 10405439
+- md5: bbbfe41d2ca202cb67ea7e8cdfb75c27
+  size: 12462325
   hash: md5
   path: aashto_supplemented_vehicles.parquet
 meta:
   computation:
     cmd: njdot aashto vehicles -y 2023,2024,2025
     git_deps:
-      /njdot/aashto/to_njdot_vehicles.py: 6dbcc982eafe7f2d1bbdbbe2ee8391d96a1bba12
+      /njdot/aashto/to_njdot_vehicles.py: 9f840308dcd868ba34ed418fb34a31dc86fa44c0
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
