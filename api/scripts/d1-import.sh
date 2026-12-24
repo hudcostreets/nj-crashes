@@ -11,12 +11,16 @@
 #              the prior `.db` (fetched via DVC md5 from local cache or
 #              the public remote) so write volume tracks actual deltas. Pass `--full`
 #              to force DROP+CREATE+INSERT (escape hatch for schema
-#              changes or recovery).
+#              changes or recovery). Without a stamped prior md5 (or its
+#              `.db`), it falls back to a full import, unless `--diff-only`
+#              (exit instead). `--dry-run` computes the diffs, prints their
+#              delete/upsert counts and writes nothing (implies `--diff-only`).
 #
 # Usage:
 #   bash scripts/d1-import.sh --local            [db_name ...]
 #   bash scripts/d1-import.sh --inplace          [db_name ...]   # exact diff
 #   bash scripts/d1-import.sh --inplace --full   [db_name ...]   # full re-import
+#   bash scripts/d1-import.sh --inplace --dry-run [db_name ...]  # diff counts only
 #   bash scripts/d1-import.sh                    [db_name ...]   # remote, staging
 set -euo pipefail
 # Absolute path to this script's dir, resolved BEFORE the cd below — later
@@ -27,11 +31,15 @@ cd "$SCRIPT_DIR/.."
 
 MODE="remote"
 FULL=0
+DIFF_ONLY=0
+DRY_RUN=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --local)   MODE="local";   shift ;;
         --inplace) MODE="inplace"; shift ;;
         --full)    FULL=1;         shift ;;
+        --diff-only) DIFF_ONLY=1;  shift ;;
+        --dry-run) DRY_RUN=1; DIFF_ONLY=1; shift ;;
         --) shift; break ;;
         -*)
             echo "Unknown flag: $1" >&2
@@ -41,6 +49,10 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+if [[ ( "$DIFF_ONLY" -eq 1 || "$DRY_RUN" -eq 1 ) && ( "$MODE" != "inplace" || "$FULL" -eq 1 ) ]]; then
+    echo "--diff-only / --dry-run need --inplace (exact diff), without --full" >&2
+    exit 2
+fi
 WWW="../www/public"
 CHUNK_DIR="tmp/chunks"
 CHUNK_SIZE=200000
@@ -259,6 +271,10 @@ import_db_diff() {
         return 0
     fi
     if [[ -z "$prior_md5" ]]; then
+        if [[ "$DIFF_ONLY" -eq 1 ]]; then
+            echo "  no prior md5 stamped — refusing the full-import fallback (--diff-only)" >&2
+            exit 1
+        fi
         echo "  no prior md5 stamped — falling back to full import"
         drop_tables "$db_name" "$local_path"
         import_data "$db_name" "$local_path"
@@ -269,6 +285,10 @@ import_db_diff() {
     local prior_db="$CHUNK_DIR/${db_name}_prior.db"
     rm -f "$prior_db"
     if ! fetch_prior_db "$prior_md5" "$prior_db"; then
+        if [[ "$DIFF_ONLY" -eq 1 ]]; then
+            echo "  prior .db ($prior_md5) not available in cache or the public remote — refusing the full-import fallback (--diff-only)" >&2
+            exit 1
+        fi
         echo "  prior .db ($prior_md5) not available in cache or the public remote — falling back to full import"
         drop_tables "$db_name" "$local_path"
         import_data "$db_name" "$local_path"
@@ -281,6 +301,10 @@ import_db_diff() {
     for t in $tables; do
         if [[ "$t" == "_metadata" ]]; then continue; fi
         pk=$(natural_key_cols "$local_path" "$t")
+        if [[ -z "$pk" && "$DIFF_ONLY" -eq 1 ]]; then
+            echo "  $t: no natural-key columns — refusing DROP+CREATE+INSERT (--diff-only)" >&2
+            exit 1
+        fi
         if [[ -z "$pk" ]]; then
             echo "  $t: no natural-key columns — falling back to DROP+CREATE+INSERT"
             local drop_file="$CHUNK_DIR/${db_name}_${t}_drop.sql"
@@ -312,6 +336,11 @@ import_db_diff() {
             --pk "$pk" \
             --out-delete "$del_file" \
             --out-upsert "$ins_file"
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+            echo "  $t: dry run — $(wc -l < "$del_file" | tr -d ' ') DELETE + $(wc -l < "$ins_file" | tr -d ' ') INSERT statement(s) not applied"
+            rm -f "$del_file" "$ins_file"
+            continue
+        fi
         if [[ -s "$del_file" ]]; then
             wrangler_exec "$db_name" "$del_file"
         fi
@@ -322,6 +351,7 @@ import_db_diff() {
     done
     rm -f "$prior_db"
 
+    if [[ "$DRY_RUN" -eq 1 ]]; then return 0; fi
     write_metadata "$db_name" "$local_path"
 }
 
@@ -388,7 +418,7 @@ if [[ "$MODE" == "local" || "$MODE" == "inplace" ]]; then
     elif [[ "$FULL" -eq 1 ]]; then
         echo "Importing into REMOTE D1 databases (in-place, full DROP+CREATE+INSERT)"
     else
-        echo "Importing into REMOTE D1 databases (in-place, exact diff)"
+        echo "Importing into REMOTE D1 databases (in-place, exact diff$( [[ "$DRY_RUN" -eq 1 ]] && echo ", dry run: no writes" ))"
     fi
     echo
     for db_name in "${import_dbs[@]}"; do
@@ -402,7 +432,7 @@ if [[ "$MODE" == "local" || "$MODE" == "inplace" ]]; then
             import_data "$db_name" "$local_path"
             write_metadata "$db_name" "$local_path"
         fi
-        if [[ "$MODE" == "inplace" ]]; then
+        if [[ "$MODE" == "inplace" && "$DRY_RUN" -eq 0 ]]; then
             verify_import "$db_name" "$local_path"
         fi
         echo "  Done: $db_name"

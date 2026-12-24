@@ -1,0 +1,69 @@
+name: "NJ DOT crash DBs → D1 (manual, exact diff)"
+# Syncs the committed `www/public/njdot/<db>.db`s into their live D1 databases
+# by exact diff against the `.db` each was last loaded from (`d1-import.sh
+# --inplace`). Never falls back to a full DROP+CREATE+INSERT (`--diff-only`);
+# `dry_run` (default) only prints each table's delete/upsert counts. One DB at
+# a time, freeing its files before the next: `crashes` alone needs ~7 GB (new +
+# prior `.db`, SQLite's temp b-tree for the diff, the upsert SQL). See
+# `specs/njdot-db-2024-25.md`.
+on:
+  workflow_dispatch:
+    inputs:
+      dbs:
+        type: string
+        description: "D1 DBs, synced in this order (children before crashes, so new crashes appear with their vehicles/people)"
+        default: "vehicles occupants pedestrians crashes"
+      dry_run:
+        type: boolean
+        description: "Only compute and print each table's delete/upsert counts; write nothing"
+        default: true
+concurrency:
+  group: d1-import-njdot
+  cancel-in-progress: false
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CF_HCCS_INFRA_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: 2363642879f18d37d52dca114059937e
+jobs:
+  import:
+    name: Exact-diff import
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install Python dependencies
+        run: |
+          uv sync
+          echo "$PWD/.venv/bin" >> $GITHUB_PATH
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+          cache-dependency-path: api/pnpm-lock.yaml
+      - name: Install api dependencies
+        run: cd api && pnpm install
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          command -v sqlite3 || { sudo apt-get update && sudo apt-get install -y sqlite3; }
+          df -h .
+      - name: Sync
+        env:
+          DBS: ${{ inputs.dbs }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          flag=--diff-only
+          if [[ "$DRY_RUN" == "true" ]]; then flag=--dry-run; fi
+          for db in $DBS; do
+            echo "::group::$db"
+            dvx pull "www/public/njdot/$db.db.dvc"
+            bash api/scripts/d1-import.sh --inplace "$flag" "$db"
+            rm -rf "www/public/njdot/$db.db" .dvc/cache/files api/tmp/chunks
+            df -h .
+            echo "::endgroup::"
+          done

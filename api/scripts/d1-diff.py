@@ -8,6 +8,9 @@ from pathlib import Path
 
 DELETE_BATCH = 500
 INSERT_BATCH = 200
+# D1 rejects statements over 100 KB; 200 rows of a wide table (the 94-column
+# NJ DOT `crashes`) can pass that, so a batch also ends at this many bytes.
+MAX_STATEMENT_BYTES = 90_000
 
 
 def sql_literal(v):
@@ -19,6 +22,22 @@ def sql_literal(v):
         return "X'" + v.hex() + "'"
     s = str(v).replace("'", "''")
     return f"'{s}'"
+
+
+def insert_batches(rows, prefix_len: int):
+    """Rows' `(…)` value tuples, in batches of at most `INSERT_BATCH` rows and
+    (unless one row alone is longer) `MAX_STATEMENT_BYTES` bytes."""
+    batch, size = [], prefix_len
+    for r in rows:
+        tup = "(" + ",".join(sql_literal(v) for v in r) + ")"
+        n = len(tup.encode()) + 1
+        if batch and (len(batch) == INSERT_BATCH or size + n > MAX_STATEMENT_BYTES):
+            yield batch
+            batch, size = [], prefix_len
+        batch.append(tup)
+        size += n
+    if batch:
+        yield batch
 
 
 def main():
@@ -90,13 +109,9 @@ def main():
                 f.write(f'DELETE FROM "{table}" WHERE ({pk_list}) IN ({vals});\n')
 
     with out_ins.open("w") as f:
-        if upsert_rows:
-            for i in range(0, len(upsert_rows), INSERT_BATCH):
-                chunk = upsert_rows[i:i + INSERT_BATCH]
-                vals = ",".join(
-                    "(" + ",".join(sql_literal(v) for v in r) + ")" for r in chunk
-                )
-                f.write(f'INSERT INTO "{table}" ({all_cols}) VALUES {vals};\n')
+        prefix = f'INSERT INTO "{table}" ({all_cols}) VALUES '
+        for vals in insert_batches(upsert_rows, len(prefix)):
+            f.write(f'{prefix}{",".join(vals)};\n')
 
     print(f"d1-diff {table}: delete={len(delete_pks)} upsert={len(upsert_rows)}",
           file=sys.stderr)
