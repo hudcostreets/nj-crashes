@@ -136,6 +136,15 @@ def compute_legacy_vehicle_facets(vehicles_path: Path) -> pd.DataFrame:
     return combined
 
 
+# AASHTO crashes have no `crash_id`; their vehicles (`njdot aashto vehicles`) reference them by these.
+AASHTO_KEYS = ['year', 'cc', 'mc', 'case']
+
+
+def with_aashto_keys(df: pd.DataFrame) -> pd.DataFrame:
+    """`df` with its `AASHTO_KEYS` in the dtypes both sides of a crash ↔ AASHTO-vehicle join use."""
+    return df.astype({'cc': 'Int8', 'mc': 'Int16', 'case': str})
+
+
 def compute_aashto_vehicle_facets(vehicles_path: Path) -> pd.DataFrame:
     """Compute per-crash damage + departure counts from the AASHTO vehicles
     supplement, keyed by `(year, cc, mc, case)`.
@@ -146,11 +155,11 @@ def compute_aashto_vehicle_facets(vehicles_path: Path) -> pd.DataFrame:
     rather than coded values.
     """
     print(f"  Computing AASHTO vehicle facets from {vehicles_path.name}...")
-    v = pd.read_parquet(vehicles_path)
+    v = pd.read_parquet(vehicles_path, columns=AASHTO_KEYS + ['damage', 'departure'])
     v['vd'] = v['damage'].map(DAMAGE_MAP).fillna('vdu')
     v['vep'] = v['departure'].map(DEPARTURE_MAP).fillna('vepu')
 
-    keys = ['year', 'cc', 'mc', 'case']
+    keys = AASHTO_KEYS
     vd_agg = v.groupby(keys + ['vd']).size().unstack(fill_value=0)
     vep_agg = v.groupby(keys + ['vep']).size().unstack(fill_value=0)
     combined = vd_agg.join(vep_agg, how='outer').fillna(0)
@@ -356,17 +365,9 @@ def load_combined(
         if aashto_veh_path.exists():
             for c in VD_COLS + VEP_COLS:
                 aashto_df[c] = 0
-            veh_aashto = compute_aashto_vehicle_facets(aashto_veh_path)
-            # Normalize join keys to matching dtypes
-            aashto_df['cc'] = aashto_df['cc'].astype('Int8')
-            aashto_df['mc'] = aashto_df['mc'].astype('Int16')
-            aashto_df['case'] = aashto_df['case'].astype(str)
-            veh_aashto['cc'] = veh_aashto['cc'].astype('Int8')
-            veh_aashto['mc'] = veh_aashto['mc'].astype('Int16')
-            veh_aashto['case'] = veh_aashto['case'].astype(str)
-            merged = aashto_df.merge(
-                veh_aashto, on=['year', 'cc', 'mc', 'case'], how='left', suffixes=('', '_a')
-            )
+            veh_aashto = with_aashto_keys(compute_aashto_vehicle_facets(aashto_veh_path))
+            aashto_df = with_aashto_keys(aashto_df)
+            merged = aashto_df.merge(veh_aashto, on=AASHTO_KEYS, how='left', suffixes=('', '_a'))
             n_matched = 0
             for c in VD_COLS + VEP_COLS:
                 a_col = f'{c}_a'
