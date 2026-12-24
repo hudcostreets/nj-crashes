@@ -1,10 +1,10 @@
 """Convert AASHTO-schema `vehicles.parquet` (per-year, under `njdot/data/
-{year}/`) to a denormalized vehicles supplement for 2024+.
+{year}/`) to a denormalized vehicles supplement for 2023+.
 
-Output schema: `(year, cc, mc, case, damage, departure)`, written to
+Output schema: `(year, cc, mc, case, damage, departure, make)`, written to
 `njdot/data/aashto_supplemented_vehicles.parquet`. Downstream `agg.py`
 joins this on `(year, cc, mc, case)` to populate per-vehicle Damage +
-Departure facets for AASHTO years.
+Departure facets for AASHTO years, and `cube.py` the same way for makes.
 
 Mapping decisions:
   - Extent of Damage → damage code 1-4 (legacy NJDOT scale):
@@ -23,6 +23,9 @@ Mapping decisions:
     "None" is by far the most common value (~73% of rows) but appears
     to be a missing-data sentinel rather than a meaningful state, so
     those go to Unknown.
+  - Vehicle Make → `make`, the raw free text (as legacy `vehicles.parquet`'s
+    `make`); `njdot/makes.py` normalizes it. Its "no make recorded"
+    placeholders include the literal string "None" (~3% of rows).
 """
 import sys
 from functools import partial
@@ -84,7 +87,7 @@ def process_year(year: int, lookup: dict) -> pd.DataFrame | None:
         return None
 
     crashes = pd.read_parquet(crashes_path, columns=['crash_id', 'Case Number', 'County', 'Municipality'])
-    veh = pd.read_parquet(vehicles_path, columns=['crash_id', 'Extent of Damage', 'Removed To'])
+    veh = pd.read_parquet(vehicles_path, columns=['crash_id', 'Extent of Damage', 'Removed To', 'Vehicle Make'])
     err(f'  {year}: {len(veh):,} vehicles across {len(crashes):,} crashes')
 
     cc_mc = crashes.apply(lambda r: lookup_cc_mc(lookup, r['County'], r['Municipality']), axis=1)
@@ -103,8 +106,9 @@ def process_year(year: int, lookup: dict) -> pd.DataFrame | None:
     v['year'] = pd.Series(year, index=v.index, dtype='int32')
     v['damage'] = v['Extent of Damage'].map(DAMAGE_MAP).astype('Int8')
     v['departure'] = v['Removed To'].apply(map_departure).astype('Int8')
+    v['make'] = v['Vehicle Make']
 
-    out = v[['year', 'cc', 'mc', 'case', 'damage', 'departure']].copy()
+    out = v[['year', 'cc', 'mc', 'case', 'damage', 'departure', 'make']].copy()
     out = out.dropna(subset=['cc'])  # match the persons adapter pattern
     err(f'        damage codes set: {out["damage"].notna().sum():,}/{len(out):,}')
     err(f'        departure codes set: {out["departure"].notna().sum():,}/{len(out):,}')
@@ -115,7 +119,7 @@ def process_year(year: int, lookup: dict) -> pd.DataFrame | None:
 @click.option('-y', '--years', default='2023,2024,2025', help='Comma-separated years to process')
 @click.option('-o', '--output', default=AASHTO_SUPPLEMENTED_VEHICLES, help='Output path for vehicles supplement')
 def vehicles(years: str, output: str):
-    """AASHTO vehicles → DOTr-style vehicles supplement (damage + departure)."""
+    """AASHTO vehicles → DOTr-style vehicles supplement (damage, departure, make)."""
     from pathlib import Path
     lookup = load_cc2mc2mn()
     err(f'Loaded cc2mc2mn lookup: {len(lookup):,} (cn, mn) pairs')

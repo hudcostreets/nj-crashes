@@ -12,7 +12,7 @@ multiplies columns and two attributes can't be combined. Here a breakdown is a `
 | `role`      | `d` `o` `p` `b` `u`                       | person  |
 | `damage`    | `n`one `m`inor m`o`derate disabling (`x`) `u`nknown | vehicle |
 | `departure` | `d`riven `l`eft at scene `t`owed `u`nknown | vehicle |
-| `make`      | `Toyota`, …, `Other`, `Unknown` (`njdot/makes.py`; vehicles from 2023 on, AASHTO's, have no make: `Unknown`) | vehicle |
+| `make`      | `Toyota`, …, `Other`, `Unknown` (`njdot/makes.py`; legacy vehicle rows through 2022, AASHTO's from 2023) | vehicle |
 
 Measures: `n`, crashes with at least one unit of that value (for crash-level dims, the crashes); `k`, the units.
 Both sum across places and months. Rows with `n = 0` are omitted.
@@ -29,7 +29,9 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from njdot.agg import CONDITIONS, VD_COLS, VEP_COLS, VICTIM_TYPES, VTC_COLS, load_combined
+from njdot.agg import (
+    AASHTO_KEYS, CONDITIONS, VD_COLS, VEP_COLS, VICTIM_TYPES, VTC_COLS, load_combined, with_aashto_keys,
+)
 from njdot.makes import UNKNOWN, normalize_make
 from njdot.paths import (
     AASHTO_SUPPLEMENTED_CRASHES, AASHTO_SUPPLEMENTED_VEHICLES, CRASHES_PQT, VEHICLES_PQT, WWW_DATA_DOT,
@@ -67,26 +69,45 @@ def count_rows(df: pd.DataFrame, dims: dict[str, dict[str, str]] = DIMS) -> pd.D
     return pd.concat(frames, ignore_index=True)
 
 
-def make_rows(df: pd.DataFrame, vehicles_path: Path) -> pd.DataFrame:
-    """Long `make` rows at the finest level. Each crash's vehicles are its legacy vehicle rows, by normalized make;
-    a crash without any (AASHTO's, or an unmatched legacy one) puts its vehicle count (the damage total) under
-    `Unknown`. So the makes sum to the same vehicles as `damage`."""
-    # 12M rows, 215k distinct strings: read `make` as a dictionary, and normalize each distinct value once.
-    v = pq.read_table(vehicles_path, columns=['crash_id', 'make'], read_dictionary=['make']).to_pandas()
-    names = [normalize_make(raw) for raw in v['make'].cat.categories]
+def make_names(make: pd.Series) -> pd.Categorical:
+    """Raw `make` values → names (`normalize_make`), normalizing each distinct value once. Null → `UNKNOWN`."""
+    make = make.astype('category')
+    names = [normalize_make(raw) for raw in make.cat.categories]
     vals = sorted(set(names) | {UNKNOWN})
-    to_val = np.array([vals.index(n) for n in names] + [vals.index(UNKNOWN)], dtype='int16')  # last: null `make`
-    v['val'] = pd.Categorical.from_codes(to_val[v['make'].cat.codes.to_numpy()], categories=vals)
-    per = v.groupby(['crash_id', 'val'], observed=True).size().rename('k').reset_index()
-    per['val'] = per['val'].astype(str)
+    idx = {v: i for i, v in enumerate(vals)}
+    to_val = np.array([idx[n] for n in names] + [idx[UNKNOWN]], dtype='int16')  # last: null `make` (code -1)
+    return pd.Categorical.from_codes(to_val[make.cat.codes.to_numpy()], categories=vals)
 
-    crashes = df[KEYS + ['crash_id']].copy()
-    crashes['vehicles'] = df[VD_COLS].sum(axis=1)
-    known = crashes.dropna(subset=['crash_id']).astype({'crash_id': 'int64'})
-    listed = known.merge(per, on='crash_id', how='inner')
-    unlisted = crashes[~crashes['crash_id'].isin(per['crash_id']) & (crashes['vehicles'] > 0)]
-    unlisted = unlisted.assign(val=UNKNOWN, k=unlisted['vehicles'])
-    rows = pd.concat([listed[KEYS + ['val', 'k']], unlisted[KEYS + ['val', 'k']]], ignore_index=True)
+
+def make_rows(df: pd.DataFrame, vehicles_path: Path, aashto_vehicles_path: Path | None = None) -> pd.DataFrame:
+    """Long `make` rows at the finest level. A legacy crash's vehicles are its legacy vehicle rows (by `crash_id`); an
+    AASHTO crash's (no `crash_id`) are its rows in the AASHTO vehicles supplement (by `AASHTO_KEYS`, as `load_combined`
+    joins their damage tiers). Each counts under its normalized make. A crash with vehicles but no vehicle rows puts its
+    vehicle count (the damage total) under `Unknown`. So the makes sum to the same vehicles as `damage`."""
+    # 12M rows, 215k distinct strings: read `make` as a dictionary.
+    v = pq.read_table(vehicles_path, columns=['crash_id', 'make'], read_dictionary=['make']).to_pandas()
+    v['val'] = make_names(v['make'])
+    per_id = v.groupby(['crash_id', 'val'], observed=True).size().rename('k').reset_index()
+
+    # `i`: each crash's position in `df`. `listed`: `(i, val, k)`, the vehicles of crashes with vehicle rows.
+    i = pd.RangeIndex(len(df), name='i')
+    ids = df[['crash_id']].set_axis(i).dropna().astype('int64').reset_index()
+    listed = [ids.merge(per_id, on='crash_id')[['i', 'val', 'k']]]
+    if aashto_vehicles_path is not None and aashto_vehicles_path.exists():
+        a = pd.read_parquet(aashto_vehicles_path, columns=AASHTO_KEYS + ['make'])
+        a['val'] = make_names(a['make'])
+        # Vehicles missing a key drop out here, as in `compute_aashto_vehicle_facets` (`groupby`'s `dropna`).
+        per_key = with_aashto_keys(a).groupby(AASHTO_KEYS + ['val'], observed=True).size().rename('k').reset_index()
+        aashto = df['crash_id'].isna().to_numpy()
+        keys = with_aashto_keys(df.loc[aashto, AASHTO_KEYS].set_axis(i[aashto])).reset_index()
+        listed.append(keys.merge(per_key, on=AASHTO_KEYS)[['i', 'val', 'k']])
+    listed = pd.concat(listed, ignore_index=True)
+    listed['val'] = listed['val'].astype(str)
+
+    vehicles = df[VD_COLS].sum(axis=1).set_axis(i)
+    unlisted = vehicles[~i.isin(listed['i']) & (vehicles > 0)]
+    unlisted = pd.DataFrame({'i': unlisted.index, 'val': UNKNOWN, 'k': unlisted.to_numpy()})
+    rows = pd.concat([listed, unlisted], ignore_index=True).join(df[KEYS].set_axis(i), on='i')
     out = rows.groupby(KEYS + ['val'], observed=True, dropna=False).agg(n=('k', 'size'), k=('k', 'sum')).reset_index()
     out.insert(0, 'dim', 'make')
     return out
@@ -111,9 +132,9 @@ def finish(long: pd.DataFrame, place: list[str]) -> pd.DataFrame:
     return g.astype({c: t for c, t in types.items() if c in g.columns})[[c for c in COLS if c in g.columns]]
 
 
-def build_long(df: pd.DataFrame, vehicles_path: Path) -> pd.DataFrame:
+def build_long(df: pd.DataFrame, vehicles_path: Path, aashto_vehicles_path: Path | None = None) -> pd.DataFrame:
     df = with_roles(df.reset_index(drop=True))
-    long = pd.concat([count_rows(df), make_rows(df, vehicles_path)], ignore_index=True)
+    long = pd.concat([count_rows(df), make_rows(df, vehicles_path, aashto_vehicles_path)], ignore_index=True)
     # Makes and damage tiers count the same vehicles.
     tot = long[long['dim'].isin(['make', 'damage'])].groupby('dim')['k'].sum()
     assert tot['make'] == tot['damage'], f'make vehicles {tot["make"]:,} != damage vehicles {tot["damage"]:,}'
@@ -145,7 +166,7 @@ def cube():
 def build(aashto_input: str, input_path: str, output_dir: str, vehicles_path: str, aashto_vehicles_path: str):
     """Write the long-format files."""
     df = load_combined(Path(input_path), Path(aashto_input), Path(vehicles_path), Path(aashto_vehicles_path))
-    long = build_long(df, Path(vehicles_path))
+    long = build_long(df, Path(vehicles_path), Path(aashto_vehicles_path))
     out = Path(output_dir)
     if out.exists():
         rmtree(out)
