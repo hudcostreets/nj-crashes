@@ -1,7 +1,7 @@
 outs:
 - path: aashto_db_occupants.parquet
-  md5: 4c42d214a3d59b08df4c705a9ced1807
-  size: 29869971
+  md5: 2fc2d55009da53109490e2ee70122b4c
+  size: 42262671
   hash: md5
 meta:
   computation:
@@ -12,17 +12,17 @@ meta:
       mem_gb: 6
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
-      2023/crashes.parquet: affeb3aa3e962c81702877d29dbd7606
+      2023/crashes.parquet: ec839cd6fcb20d943b4bdc1a2040bc26
       2023/vehicles.parquet: 0203a9b9496e90c31c82fd1940bdfd3e
       2023/persons.parquet: 72625f5a685ceb7489789e886f4f3171
-      2024/crashes.parquet: 5944071954005d3430627ddff724764c
+      2024/crashes.parquet: 5802ead09f23473fd59eebac25c26ff1
       2024/vehicles.parquet: 10bd447c2631abc8029b5224a1ed9997
       2024/persons.parquet: e9abd0dc2fcb7fccc2a57e099caba6b6
-      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2025/crashes.parquet: 31e1eb95df033a8d607d8d5084909a57
       2025/vehicles.parquet: b2e6d80ce5275d8165494af61733eeef
       2025/persons.parquet: 2c311b054ff1f7fbb27c0c099ae0486b
     git_deps:
-      /njdot/aashto/to_njdot_db.py: 430872caaa336eb6e5e6d24083ea162dc76fa2ca
+      /njdot/aashto/to_njdot_db.py: d867330bbcade22e1205f719232700257e1a1ac4
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
       /njdot/aashto/to_njdot_persons.py: 21b6405b82bcf6c362c6f73052168a11f5896d48
       /njdot/paths.py: c72a96705e32d9c6d689fef42d58f274f229900c

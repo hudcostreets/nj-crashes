@@ -1,7 +1,7 @@
 outs:
 - path: aashto_db_crashes.parquet
-  md5: 5f6dd1b0c276876a7847e591ed28d28e
-  size: 42389323
+  md5: c43bee12d6ab91754cf742bebd88777d
+  size: 62397506
   hash: md5
 meta:
   computation:
@@ -12,19 +12,19 @@ meta:
       mem_gb: 6
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
-      2023/crashes.parquet: affeb3aa3e962c81702877d29dbd7606
+      2023/crashes.parquet: ec839cd6fcb20d943b4bdc1a2040bc26
       2023/persons.parquet: 72625f5a685ceb7489789e886f4f3171
-      2024/crashes.parquet: 5944071954005d3430627ddff724764c
+      2024/crashes.parquet: 5802ead09f23473fd59eebac25c26ff1
       2024/persons.parquet: e9abd0dc2fcb7fccc2a57e099caba6b6
-      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2025/crashes.parquet: 31e1eb95df033a8d607d8d5084909a57
       2025/persons.parquet: 2c311b054ff1f7fbb27c0c099ae0486b
-      /njsp/data/njsp_njdot_residuals.parquet: 0ae19b221f3726173724f9f68a1a3900
+      /njsp/data/njsp_njdot_residuals.parquet: a9aa8cfd129a7ad855be23e23b522462
     git_deps:
-      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
-      /njdot/aashto/to_njdot_db.py: 430872caaa336eb6e5e6d24083ea162dc76fa2ca
+      /njsp/match_njdot.py: ba823f58619c608edb13b3e95b4c23802a88510f
+      /njdot/aashto/to_njdot_db.py: d867330bbcade22e1205f719232700257e1a1ac4
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
       /njdot/aashto/to_njdot_persons.py: 21b6405b82bcf6c362c6f73052168a11f5896d48
-      /njdot/aashto/supplement_with_sp.py: 65a9d314d82f0dd771af82df66500d6863cc673c
+      /njdot/aashto/supplement_with_sp.py: 558655506b9bf72d474a181537722c9b1fdf4b36
       /njdot/paths.py: c72a96705e32d9c6d689fef42d58f274f229900c
     note: |
       AASHTO 2023-25 crashes in the legacy `crashes.db` schema (ids in [2**52, 2**53)),

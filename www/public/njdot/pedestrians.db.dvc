@@ -1,6 +1,6 @@
 outs:
-- md5: 41e4f6c1db5fab66c7caa3ded0339e90
-  size: 18022400
+- md5: 3cba21e0465e5a979d05a1059c4f9a66
+  size: 17956864
   hash: md5
   path: pedestrians.db
 meta:
@@ -10,8 +10,8 @@ meta:
       mem_gb: 4
     deps:
       /njdot/data/pedestrians.parquet: 3c8b7ed90148844402a22e44053fe3d8
-      /njdot/data/aashto_db_pedestrians.parquet: 7546bcc5db08c61a466dccbe6184a239
+      /njdot/data/aashto_db_pedestrians.parquet: 88d2e853b7306a40e75f7408d359022b
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
     git_deps:
-      /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
+      /njdot/cli/base.py: f33d85cae62f7180333e27fa800f05c11dbbf4c5
       /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a

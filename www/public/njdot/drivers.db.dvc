@@ -1,6 +1,6 @@
 outs:
-- md5: 71ebe0b3f7bf26e60c27fd03b06a7fe6
-  size: 1001783296
+- md5: fde45ba93b82675cc2f6b9ed14f39369
+  size: 1000472576
   hash: md5
   path: drivers.db
 meta:
@@ -10,8 +10,8 @@ meta:
       mem_gb: 30
     deps:
       /njdot/data/drivers.parquet: de7bf91d2172c7cd069f5984a660e973
-      /njdot/data/aashto_db_drivers.parquet: d55c6b56e2a23e0e2af054fe3001a9fd
+      /njdot/data/aashto_db_drivers.parquet: 5adccafee9cb56a61753245e9a604a62
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
     git_deps:
-      /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
+      /njdot/cli/base.py: f33d85cae62f7180333e27fa800f05c11dbbf4c5
       /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a
