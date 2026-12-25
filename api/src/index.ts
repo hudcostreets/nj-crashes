@@ -3,7 +3,7 @@
  *
  * Endpoints:
  *   GET /njdot/crashes?cc=&mc=&before=&limit=&offset=
- *   GET /njdot/crashes/count?cc=&mc=&before=
+ *   GET /njdot/crashes/count?cc=&mc=&before=&after=
  *   GET /njdot/crash?year=&cc=&mc=&case=
  *   GET /njdot/vehicles?crash_ids=1,2,3
  *   GET /njdot/occupants?crash_ids=1,2,3
@@ -53,8 +53,8 @@ function njdotListIndex(mc: number | null): string {
 	return mc !== null ? "cc_mc_severity_dt" : "dt_severity"
 }
 
-/** Build WHERE clause for NJDOT crashes (severity='i'|'f', optional cc/mc, dt filter). */
-function njdotWhere(cc: number | null, mc: number | null, before: string | null): { clause: string; params: unknown[] } {
+/** Build WHERE clause for NJDOT crashes (severity='i'|'f', optional cc/mc, `dt` ≤ `before`, `dt` ≥ `after`). */
+function njdotWhere(cc: number | null, mc: number | null, before: string | null, after: string | null = null): { clause: string; params: unknown[] } {
 	const conditions: string[] = ["(severity = ?1 OR severity = ?2)"]
 	const params: unknown[] = ["i", "f"]
 
@@ -70,6 +70,10 @@ function njdotWhere(cc: number | null, mc: number | null, before: string | null)
 	if (before) {
 		params.push(before)
 		conditions.push(`dt <= ?${params.length}`)
+	}
+	if (after) {
+		params.push(after)
+		conditions.push(`dt >= ?${params.length}`)
 	}
 
 	return { clause: conditions.join(" AND "), params }
@@ -151,10 +155,14 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 		const cc = intParam(url, "cc")
 		const mc = intParam(url, "mc")
 		const before = strParam(url, "before")
-		const { clause, params } = njdotWhere(cc, mc, before)
-		// No index hint: the planner counts from `cc_mc_severity_dt` alone (a covering index), reading only the
-		// scope's rows. Forcing `dt_severity` here read every crash before `before`, i.e. the whole table.
-		const sql = `SELECT count(*) as total FROM crashes WHERE ${clause}`
+		const after = strParam(url, "after")
+		const { clause, params } = njdotWhere(cc, mc, before, after)
+		// With `after` (the page counts one partial month; whole months come from static files), the same index as a
+		// page of crashes: a county or the state reads the window's rows from `dt_severity`. Without it, no hint: the
+		// planner counts from `cc_mc_severity_dt` alone (a covering index), reading only the scope's rows. Forcing
+		// `dt_severity` for every count read every crash before `before`, i.e. the whole table.
+		const hint = after ? ` INDEXED BY ${njdotListIndex(mc)}` : ""
+		const sql = `SELECT count(*) as total FROM crashes${hint} WHERE ${clause}`
 		const result = await env.CRASHES_DB.prepare(sql).bind(...params).all()
 		return Response.json(result.results, { headers: corsHeaders(env) })
 	}

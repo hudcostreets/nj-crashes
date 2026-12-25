@@ -19,7 +19,11 @@ From the tk session (`~/c/hccs/tk`), 2026-12-23. The measurements are in `~/c/hc
     | Count, statewide | 7,093,648 | 7,093,648 (step 2) |
 
   - The forced-index counts also overload the database: three in a few seconds got `D1 DB is overloaded. Too many resources consumed within a 10 second window.`, for every query, until it recovered.
-- Steps 2–5: not started.
+- **Step 2: done, on branch `d1-reads`, not deployed.** The table's "N total" sums whole months from the monthly count files the charts use (`yms`, `ymccs`, `ymccmcs/<cc>`; `www/src/njdot/crashTotal.ts`). The API counts only a month the chosen date cuts short (`/njdot/crashes/count?after=`, with the list's index choice): 12,847 rows for half of Dec 2025 statewide, 66 for Jersey City. The default view (through the data's end) sends no count request.
+  - The files and the database agree to 0.02% (statewide 1,624,638 vs 1,624,419; Hudson 93,408 vs 93,396; East Newark 357 both). The gap is the charts' 2023 AASHTO rows and NJSP-only fatals, which the database doesn't have yet. Chosen-date totals match a full count exactly (Hudson through 2019-06-16: 73,548).
+  - The table also waits for the page's county and town to load before fetching. Until then they read as statewide, so every county or town page fetched the statewide list and count first, then threw them away.
+  - **Deploy order:** the API (for `after`) before the page. An older API ignores `after`, so a chosen mid-month date would count everything before it twice.
+- Steps 3–5: not started.
 
 ## Context
 

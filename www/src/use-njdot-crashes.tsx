@@ -1,9 +1,11 @@
 import { ReactNode, useMemo } from "react";
 import { Result } from "@/src/api";
-import { useApi, useApiEager, apiUrl } from "@/src/api";
+import { useApi, apiUrl } from "@/src/api";
 import { Crash, crashDetailHref } from "@/src/crash";
 import { Row } from "@/src/result-table";
-import { map } from "fp-ts/Either";
+import { isLeft, isRight, left, map, right } from "fp-ts/Either";
+import { useParquet } from "@/src/lib/useParquet";
+import { crashesBeforeMonth, MonthlyCount, monthlyFile, totalPlan } from "@/src/njdot/crashTotal";
 import { CC2MC2MN } from "@/src/county";
 import strftime from "strftime";
 import { fromEntries } from "@rdub/base/objs";
@@ -25,28 +27,43 @@ export type Props = {
     mc: number | null
     before: string
     perPage: number
+    /** `false` until the page's county and town are known (they read as statewide while the town list loads), so
+     *  the statewide crashes aren't fetched first, then thrown away. */
+    enabled?: boolean
 }
 
-export function useNjdotCrashes({ cc, mc, before, perPage }: Props): Result<Crash> | null {
+export function useNjdotCrashes({ cc, mc, before, perPage, enabled = true }: Props): Result<Crash> | null {
     const m = moment.tz(before, "America/New_York").add(1, 'day')
     const beforeStr = m.format('YYYY-MM-DD')
     const url = useMemo(
-        () => apiUrl("/njdot/crashes", { cc, mc, before: beforeStr, limit: perPage }),
-        [cc, mc, beforeStr, perPage],
+        () => enabled ? apiUrl("/njdot/crashes", { cc, mc, before: beforeStr, limit: perPage }) : null,
+        [cc, mc, beforeStr, perPage, enabled],
     )
     return useApi<Crash>(url)
 }
 
 export type Total = { total: number }
 
-export function useNjdotCrashesTotal({ cc, mc, before }: Omit<Props, 'perPage'>): Result<Total> {
-    const m = moment.tz(before, "America/New_York").add(1, 'day')
-    const beforeStr = m.format('YYYY-MM-DD')
-    const url = useMemo(
-        () => apiUrl("/njdot/crashes/count", { cc, mc, before: beforeStr }),
-        [cc, mc, beforeStr],
+/** Injury and fatal crashes in scope through `before`: the table's "N total". Whole months come from the monthly count
+ *  files the charts use (static, cached at the edge); the API counts only a month `before` cuts short. Counting the
+ *  whole scope in D1 read up to every crash (7M rows) per page view (`specs/d1-rows-read.md`). */
+export function useNjdotCrashesTotal({ cc, mc, before, enabled = true }: Omit<Props, 'perPage'>): Result<Total> {
+    const beforeStr = moment.tz(before, "America/New_York").add(1, 'day').format('YYYY-MM-DD')
+    const { year, month, partial } = useMemo(() => totalPlan(beforeStr), [beforeStr])
+    const { url: fileUrl, columns } = useMemo(() => monthlyFile({ cc, mc }), [cc, mc])
+    const { data, error } = useParquet<MonthlyCount>(enabled ? fileUrl : null, columns)
+    const partialUrl = useMemo(
+        () => enabled && partial ? apiUrl("/njdot/crashes/count", { cc, mc, after: partial.after, before: partial.before }) : null,
+        [cc, mc, partial, enabled],
     )
-    return useApiEager<Total>(url, [{ total: 0 }])
+    const partialResult = useApi<Total>(partialUrl)
+    return useMemo(() => {
+        if (error) return left(new Error(error))
+        if (!data || (partial && !partialResult)) return right([{ total: 0 }])
+        if (partialResult && isLeft(partialResult)) return partialResult
+        const partialTotal = partialResult && isRight(partialResult) ? partialResult.right[0]?.total ?? 0 : 0
+        return right([{ total: crashesBeforeMonth(data, year, month, { cc, mc }) + partialTotal }])
+    }, [data, error, partial, partialResult, year, month, cc, mc])
 }
 
 export const ColLabels = {

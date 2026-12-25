@@ -13,12 +13,13 @@ export function NjdotCrashesSection() {
         { end: DOTEnd },
     )
 
+    const enabled = !!cc2mc2mn
     const crashRows = useNjdotCrashRows({
-        cc, mc, before, perPage,
+        cc, mc, before, perPage, enabled,
         cc2mc2mn: cc2mc2mn ?? {},
     })
 
-    const totalsResult = useNjdotCrashesTotal({ cc, mc, before })
+    const totalsResult = useNjdotCrashesTotal({ cc, mc, before, enabled })
     const total = useMemo(
         () => fold(
             () => 0,
