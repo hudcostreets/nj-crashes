@@ -194,3 +194,39 @@ describe("label capping", () => {
         expect(() => parse(`${BASE}&label_max_cells=-1`)).toThrow(HttpError)
     })
 })
+
+describe("parseCellsRequest cells default and bbox", () => {
+    /** The 400 message `qs` gets, or undefined if it parses. */
+    function rejection(qs: string, defaultShards?: string[]): string | undefined {
+        try { parseCellsRequest(new URL(`https://x/?${qs}`), defaultShards) } catch (e) {
+            expect((e as HttpError).status).toBe(400)
+            return (e as Error).message
+        }
+    }
+
+    it("defaults `cells` to the manifest's shards when omitted; still requires it without them", () => {
+        expect({
+            omitted: parseCellsRequest(new URL("https://x/?res=12"), ["89b", "89d"]).cells,
+            given: parseCellsRequest(new URL("https://x/?cells=89b&res=12"), ["89b", "89d"]).cells,
+            noDefault: rejection("res=12"),
+        }).toEqual({ omitted: ["89b", "89d"], given: ["89b"], noDefault: "cells is required (comma-separated cell tokens)" })
+    })
+
+    it("reads `bbox=w,s,e,n` as the polygon of its 4 corners", () => {
+        expect(parse(`${BASE}&bbox=-74.625,40.25,-74.125,40.75`).clipPolygon).toEqual(
+            parse(`${BASE}&polygon=-74.625,40.25,-74.125,40.25,-74.125,40.75,-74.625,40.75`).clipPolygon,
+        )
+    })
+
+    it("rejects a malformed bbox, and bbox with polygon", () => {
+        expect([
+            rejection(`${BASE}&bbox=-74.6,40.2,-74.1`),
+            rejection(`${BASE}&bbox=-74.1,40.2,-74.6,40.7`),
+            rejection(`${BASE}&bbox=-74.6,40.2,-74.1,40.7&polygon=-74.6,40.2,-74.1,40.2,-74.1,40.7`),
+        ]).toEqual([
+            "bbox must be w,s,e,n",
+            "bbox must be w,s,e,n with w < e and s < n",
+            "give polygon or bbox, not both",
+        ])
+    })
+})

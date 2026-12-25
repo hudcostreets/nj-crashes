@@ -55,6 +55,39 @@ GROUP BY c.year ORDER BY c.year;
 ```
 County and municipality codes are in [`cc2mc2mn.json`](https://crashes.hccs.dev/njdot/cc2mc2mn.json).
 
+### Crash counts for maps
+The site's crash map draws from `https://crashes-cells.hccs.dev`, which any site can use too (cars.dont.fit does). It counts crashes in [S2] cells: a request names a level and an area, and gets back each cell's counts.
+
+`GET /v1/cells`:
+
+| Parameter | What |
+|---|---|
+| `res` | S2 level, 4–21 (the manifest's `pyramid_levels`). Higher is smaller cells: level 14 is about 600 m across, 18 about 40 m. Required. |
+| `bbox=w,s,e,n` or `polygon=lon,lat,lon,lat,…` | the area: a rectangle, or a polygon of 3 or more corners. Without either, all of NJ. |
+| `years=YYYY-YYYY` | a range of years; all years if omitted |
+| `severities` | any of `f` (fatal), `i` (injury), `p` (property damage only), e.g. `fi` |
+| `maxCells` | at most this many cells: the service serves a coarser level until the area fits, and says which in `res` |
+| `labels` | `full` (default): counts and road names; `nums`: counts only. Above 20,000 cells, `full` serves `nums`. |
+| `cells` | which of the service's S2 shards to read; all of them if omitted (NJ is two level-4 cells, `89b` and `89d`) |
+
+The response has `res` (the level served), `year_range`, `data_version`, and `cells`, one per cell with crashes:
+
+| Field | What |
+|---|---|
+| `cellid` | the cell's S2 token; its center is the cell's location |
+| `n_fatal`, `n_pdo` | fatal and property-damage-only crashes |
+| `n_inj_ped`, `n_inj_other` | pedestrians injured, and other people injured |
+| `n_killed`, `n_killed_ped` | people killed, and pedestrians killed |
+| `n_vehs` | vehicles in its crashes |
+| `fatal_years` | years with a fatal crash (absent if none) |
+| `sld_name`, `cross_sld_name`, `mun`, `county` | the road at the cell, a cross street if one is near, its town and county (with `labels=full`) |
+
+`GET /v1/manifest` gives `year_range` (2001–2025 now) and `final_through`: 2001–2023 are NJDOT's published annual tables, and later years come from its newer system, which still revises them as late reports and fatal reclassifications arrive.
+
+Responses are cached for an hour, and carry an `ETag` that changes with `data_version`, when the cells are rebuilt. These parameters and fields, and the manifest's `year_range`, are a public interface: breaking changes would go under `/v2`, with notice to the sites using them.
+
+The counts come from NJDOT's crash records: credit NJDOT if you publish them, and don't present them as complete, since crashes never reported to police aren't in them.
+
 ### What the codes mean
 Weather (`env_condition`) was renumbered in 2017:
 
@@ -142,3 +175,4 @@ NJDOT crash data parsing / analysis in [njdot/](./njdot).
 [hudco map]: https://crashes.hudcostreets.org/map/hudson
 [UCR data]: https://nj.gov/njsp/ucr/uniform-crime-reports.shtml
 [Disaster Center data]: https://www.disastercenter.com/crime/njcrimn.htm
+[S2]: https://s2geometry.io/devguide/s2cell_hierarchy

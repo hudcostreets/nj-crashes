@@ -629,8 +629,9 @@ export class HttpError extends Error {
     }
 }
 
-/** Parse + validate query string into a CellsRequest. */
-export function parseCellsRequest(url: URL): CellsRequest {
+/** Parse + validate query string into a CellsRequest. `cells` defaults to `defaultShards` (the manifest's
+ *  `shard_cells`, i.e. every shard) when omitted. */
+export function parseCellsRequest(url: URL, defaultShards?: string[]): CellsRequest {
     // `grid` is vestigial: S2 is the only grid (h3-removal Phase 2). It's
     // still *parsed* rather than ignored so that a stale client asking for
     // `grid=h3` gets a visible 400 instead of a body full of S2 tokens it
@@ -641,8 +642,8 @@ export function parseCellsRequest(url: URL): CellsRequest {
     }
 
     const cellsStr = url.searchParams.get("cells")
-    if (!cellsStr) throw new HttpError(400, "cells is required (comma-separated cell tokens)")
-    const cells = cellsStr.split(",").map(c => c.trim()).filter(c => c.length > 0)
+    if (!cellsStr && !defaultShards) throw new HttpError(400, "cells is required (comma-separated cell tokens)")
+    const cells = cellsStr ? cellsStr.split(",").map(c => c.trim()).filter(c => c.length > 0) : [...defaultShards!]
     if (cells.length === 0) throw new HttpError(400, "cells must list ≥1 shard")
     // S2 tokens are lowercase hex with trailing zeros stripped (so length
     // 1-16), or the literal `"X"` for cell id 0.
@@ -692,6 +693,16 @@ export function parseCellsRequest(url: URL): CellsRequest {
         const ring: LonLatPolygon = []
         for (let i = 0; i < nums.length; i += 2) ring.push([nums[i], nums[i + 1]])
         clipPolygon = ring
+    }
+    // `bbox=w,s,e,n`: a rectangle, the same as the `polygon` of its 4 corners.
+    const bs = url.searchParams.get("bbox")
+    if (bs) {
+        if (ps) throw new HttpError(400, "give polygon or bbox, not both")
+        const nums = bs.split(",").map(Number)
+        if (nums.length !== 4 || nums.some(x => Number.isNaN(x))) throw new HttpError(400, "bbox must be w,s,e,n")
+        const [w, s, e, n] = nums
+        if (w >= e || s >= n) throw new HttpError(400, "bbox must be w,s,e,n with w < e and s < n")
+        clipPolygon = [[w, s], [e, s], [e, n], [w, n]]
     }
 
     let maxCells: number | undefined

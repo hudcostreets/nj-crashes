@@ -40,6 +40,14 @@ CORS_ORIGIN = "*"
 # can share the bucket at sibling prefixes.
 CELLS_PREFIX = "cells"
 
+# Workers Logs, for the exceptions the 500 handler logs (with their request). Invocation logs off, so only those lines
+# are stored.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
+
 # Dev tier: `wrangler deploy --env dev` → `crashes-cells-api-dev`, served at
 # `crashes-cells-dev.hccs.dev` (domain via `infra/`) for `dev.crashes.hccs.dev`.
 # New worker code against the *prod* data (it only reads R2 / `cells-s2`), so

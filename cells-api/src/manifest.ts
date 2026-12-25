@@ -42,17 +42,21 @@ export type Manifest = {
 
 let cached: Promise<Manifest> | null = null
 
+/** The manifest, read from R2 once per isolate. A failed read isn't kept: cached, it failed every later request on
+ *  the isolate (`/v1/manifest` and `/v1/cells`, retries included) until the isolate was recycled. */
 export function loadManifest(bucket: R2Bucket, prefix: string): Promise<Manifest> {
     if (cached) return cached
     const key = `${prefix}/manifest.json`
-    cached = (async () => {
+    const p = (async () => {
         const obj = await bucket.get(key)
         if (!obj) throw new Error(`manifest missing at R2 key: ${key}`)
         const text = await obj.text()
         const m = JSON.parse(text) as Manifest
         return m
     })()
-    return cached
+    cached = p
+    p.catch(() => { if (cached === p) cached = null })
+    return p
 }
 
 /** Test-only: clear the in-memory manifest cache. */

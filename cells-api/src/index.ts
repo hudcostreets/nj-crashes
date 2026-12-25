@@ -1,13 +1,16 @@
 /** Cloudflare Worker entrypoint for `crashes-cells-api`.
  *
  *  Endpoints:
- *    GET /v1/cells?cells=<s2 tokens>&res=N[&years=Y0-Y1][&severities=fip][&polygon=lon,lat,...]
- *    GET /v1/manifest                   # the cached manifest, for debug
+ *    GET /v1/cells?res=N[&cells=<s2 tokens>][&years=Y0-Y1][&severities=fip][&polygon=lon,lat,...|&bbox=w,s,e,n]
+ *    GET /v1/manifest                   # the cached manifest (`year_range` is part of the public interface)
  *    GET /healthz
  *
- *  The `cells` param lists the S2 shard cells the client wants (NJ is two
- *  l4 cells, so in practice it's a constant); `polygon` is what narrows a
- *  response to the viewport. Responses are cached on the client by URL —
+ *  The `cells` param lists the S2 shard cells the client wants; omitted, it
+ *  is every shard (the manifest's `shard_cells`: NJ is two l4 cells).
+ *  `polygon` (or `bbox`, a rectangle) is what narrows a response to the
+ *  viewport. `/v1/cells` and the manifest's `year_range` are used by other
+ *  sites (cars.dont.fit): see "Using the data elsewhere" in the README
+ *  before renaming or removing a parameter or field. Responses are cached on the client by URL —
  *  pan within already-fetched shards = no worker calls.
  *  Caching: the response carries an ETag derived from the request params
  *  + the manifest's `data_version`. Pipeline pushes new data → bumps
@@ -20,6 +23,11 @@ import { handleCellsRequest, HttpError, parseCellsRequest } from "./cells"
 import { loadManifest } from "./manifest"
 import { handleGet, handleList, handleZipEntries, handleZipEntry } from "./raw"
 import { insertVote, listVotes, requireWriteAuth, updateVote } from "./tune"
+
+/** The last year whose NJ DOT data is final, in `/v1/manifest` as `final_through`. 2001–2023 come from NJDOT's
+ *  published annual tables; later years from its newer system (AASHTOWare), still revised as late reports and fatal
+ *  reclassifications arrive. */
+const FINAL_THROUGH = 2023
 
 interface Env {
     CELLS_BUCKET: R2Bucket
@@ -146,6 +154,7 @@ export default {
                 // stays — the client uses it to NJ-clip `polygonToCells`.
                 const out = {
                     ...m,
+                    final_through: FINAL_THROUGH,
                     pyramid_combos: (m.pyramid_combos ?? []).map(c => ({
                         shard_res: c.shard_res,
                         data_res: c.data_res,
@@ -157,8 +166,8 @@ export default {
                 return new Response(JSON.stringify(out, jsonReplacer), { headers: corsHeaders(env) })
             }
             if (pathname === "/v1/cells") {
-                const cellsReq = parseCellsRequest(url)
                 const manifest = await loadManifest(env.CELLS_BUCKET, prefix)
+                const cellsReq = parseCellsRequest(url, manifest.shard_cells)
                 const tag = await etagFor(request, manifest.data_version)
                 if (request.headers.get("If-None-Match") === tag) {
                     return new Response(null, { status: 304, headers: corsHeaders(env, { ETag: tag }) })
@@ -223,7 +232,7 @@ export default {
                     status: e.status, headers: corsHeaders(env),
                 })
             }
-            console.error(e)
+            console.error(`${request.method} ${url.pathname}${url.search}:`, e)
             return new Response(JSON.stringify({ error: "internal error" }), {
                 status: 500, headers: corsHeaders(env),
             })
