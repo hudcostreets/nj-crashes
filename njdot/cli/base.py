@@ -67,8 +67,9 @@ def write_db(
         no_aashto: bool = False,
 ):
     """Write `tbl`'s SQLite DB: the legacy rows (`<pqt_dir>/<tbl>.parquet`,
-    2001–2023), then the AASHTO rows (`aashto_db_<tbl>.parquet`, 2024+;
-    `njdot aashto db`) unless `no_aashto`."""
+    2001–2023), then the AASHTO rows (`aashto_db_<tbl>.parquet`, 2023+;
+    `njdot aashto db`) unless `no_aashto`. AASHTO replaces the legacy rows
+    of its years (`to_njdot_db.DB_YEARS`), as in the charts (`agg.load_combined`)."""
     db_path = db_path or f'{WWW_DOT}/{tbl}.db'
     do_write_db = True
     if exists(db_path):
@@ -86,9 +87,20 @@ def write_db(
         df = pd.read_parquet(pqt_path)
         appends = []
         if not no_aashto:
-            from njdot.aashto.to_njdot_db import check_appendable
+            from njdot.aashto.to_njdot_db import DB_YEARS, check_appendable
             aashto_path = join(pqt_dir, f'aashto_db_{tbl}.parquet')
             aashto_df = pd.read_parquet(aashto_path)
+            crash_years = pd.read_parquet(join(pqt_dir, 'crashes.parquet'), columns=['year'])['year']
+            replaced = crash_years.index[crash_years.isin(DB_YEARS)]
+            if tbl == 'crashes':
+                extra_years = sorted(set(aashto_df['year']) - set(DB_YEARS))
+                if extra_years:
+                    raise ValueError(f"{aashto_path} has years {extra_years} outside `DB_YEARS` {DB_YEARS}")
+                in_replaced = df.index.isin(replaced)
+            else:
+                in_replaced = df['crash_id'].isin(replaced)
+            err(f"{tbl}: dropping {in_replaced.sum():,} legacy rows of {list(DB_YEARS)} crashes (AASHTO has them)")
+            df = df[~in_replaced]
             check_appendable(df, aashto_df, tbl)
             err(f"{tbl}: appending {len(aashto_df):,} AASHTO rows from {aashto_path} to {len(df):,} legacy rows")
             appends.append(aashto_df)
@@ -136,7 +148,7 @@ def write_db(
 
 
 @compute.command('db')
-@click.option('-A', '--no-aashto', is_flag=True, help="Legacy rows only: don't append `aashto_db_<tbl>.parquet` (2024+)")
+@click.option('-A', '--no-aashto', is_flag=True, help="Legacy rows only: don't append `aashto_db_<tbl>.parquet` (2023+)")
 @click.option('-f', '--force-recompute', is_flag=True, help="Force recompute, don't read from existing Parquet")
 @njobs_opt
 @click.option('-n', '--dry-run', is_flag=True, help="Don't write Parquet or DB, or upload to S3")

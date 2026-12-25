@@ -209,6 +209,28 @@ def test_no_spurious_match_when_routes_disagree():
     assert set(residuals['kind']) == {'route_mismatch'}
 
 
+def test_residual_njsp_fields():
+    """NJSP residuals carry the NJSP id, the local crash time and killed-by-type counts; NJ DOT residuals don't."""
+    sp = _mk_njsp([
+        {'cc': 1, 'mc': 2, 'dt': '2020-01-15 23:40', 'tk': 2, 'location': 'Foo Rd', 'highway': None},
+    ])
+    sp['pk'] = 1
+    sp['dk'] = 1
+    do = _mk_njdot([
+        {'year': 2020, 'cc': 5, 'mc': 5, 'case': 'X1', 'dt': '2020-06-01 14:00', 'tk': 1, 'route': None, 'mp': None, 'road': 'Bar Rd'},
+    ])
+    _, residuals = match(sp, do, years=range(2020, 2021))
+    cols = ['side', 'njsp_id', 'dt', 'tk', 'dk', 'ok', 'pk', 'bk']
+    rows = [
+        [None if pd.isna(v) else v for v in row]
+        for row in residuals[cols].itertuples(index=False, name=None)
+    ]
+    assert rows == [
+        ['njsp', 100, pd.Timestamp('2020-01-15 23:40'), 2, 1, None, 1, None],
+        ['njdot', None, None, 1, None, None, None, None],
+    ]
+
+
 def test_residual_kind_pd_missing():
     """NJSP-only crash (no NJDOT row on that date) → `pd_missing`."""
     sp = _mk_njsp([

@@ -12,4 +12,5 @@ meta:
       aashto_supplemented_occupants.parquet: 12d2f98cfe0f8a0129b4d31001062a88
       aashto_supplemented_pedestrians.parquet: cfd9aca8de486c9bca8f982e26aae5ce
     git_deps:
+      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
       /njdot/aashto/supplement_with_sp.py: 65a9d314d82f0dd771af82df66500d6863cc673c
