@@ -187,6 +187,7 @@ Branch `njdot-db-v2`:
 
    In both, fatal victim counts that the person rows miss go in `uf`, so the fatal cells sum to `tk`. The matcher's residuals now carry `njsp_id`, local `dt` and killed by type.
 3. **2023 from AASHTO** (above).
+4. **Crash-page index** `year_cc_mc_case` (`CRASH_IDXS`): the API's `/njdot/crash` lookup (`WHERE year=? AND cc=? AND mc=? AND "case"=? ORDER BY id LIMIT 1`) searched `cc_mc_severity_dt` on `(cc, mc)` only, reading every crash in the town (189,760 rows for one Jersey City crash). The incremental D1 import doesn't create indexes, so production needs a one-off `CREATE INDEX year_cc_mc_case ON crashes(year, cc, mc, "case")`.
 
 Legacy years (2008–2022) are unchanged: see the report for the NJSP-only fatals there.
 

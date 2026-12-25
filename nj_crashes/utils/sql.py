@@ -9,9 +9,14 @@ import sqlite3
 from nj_crashes.utils.log import err
 
 
+# Column names `add_idx` quotes (SQL keywords used as columns, e.g. crashes' `case`).
+QUOTED_COLS = {'case'}
+
+
 def add_idx(cur, tbl, *cols):
     name = '_'.join(cols)
-    return cur.execute(f"CREATE INDEX {name} ON {tbl}({', '.join(cols)})")
+    col_list = ', '.join(f'"{c}"' if c in QUOTED_COLS else c for c in cols)
+    return cur.execute(f"CREATE INDEX {name} ON {tbl}({col_list})")
 
 
 def make_pk(cur, tbl: str, pk: str):

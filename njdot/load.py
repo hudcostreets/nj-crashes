@@ -339,17 +339,21 @@ def load_tbl(
     return df
 
 
-# Only the two indexes the crashes-api worker (`api/src/index.ts`) actually uses,
-# confirmed via EXPLAIN QUERY PLAN (2026-09-11):
-#   - dt_severity: list + count force `INDEXED BY dt_severity` (ORDER BY dt DESC with
-#     severity filter; avoids a TEMP B-TREE sort).
-#   - cc_mc_severity_dt: the crash-detail lookup (`WHERE cc=? AND mc=? ...`).
+# Only the indexes the crashes-api worker (`api/src/index.ts`) uses, checked with
+# EXPLAIN QUERY PLAN:
+#   - dt_severity: the statewide and county lists (`INDEXED BY`, `njdotListIndex`:
+#     ORDER BY dt DESC with a severity filter, without a TEMP B-TREE sort).
+#   - cc_mc_severity_dt: the town lists (`njdotListIndex` with `mc`).
+#   - year_cc_mc_case: the crash page (`WHERE year=? AND cc=? AND mc=? AND "case"=?`).
+#     Without it the lookup searched cc_mc_severity_dt on (cc, mc) and read every crash
+#     in the town (189,760 rows for one Jersey City crash). `tests/test_db_schema.py`.
 # Dropped as dead weight (each index row is a billed D1 write): cc_severity_dt,
 # severity_dt_cc_mc, severity_ilat_ilon (map uses R2 cells, not this DB), severity_icc_dt.
 # Add one back if a query starts needing it (a one-off index build fits a monthly window).
 CRASH_IDXS = [
     ('cc', 'mc', 'severity', 'dt'),
     ('dt', 'severity'),
+    ('year', 'cc', 'mc', 'case'),
 ]
 
 
