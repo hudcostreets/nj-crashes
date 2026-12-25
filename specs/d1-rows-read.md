@@ -2,6 +2,25 @@
 
 From the tk session (`~/c/hccs/tk`), 2026-12-23. The measurements are in `~/c/hccs/tk/tmp/cf-spend/` (`crashes-*`). Code references are to `h/main`; the local clone was on `data-cube`, 76 commits behind, when this was written.
 
+## Status
+
+- **Step 1: done, on branch `d1-reads`, not deployed to production.** Town lists use `cc_mc_severity_dt`, county and state lists keep `dt_severity`, and the count has no hint. Deployed to the dev tier (`crashes-api-dev`); its answers match production's.
+  - Rows read per query, measured on the production database (7,093,648 rows, 2001–2025, after the 2024–25 import), `before=2026-12-26`:
+
+    | Query | Before | After |
+    |---|---|---|
+    | List, small town (East Newark, `cc=9&mc=2`) | 166,287 | 26 |
+    | List, Jersey City (`cc=9&mc=6`) | 1,806 | 28 |
+    | List, Hudson (`cc=9`) | 905 | 905 (planner's own pick: 582,396) |
+    | List, statewide | 50 | 50 |
+    | Count, East Newark | 7,093,648 | 361 |
+    | Count, Jersey City | 7,093,648 | 38,981 |
+    | Count, Hudson | 7,093,648 | 489,000 |
+    | Count, statewide | 7,093,648 | 7,093,648 (step 2) |
+
+  - The forced-index counts also overload the database: three in a few seconds got `D1 DB is overloaded. Too many resources consumed within a 10 second window.`, for every query, until it recovered.
+- Steps 2–5: not started.
+
 ## Context
 
 HCCS's Cloudflare bill for Nov 24–Dec 23 is $84.59, of which $55.77 is D1 rows read. The `crashes` database accounts for about 95% of D1 reads: 81.4B rows in 30 days, from 42k queries. The 25B rows a month that the plan includes is shared by every D1 database on the account.

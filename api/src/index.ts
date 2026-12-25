@@ -44,6 +44,15 @@ function strParam(url: URL, name: string): string | null {
 	return url.searchParams.get(name)
 }
 
+/** The index for a page of NJDOT crashes, newest first. Rows read per page, measured on the full table (2001–2025):
+ *  - a town: `cc_mc_severity_dt` reads a few dozen (26 for East Newark, 28 for Jersey City); walking `dt_severity`
+ *    newest first until a page of the town's crashes turns up read 166k for East Newark.
+ *  - a county or the state: `dt_severity` (905 for Hudson, 50 statewide). The planner's own pick for a county,
+ *    `cc_mc_severity_dt` on `cc` alone, read and sorted the whole county (582k for Hudson). */
+function njdotListIndex(mc: number | null): string {
+	return mc !== null ? "cc_mc_severity_dt" : "dt_severity"
+}
+
 /** Build WHERE clause for NJDOT crashes (severity='i'|'f', optional cc/mc, dt filter). */
 function njdotWhere(cc: number | null, mc: number | null, before: string | null): { clause: string; params: unknown[] } {
 	const conditions: string[] = ["(severity = ?1 OR severity = ?2)"]
@@ -132,7 +141,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 		const offset = intParam(url, "offset") ?? 0
 		const { clause, params } = njdotWhere(cc, mc, before)
 		params.push(limit, offset)
-		const sql = `SELECT * FROM crashes INDEXED BY dt_severity WHERE ${clause} ORDER BY dt DESC LIMIT ?${params.length - 1} OFFSET ?${params.length}`
+		const sql = `SELECT * FROM crashes INDEXED BY ${njdotListIndex(mc)} WHERE ${clause} ORDER BY dt DESC LIMIT ?${params.length - 1} OFFSET ?${params.length}`
 		const result = await env.CRASHES_DB.prepare(sql).bind(...params).all()
 		return Response.json(result.results, { headers: corsHeaders(env) })
 	}
@@ -143,9 +152,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 		const mc = intParam(url, "mc")
 		const before = strParam(url, "before")
 		const { clause, params } = njdotWhere(cc, mc, before)
-		// Force the same index the paginated query uses — without it the
-		// planner can fall back to a full table scan for the count.
-		const sql = `SELECT count(*) as total FROM crashes INDEXED BY dt_severity WHERE ${clause}`
+		// No index hint: the planner counts from `cc_mc_severity_dt` alone (a covering index), reading only the
+		// scope's rows. Forcing `dt_severity` here read every crash before `before`, i.e. the whole table.
+		const sql = `SELECT count(*) as total FROM crashes WHERE ${clause}`
 		const result = await env.CRASHES_DB.prepare(sql).bind(...params).all()
 		return Response.json(result.results, { headers: corsHeaders(env) })
 	}
