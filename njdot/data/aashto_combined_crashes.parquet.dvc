@@ -1,6 +1,6 @@
 outs:
-- md5: 95ed2b9757071fb25ecdb9a46a15481a
-  size: 36124336
+- md5: 4ad442e7da7e7ab9c2557440e4d23171
+  size: 36070659
   hash: md5
   path: aashto_combined_crashes.parquet
 meta:
@@ -10,6 +10,6 @@ meta:
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
-      2023/crashes.parquet: affeb3aa3e962c81702877d29dbd7606
-      2024/crashes.parquet: 5944071954005d3430627ddff724764c
-      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2023/crashes.parquet: ec839cd6fcb20d943b4bdc1a2040bc26
+      2024/crashes.parquet: 5802ead09f23473fd59eebac25c26ff1
+      2025/crashes.parquet: 31e1eb95df033a8d607d8d5084909a57

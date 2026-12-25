@@ -1,15 +1,15 @@
 outs:
-- md5: 0ae19b221f3726173724f9f68a1a3900
-  size: 47694
+- md5: a9aa8cfd129a7ad855be23e23b522462
+  size: 60807
   hash: md5
   path: njsp_njdot_residuals.parquet
 meta:
   computation:
     cmd: njsp match_njdot
     deps:
-      crashes.parquet: b9669bb1b0b49860ebb14e04ac36bb83
+      crashes.parquet: bbaef73e5099555cd6e8bb6f7eaa6a7c
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njdot/data/aashto_combined_crashes.parquet: 95ed2b9757071fb25ecdb9a46a15481a
+      /njdot/data/aashto_combined_crashes.parquet: 4ad442e7da7e7ab9c2557440e4d23171
     git_deps:
-      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
+      /njsp/match_njdot.py: ba823f58619c608edb13b3e95b4c23802a88510f
       /njsp/cli/match_njdot.py: 07b9f79b70cc9ebb2b1d4907bf142a40cdf4429c

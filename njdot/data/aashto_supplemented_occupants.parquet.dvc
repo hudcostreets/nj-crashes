@@ -1,6 +1,6 @@
 outs:
-- md5: 12d2f98cfe0f8a0129b4d31001062a88
-  size: 14338027
+- md5: 1d926bb773542000971adc2ba812330f
+  size: 14310148
   hash: md5
   path: aashto_supplemented_occupants.parquet
 meta:
@@ -11,12 +11,12 @@ meta:
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
-      2023/persons.parquet: 72625f5a685ceb7489789e886f4f3171
-      2023/crashes.parquet: affeb3aa3e962c81702877d29dbd7606
-      2024/persons.parquet: e9abd0dc2fcb7fccc2a57e099caba6b6
-      2024/crashes.parquet: 5944071954005d3430627ddff724764c
-      2025/persons.parquet: 2c311b054ff1f7fbb27c0c099ae0486b
-      2025/crashes.parquet: cb7e72cacb5773390a1f419793ae1a13
+      2023/persons.parquet: e0b8b007df85689373132e1fa5598b39
+      2023/crashes.parquet: ec839cd6fcb20d943b4bdc1a2040bc26
+      2024/persons.parquet: 9ea02dc135e7517aa502f3ee83d1c4a9
+      2024/crashes.parquet: 5802ead09f23473fd59eebac25c26ff1
+      2025/persons.parquet: 26889506810173159ac070ff37319ef7
+      2025/crashes.parquet: 31e1eb95df033a8d607d8d5084909a57
     note: |
       AASHTO persons -> DOTr-style occupants supplement for 2023-2025.
       "Ghost-Driver" placeholder rows (Person Type=Driver + blank

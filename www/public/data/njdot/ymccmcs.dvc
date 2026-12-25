@@ -1,6 +1,6 @@
 outs:
-- md5: 432d4e4c8b75f45d03ca091a2dfdc2c0.dir
-  size: 6071415
+- md5: 77101f0ec470491c96acfe00684b8e2c.dir
+  size: 6071336
   hash: md5
   nfiles: 21
   path: ymccmcs
@@ -9,7 +9,7 @@ meta:
     cmd: env -u PYTHONPATH njdot agg
     deps:
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njdot/data/aashto_supplemented_crashes.parquet: 372d541848b2252a1552a339c234c45a
+      /njdot/data/aashto_supplemented_crashes.parquet: f7ee5269f60c62051254041c93ded80c
       /njdot/data/occupants.parquet: 9e9d8cf45f8bf3c9b6db6d30530534f8
       /njdot/data/pedestrians.parquet: 3c8b7ed90148844402a22e44053fe3d8
       /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258

@@ -11,7 +11,7 @@ meta:
     deps:
       crashes.parquet: bbaef73e5099555cd6e8bb6f7eaa6a7c
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njdot/data/aashto_combined_crashes.parquet: 95ed2b9757071fb25ecdb9a46a15481a
+      /njdot/data/aashto_combined_crashes.parquet: 4ad442e7da7e7ab9c2557440e4d23171
     git_deps:
-      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
+      /njsp/match_njdot.py: ba823f58619c608edb13b3e95b4c23802a88510f
       /njsp/cli/match_njdot.py: 07b9f79b70cc9ebb2b1d4907bf142a40cdf4429c
