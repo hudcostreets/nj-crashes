@@ -90,7 +90,7 @@ export type VTCMeasures = {
 
 // Vehicle damage tiers (NJTR-1 "Extent of Damage"). Data starts 2017 — all
 // pre-2017 vehicles land in `vdu` (Unknown). No coverage for 2023+ either
-// (AASHTO has no vehicles supplement yet — see specs/vehicle-facets.md).
+// (AASHTO has no vehicles supplement yet — see specs/done/vehicle-facets.md).
 export type Damage = 'vdx' | 'vdo' | 'vdm' | 'vdn' | 'vdu'
 export const Damages: Damage[] = ['vdx', 'vdo', 'vdm', 'vdn', 'vdu']  // stack order: disabling → unknown
 export const DamageLabels: Record<Damage, string> = {

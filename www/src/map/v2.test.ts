@@ -1,5 +1,5 @@
 /** Tests for what survives of the v2 module after the H3-era fetch
- *  planner was removed (`specs/h3-removal.md`): `bboxFromViewport`.
+ *  planner was removed (`specs/done/h3-removal.md`): `bboxFromViewport`.
  *  The picker / no-chunky-surprise sweeps moved to `picker.test.ts`
  *  (S2 levels) when `pickFetchPlanV2` was deleted as dead code. */
 import { describe, it, expect } from "vitest"

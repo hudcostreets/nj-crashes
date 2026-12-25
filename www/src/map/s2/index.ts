@@ -1,6 +1,6 @@
 /** S2 cell math for the crash map (see `specs/done/s2-pyramid.md`). S2 is the
  *  only grid the client speaks; the H3 helpers this module was written
- *  alongside are gone (`specs/h3-removal.md`).
+ *  alongside are gone (`specs/done/h3-removal.md`).
  *
  *  Semantics worth knowing as a caller:
  *  - S2 cells are square (spherical quads); each level is 4× the area /

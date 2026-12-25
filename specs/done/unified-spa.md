@@ -20,6 +20,6 @@ Implemented:
 - `api/src/index.ts` — D1 API endpoints with cc/mc filtering
 
 ### Remaining work tracked in other specs
-- NJSP plots at muni level: `njsp-muni-level-data.md`
+- NJSP plots at muni level: `specs/done/njsp-muni-level-data.md`
 - Maps: `county-maps-and-og-images.md`
 - Crash detail pages: `crash-detail-pages.md`

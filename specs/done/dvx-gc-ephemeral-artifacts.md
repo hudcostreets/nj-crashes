@@ -1,12 +1,8 @@
 # Track crash-log.parquet in DVX with GC
 
-## Status (2026-05-10)
+## Status (2026-12-25)
 
-The DVX-track migration is **done** — `njsp/data/crash-log.parquet.dvc`
-exists and is updated by daily CI ("Update crash log" stage). The
-remaining open piece from this spec is **age-based retention on the
-DVX cache** (`dvx gc --older-than 30d`), which requires upstream DVX
-work.
+**Done.** The DVX-track migration landed in `8258c18c60` (2026-04-11): `njsp/data/crash-log.parquet.dvc` is a normal DVX output, rebuilt by the daily's "Update crash log" stage. Upstream, dvx gained version-aware `dvx gc --keep N` / `--older-than D` the same day (dvx `aecffd3a6`), later safe by default (dvx `18cfc3675`: deletes only blobs a remote holds). It prunes only the local cache, though: `-c/--cloud` is ignored on the retention path. The leftover, age-based retention on the remote (old `crash-log.parquet` versions on R2), moved to `specs/ROADMAP.md`.
 
 ## Background
 

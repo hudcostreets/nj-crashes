@@ -187,7 +187,7 @@ export default function CrashPlot({
     //   - 'severity' (crash-level f/i/p) is ambiguous for measure='people'
     //     (it'd count people in fatal-severity *crashes*, including survivors,
     //     not people killed) and for measure='vehicles' (we'd rather stack by
-    //     vehicle disposition/damage — see specs/vehicle-facets.md).
+    //     vehicle disposition/damage — see specs/done/vehicle-facets.md).
     //   - 'condition' (person-level KABCO) + 'victim_type' apply only to People.
     //   - 'damage' (per-vehicle Extent of Damage) + 'departure' (Driven/Left/
     //     Towed) apply only to Vehicles.
@@ -627,7 +627,7 @@ export default function CrashPlot({
             // Stack by per-vehicle Damage tier (5 levels, code 1-4 + Unknown).
             // Only valid for measure='vehicles'. Pre-2017 vehicles all land in
             // `vdu` since NJDOT didn't capture this field; 2023+ AASHTO years
-            // have no vehicles table at all (see specs/vehicle-facets.md).
+            // have no vehicles table at all (see specs/done/vehicle-facets.md).
             for (const d of Damages) {
                 if (!damages.includes(d)) continue
                 const grouped = new Map<string, number>()

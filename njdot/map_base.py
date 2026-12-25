@@ -8,7 +8,7 @@ drops the ungeocoded, and narrows dtypes.
 Extracted from `njdot/cli/export_map_data.py` — the v1 map export
 (`by-year/`, `by-year-county/`, `hex-r{N}/`), whose own outputs stopped being
 fetched long ago and whose H3 aggregation went away with
-`specs/h3-removal.md` Phase 3. This helper was the only part with live
+`specs/done/h3-removal.md` Phase 3. This helper was the only part with live
 callers: `njdot export_map_v2` and `njdot compute cells raw`.
 """
 import numpy as np

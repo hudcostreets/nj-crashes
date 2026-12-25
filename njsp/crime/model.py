@@ -1,5 +1,5 @@
 """Best-guess homicides per agency, town, county and state, every year, from NJSP's and the FBI's counts
-(`specs/homicide-harmonization.md`).
+(`specs/done/homicide-harmonization.md`).
 
 The model works per agency (ORI) and year, the same way in every year:
 

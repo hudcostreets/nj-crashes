@@ -4,8 +4,12 @@ Bring the crashes **Cloudflare** stack (R2 + Workers + D1 + Pages + custom domai
 under Pulumi, then use it to stand up a canonical copy in the **HCCS** account —
 replacing the ad-hoc dashboard/wrangler + hand-edited-script cutover.
 
-Supersedes the manual playbook steps in [`s3-to-r2-hccs.md`](done/s3-to-r2-hccs.md) for
+Supersedes the manual playbook steps in [`s3-to-r2-hccs.md`](s3-to-r2-hccs.md) for
 crashes (that file's provisioned-resource coords + credential table still apply).
+
+## Status (2026-12-25)
+
+**Done.** Everything runs in HCCS: the `infra/` stack `hccs` (`pulumi up` 2026-09-11); cells-api and its D1s (2026-09-12); `njdot/map/`, `og.jpg`, the DVX cache and the daily's writes on R2 (2026-09-13); the FE (Pages 2026-09-13, since replaced by the `crashes-www` Worker, whose domains `infra/` manages); `crashes-api` with the window-2 D1s, and the dev workers (2026-09-26; `specs/done/rac-to-hccs.md` phase 2). Every built `.db` stage now has `git_deps` on its builder. The two "orphan" blobs `e3c72d25` / `3863ad0d` are earlier `FAUQStats2025/2026.xml` hashes (`d2a84efaef`): git-tracked, so never on a remote. The leftover, a GHA workflow for `infra/` (§GHA), moved to `specs/ROADMAP.md`; disabling the interim `pub-f247f516…r2.dev` domain, a RAC-retirement step, went there with `specs/done/rac-to-hccs.md` phase 5. Not done, optional: the dev-binding override (§"Deferred polish").
 
 ## References
 - **ctbk** already did this (the pattern to mirror): `$c/hccs/ctbk/infra/`

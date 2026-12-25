@@ -118,6 +118,8 @@ NJDOT crash records carry the investigating department: `pdc` (code), `pdn` (nam
 
 ## Status
 
+**Done** (2026-12-20: `caa6b5d0e8`, `9039fbf25b`, `cfcb4d59f8`, `531a5eeada`, `f1f02023f8`; on `main`, run daily). The leftover, crashes ↔ police departments, moved to `specs/ROADMAP.md`.
+
 - [x] `njsp ucr_agencies`: 2018–2024 workbooks.
 - [x] `njsp ucr_towns`: 2001–2017 PDFs (OCR for 2010–2013).
 - [x] `njsp fetch_cde_agencies`.
@@ -126,4 +128,4 @@ NJDOT crash records carry the investigating department: `pdc` (code), `pdn` (nam
 - [x] Pipeline stages; daily steps.
 - [x] `update_www_data` + chart, incl. town pages.
 - [x] Review; then `dvx push` the new blobs and land on `main`.
-- [ ] Crashes ↔ police departments.
+- [ ] Crashes ↔ police departments (moved to `specs/ROADMAP.md`).

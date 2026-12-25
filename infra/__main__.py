@@ -1,4 +1,4 @@
-"""Cloudflare infrastructure for crashes (see specs/pulumi-cf-infra.md).
+"""Cloudflare infrastructure for crashes (see specs/done/pulumi-cf-infra.md).
 
 Stands up the crashes public stack in the HCCS Cloudflare account:
 - R2 bucket `crashes` (imported; created via dashboard 2026-09-10)

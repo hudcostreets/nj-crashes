@@ -116,4 +116,4 @@ curl 'http://localhost:51947/__scheduled?cron=7+*+*+*+*' && curl http://localhos
 - `GH_TOKEN`: fine-grained PAT `nj-crashes-njsp-snapshot-cfw` (hudcostreets/nj-crashes only; Contents RW, Actions RW; expires 2027-11-01). Locally in `.envrc` as `NJSP_SNAPSHOT_GH_TOKEN`.
 - `SLACK_BOT_TOKEN`: from `.envrc` (same bot as the daily's `secrets.SLACK_BOT_TOKEN`).
 
-[`njsp-snapshot/`]: ../njsp-snapshot
+[`njsp-snapshot/`]: ../../njsp-snapshot

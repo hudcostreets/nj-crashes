@@ -15,7 +15,7 @@ PKG_NAME = basename(PKG_DIR)
 HOMICIDES_PQT = join(DATA_DIR, 'homicides.parquet')
 CDE_HOMICIDES_PQT = join(DATA_DIR, 'cde_homicides.parquet')
 
-# Homicide model (`specs/homicide-harmonization.md`): NJSP's Uniform Crime Reports live in `crime/`, the tables parsed
+# Homicide model (`specs/done/homicide-harmonization.md`): NJSP's Uniform Crime Reports live in `crime/`, the tables parsed
 # or fetched from them and from the FBI in `crime/data/`.
 CRIME_DIR = join(ROOT_DIR, 'crime')
 CRIME_DATA_DIR = join(CRIME_DIR, 'data')

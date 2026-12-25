@@ -14,7 +14,7 @@ gating the other today.
    `dvx import-url --git` for NJSP XML / PDF fetching. Internal
    plumbing; user-invisible but cleans up custom Python fetch
    logic in `refresh_data` / `refresh_summaries`.
-2. **`njsp-njdot-fatal-harmonization.md`** — multi-pass matcher
+2. ~~**`done/njsp-njdot-fatal-harmonization.md`**~~ — done (leftovers under "Other queued work"). Multi-pass matcher
    between NJSP and NJDOT fatal crashes (currently ~93%
    coverage). Foundational for crash-detail enrichment +
    reconciled annual totals.
@@ -125,7 +125,7 @@ warm-up.
   messiness to `Removed To`); legacy NJDOT has a structured field
   already. Top-N + "Other" bucket on the FE. **Done**: Stack By /
   filter by Make (`b0de72c9ac`); AASHTO 2023+ makes wired through
-  2026-12-24 (`specs/vehicle-facets.md` phase 3).
+  2026-12-24 (`specs/done/vehicle-facets.md` phase 3).
 
 Dependency notes: (g) wants (e)+(f) done first (otherwise the
 "table below" doesn't have a clean home). (j) depends on the
@@ -135,18 +135,15 @@ normalization pipeline; no UI deps.
 
 ## Other queued work
 
-- `slack-sync-lookback.md` — small win, but coordinate with
-  `projection-and-yoy-audit.md`'s broader git-log-walking audit
+- `slack-sync-lookback.md` — small win; the broader git-log-walking audit it was to coordinate with is done (`done/projection-and-yoy-audit.md`)
 - `slack-channel-client-cleanup.md` — defensive parsing, fixtures,
   tests; NaN-on-int fix was one symptom, more bugs likely lurking
-- `projection-and-yoy-audit.md` — Phase 1 audit done (2026-05-21):
-  the only unbounded git-walk is `oldest_commit_rundate_since`
-  (`ytd.py`); Phase 1.5 logged to replace it with a
-  `crash-log.parquet` query. Phase 2 (365d-lookback projection) +
-  Phase 3 (trailing-365 YTD mode) still open — both user-facing,
-  have unresolved open questions
 - `crowdsourced-edits.md` — auth + Slack review queue for
   user-submitted edits
+- Per-capita (`?pc`) in `CrashPlot` and `HomicidesComparisonPlot`, and (a stretch) `YtdDeathsPlot`; only `FatalitiesPerYearPlot` has it ([per-capita-stats]).
+- NJSP↔NJDOT matcher: a filter stage so NJSP rows outside the matcher's years (2008–2025) don't invalidate it every day; a lat/lon proximity pass for `route_mismatch` residuals (needs NJSP `location` geocoding); crowdsourced pairing of residuals, via `crowdsourced-edits.md` ([njsp-njdot-fatal-harmonization]).
+- Crashes ↔ police departments: map NJDOT's investigating department (`pdc` / `pdn` / `station`) to agency ORIs (NJSP stations → `NJ0ccSP00`), for per-department comparisons and a check on the ORI → town map ([homicide-harmonization]; related: `crashplot-facet-by-police-dept.md`).
+- Make → fatalities page: per make and year, drivers killed in it, pedestrians killed by it, fatal crashes involving it; the join direction is still open ([vehicle-facets] phase 5).
 
 ## Other open specs (not yet ranked)
 
@@ -154,18 +151,10 @@ normalization pipeline; no UI deps.
 - `data-cube.md` (long-format marginal cubes: any geo × time × crash × victim × vehicle slice; make/model as dims)
 - `plate-history.md` (NJ "How's My Driving": per-crash plates, plate histories, driver-linkage findings)
 - `crash-log-fsck.md`
-- `dvx-gc-ephemeral-artifacts.md`
 - `dot-table-vehicle-stats.md`
-- `keyboard-nav-and-speed-dial.md` (omnibar portion done; SpeedDial
-  + plot/table hotkeys still open)
-- `njdot-bubble-plot.md`
-- `njdot-victim-vehicle-plots.md`
 - `page-weight-and-api-perf.md` (hex-sld lazy-load, v2-manifest slim,
   `api.ts` → TanStack Query, D1 date index)
-- `njsp-historical-pdf-parsing.md`
-- `njsp-muni-level-data.md`
-- `njsp-pdf-data-quality.md` (findings doc, not actionable)
-- `primary-source-mirrors.md`
+- `keyboard-nav-and-speed-dial.md` (omnibar and SpeedDial done; the hotkeys, most of the spec, still open)
 
 ## Known bugs / cleanups (not specced)
 
@@ -243,6 +232,10 @@ normalization pipeline; no UI deps.
   at and dvx checks for commits touching those paths since. That
   would let `crash_log` stop reading its own output entirely —
   freshness key and resume cursor are separate jobs.
+- Age-based GC of old `crash-log.parquet` versions on the R2 DVX remote: `dvx gc --older-than` prunes only the local cache (`-c` is ignored on its retention path), so this needs upstream dvx work ([dvx-gc-ephemeral-artifacts]).
+- H3-era objects in HCCS R2 `crashes`: `cells/pyramid/**` and `cells/raw/h3_r15/**` (~550 MB) came over with `cells/` on 2026-09-11, and nothing reads them; check they're there, then delete ([h3-removal] Phase 3).
+- GHA workflow for `infra/` (Pulumi preview on PRs, `up` on push to `main`, maybe a drift check like ctbk's `infra-drift.yml`); today `infra/pul` applies it by hand ([pulumi-cf-infra] §GHA).
+- RAC retirement, last steps, each deletion confirmed first ([rac-to-hccs] phase 5): `pulumi destroy` the RAC `dev` Batch stack (unprotect ECR first), its secret `nj-crashes/fargate-github-rw-token` and the old shared `dvx` Batch queue; then, after a blob-parity re-check, RAC S3 `nj-crashes` (100.6 GiB). Also disable HCCS R2's interim `pub-f247f516…r2.dev` domain ([pulumi-cf-infra]).
 
 ## Done recently
 
@@ -273,3 +266,12 @@ See `specs/done/` for completed work. Highlights:
 - pltly fixes: solo-reset opacity leak + outside-click dismiss
 - Slack `accid_thread` NaN-on-int fix
 - Harmonize `.dvc` deps (unblocks GHA)
+
+[dvx-gc-ephemeral-artifacts]: done/dvx-gc-ephemeral-artifacts.md
+[h3-removal]: done/h3-removal.md
+[homicide-harmonization]: done/homicide-harmonization.md
+[njsp-njdot-fatal-harmonization]: done/njsp-njdot-fatal-harmonization.md
+[per-capita-stats]: done/per-capita-stats.md
+[pulumi-cf-infra]: done/pulumi-cf-infra.md
+[rac-to-hccs]: done/rac-to-hccs.md
+[vehicle-facets]: done/vehicle-facets.md

@@ -51,7 +51,7 @@ granularity at finer H3 res, so probably want to cap aggressively:
 e.g., monthly only at r6..r9, year-only at r10..r14.
 
 Speculative without a concrete chart. Defer until per-capita / smoothed
-trend plots ask for it (`per-capita-stats.md`,
+trend plots ask for it (`specs/done/per-capita-stats.md`,
 `projection-and-yoy-audit.md` adjacent).
 
 ### 3. Distribution-monoid stats (mean, variance, percentiles)

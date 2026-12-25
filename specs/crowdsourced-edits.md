@@ -8,7 +8,7 @@ product:
 
 - `specs/page-annotations.md` — geo/plot-level notes (Alpine 2013-2018,
   Bridgeton 2018-2020, …)
-- `specs/njsp-njdot-fatal-harmonization.md` — per-pass match residuals;
+- `specs/done/njsp-njdot-fatal-harmonization.md` — per-pass match residuals;
   readers who know a specific crash can manually link the NJSP and
   NJDOT records for it
 - `specs/crash-detail-pages.md` — news links, Bluesky/Slack thread
@@ -111,7 +111,7 @@ Slack-button flow.
 - **`specs/page-annotations.md`**: the annotation authoring flow
   should use this mechanism once phase 1 lands. Until then,
   annotations are PR-only.
-- **`specs/njsp-njdot-fatal-harmonization.md`**: side-by-side
+- **`specs/done/njsp-njdot-fatal-harmonization.md`**: side-by-side
   residuals page (NJSP-only rows on the left, NJDOT-only on the
   right) gains an "I think these two are the same" pairing affordance
   that feeds this queue.

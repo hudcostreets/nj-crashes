@@ -5,7 +5,7 @@
  *  breakdowns still drive non-spatial UI) and `bboxFromViewport`. The
  *  fetch planner (`pickFetchPlanV2`, point/cell shard plans) was dead
  *  code after the cells-api worker took over data fetching, and was
- *  removed with the H3 grid (`specs/h3-removal.md`).
+ *  removed with the H3 grid (`specs/done/h3-removal.md`).
  */
 import { MAP_BASE_URL } from "./config"
 

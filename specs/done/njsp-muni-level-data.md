@@ -1,23 +1,10 @@
 # NJSP municipality-level plot data
 
-## Status (2026-04-12)
+## Status (2026-12-25)
 
-Phase 1 is **mostly done** — 4 of 5 CSVs now include per-muni rows:
+**Done.** The files are Parquet now (`www/public/njsp/*.parquet`, since 2026-05-21). Phase 1: `monthly`, `month-year` and `ytd` have town rows, and `crash-homicide` has had them since `specs/done/homicide-harmonization.md` (2026-12-20). Phase 2: all five NJSP plots take `cc`/`mc` and query town rows on town pages. Phase 3: sparse towns get their plots as is; a town with no NJSP deaths gets an empty chart, not its county's (`www/src/njsp/yearlyRows.ts`).
 
-| CSV | State | County | Muni |
-|-----|-------|--------|------|
-| `monthly.csv`         | 220  | 3805 | 8989 (done) |
-| `month-year.csv`      | 220  | 3805 | 8989 (done) |
-| `ytd.csv`             | 5149 | 9851 | 10241 (done) |
-| `year-type-county.csv`|   -  |  387 |   0 (pending) |
-| `crash-homicide.csv`  |   -  |  397 |   -  (skip; homicide data is county-level) |
-
-`year-type-county.csv` is still county-only. Adding muni is trivial
-now that `crashes.parquet` has per-muni types for all years via
-harmonization (see `specs/done/njsp-pdf-xml-harmonization.md`).
-
-Phase 2 (update plot components to use muni data) and Phase 3 (UX for
-sparse muni data) are not yet started.
+The leftover the 2026-04-12 status named, town rows in `year-type-county`, isn't needed, so nothing moved to `specs/ROADMAP.md`: town pages read per-year victim types from `monthly.parquet`, which has them for every year from 2001, and `year-type-county` is only `FatalitiesPerYearPlot`'s county/state fallback.
 
 ---
 

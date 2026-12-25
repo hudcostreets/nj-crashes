@@ -131,7 +131,7 @@ jobs:
         continue-on-error: true
         run: $DVX crime/data/fbi.dvc
       # Best-guess homicides per police agency, town, county and state, from NJSP's annual reports and the FBI's
-      # monthly per-agency counts (`specs/homicide-harmonization.md`).
+      # monthly per-agency counts (`specs/done/homicide-harmonization.md`).
       - name: Homicide model
         if: ${{ !inputs.targets }}
         run: $DVX crime/data/model.dvc

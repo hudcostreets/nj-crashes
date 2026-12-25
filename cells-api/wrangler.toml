@@ -15,7 +15,7 @@ bucket_name = "crashes"
 # the binding is optional but very much preferred.
 #
 # The H3 `CELLS_DB` binding that used to sit here went away with
-# `specs/h3-removal.md` Phase 2.
+# `specs/done/h3-removal.md` Phase 2.
 [[d1_databases]]
 binding = "CELLS_S2_DB"
 database_name = "cells-s2"

@@ -1,5 +1,9 @@
 # Remove H3: single-grid (S2) map stack
 
+## Status (2026-12-25)
+
+**Done.** Every phase's code is on `main`: Phase 1 (client) `3690717a0e` (2026-08-21), 4a (H3 values with S2 labels) `109592d501` (08-22), 2 (worker) `dcb909ddfa` and 3 (pipeline) `a44414a360` (08-23), 4b (naming sweep: `StackedCellLayer`, `cellPxTarget`, wire key `h3` → `cellid`) `5c8cf99672` (08-26). The S2-only worker is deployed: cells-api deploys from `main`, and moved to HCCS on 2026-09-12. Phase 3's remote GC: the RAC `cells` D1 was deleted on 2026-11-20 and RAC R2 `nj-crashes` on 2026-11-21 (`specs/done/rac-to-hccs.md`); RAC S3's `njdot/map` objects go with that bucket. The leftover, H3 objects copied into HCCS R2 `crashes` with `cells/` on 2026-09-11 (`cells/pyramid/**`, `cells/raw/h3_r15/**`; not checked yet), moved to `specs/ROADMAP.md`. Riders: Phase 1 dropped Squares mode (circles only); the "not a hex grid" finding is recorded only here (there's no map README).
+
 ## Decision
 
 Rip out the H3 grid entirely — code, worker support, pyramid artifacts,

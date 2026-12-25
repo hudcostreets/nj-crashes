@@ -20,7 +20,7 @@ Outputs:
 - www/public/njdot/cc2mc2mn.json       (cc → {cn, mc2mn} dict)
 
 Was originally `njdot/harmonize-muni-codes.ipynb`. Converted to .py per
-`specs/per-capita-stats.md` since the notebook caused recurring rebase
+`specs/done/per-capita-stats.md` since the notebook caused recurring rebase
 conflicts and the planned cousub-GEOID extension would have required
 rewriting it anyway.
 """

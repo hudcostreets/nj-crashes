@@ -66,7 +66,7 @@ logs from `/<prefix>/batch`). Each entry has an `arch` and either:
 ### Stacks (2026-09-26)
 
 - **`hccs`** (live, HCCS AWS `688066488567`, `AWS_PROFILE=h`): state committed under `batch/infra/state/` (like `infra/`), encrypted with `.envrc`'s `PULUMI_CONFIG_PASSPHRASE`. The repo is public, so the passphrase must be real: the image's ECR login token is a state secret. Data is in HCCS R2: submit with `run -r r2 …` (DVX reads and pushes R2); injected R2 keys + `AWS_ENDPOINT_URL_S3` point boto/`aws` S3 calls at R2; `NJC_S3=s3://crashes/.batch-scratch`. No task-role S3 grants.
-- **`dev`** (legacy RAC AWS `006196295121`, `AWS_PROFILE=r`, empty passphrase): state in RAC S3; reach it with `PULUMI_BACKEND_URL=s3://nj-crashes/pulumi/batch`. Being destroyed per `specs/rac-to-hccs.md`.
+- **`dev`** (legacy RAC AWS `006196295121`, `AWS_PROFILE=r`, empty passphrase): state in RAC S3; reach it with `PULUMI_BACKEND_URL=s3://nj-crashes/pulumi/batch`. Being destroyed per `specs/done/rac-to-hccs.md`.
 
 Each stack's `Pulumi.<stack>.yaml` is its live state (no `pulumi up -c` overrides). Running at a new commit = push it to GitHub, bump the jobdef's `ref`, commit, `pulumi up --stack hccs`. `batch/.dockerignore` keeps the build context to `Dockerfile` + `entrypoint.sh`.
 

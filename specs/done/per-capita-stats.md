@@ -1,5 +1,9 @@
 # Per-capita crash statistics
 
+## Status (2026-12-25)
+
+**Done for `FatalitiesPerYearPlot`** (2026-04-30 to 05-01). Pipeline: `census/fetch.py` (`dccb07158c`), `census/harmonize.py` (`4e02e738c8`), the notebook → `njdot/harmonize_muni_codes.py` (`2c1d191479`), and `census/build.py` → `population.parquet` (state, county and town, 2000–2023; `44798f2bc9`), served as `www/public/census/population.parquet` and read by `www/src/census/usePopulation.ts`. `census/data/raw` became a DVX leaf on 2026-08-29 (`c694165cc9`). Frontend: the per-100k toggle in `FatalitiesPerYearPlot` (`57bef333b9`), with `?pc` and monthly mode (`e36802083a`) and a population line on y2 (`99592e8a67`). The leftover, per-capita in `CrashPlot`, `HomicidesComparisonPlot` and (deferred below as a stretch) `YtdDeathsPlot`, moved to `specs/ROADMAP.md`.
+
 ## Motivation
 
 Absolute crash and fatality counts conflate two signals: how dangerous a place is and how many people live there. A toggle to "per 100k population" on existing plots would let users compare counties and munis on equal footing (e.g. Newark vs. small Bergen towns), and reveal real per-capita trends over time.
@@ -131,7 +135,7 @@ The cached API responses (`census/data/raw/`) are not deps — `build.py` re-fet
 
 ### Daily pipeline
 
-Population data updates ~once/year (when a new ACS 5-yr vintage drops, mid-December). **Not part of the daily DVC chain.** Run manually when a new ACS vintage releases, similar to `njsp_njdot_match.parquet.dvc` cadence (see `specs/njsp-njdot-fatal-harmonization.md`).
+Population data updates ~once/year (when a new ACS 5-yr vintage drops, mid-December). **Not part of the daily DVC chain.** Run manually when a new ACS vintage releases, similar to `njsp_njdot_match.parquet.dvc` cadence (see `specs/done/njsp-njdot-fatal-harmonization.md`).
 
 ## GEOID harmonization (the hard part)
 
@@ -237,4 +241,4 @@ harmonize-muni-codes (cousub_geoid column) ──────┘                
 - VMT-based denominators (FHWA HPMS data, not Census).
 - Per-vehicle / per-registered-driver rates (would need NJMVC data).
 - Census tract / block group geography (crashes don't reliably geocode to tract; we have muni-level PKs only — but see `specs/done/map-pipeline-pdo-and-top-route.md` for tract-level future work).
-- Adjusting NJSP fatal counts to match NJDOT (separate issue, see `specs/njsp-njdot-fatal-harmonization.md`).
+- Adjusting NJSP fatal counts to match NJDOT (separate issue, see `specs/done/njsp-njdot-fatal-harmonization.md`).

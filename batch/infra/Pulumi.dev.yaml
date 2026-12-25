@@ -3,7 +3,7 @@ config:
   nj-crashes-batch:vcpu: "16"
   nj-crashes-batch:memory_mib: "65536"
   # Legacy RAC stack (AWS 006196295121, backend s3://nj-crashes/pulumi/batch);
-  # retiring per specs/rac-to-hccs.md. Data via the task role's S3 grants.
+  # retiring per specs/done/rac-to-hccs.md. Data via the task role's S3 grants.
   nj-crashes-batch:s3_bucket: nj-crashes
   nj-crashes-batch:import_ecr: "true"
   # Injected into `secrets: true` jobdefs; the execution role gets read access.

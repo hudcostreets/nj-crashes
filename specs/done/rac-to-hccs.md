@@ -6,6 +6,10 @@ This builds on [pulumi-cf-infra] (CF Workers/D1/Pages/domains; the "window 1/2" 
 
 Storage principle (2026-09-25): **R2 is the system of record** for public artifacts and interesting intermediates. AWS is compute only; S3 holds no pipeline data. Fargate reads R2 via `public` (anonymous, free egress) and writes with `-r r2`. AWS→R2 egress is ~$0.09/GB, well under 1 GB for a targeted rebuild and a few dollars for a full reproc.
 
+## Status (2026-12-25)
+
+**Done, except phase 5's last deletions.** Phases 1 (Batch → HCCS AWS), 2 (`crashes-api` and D1 window 2) and 3 (code defaults) landed on 2026-09-26, when phase 4 (devbox) was also decided. Phase 5 so far: the staging D1s, Lambda `njsp-crashes` and IAM user `nj-crashes-s3ro` (2026-09-26); the RAC workers and D1s (2026-11-20); R2 `nj-crashes`, IAM user `nj-crashes-GHA` and the stale GH secrets (2026-11-21). The leftover, the rest of phase 5 (the RAC `dev` Batch stack and its secret, the old shared `dvx` Batch queue, then S3 `nj-crashes`), moved to `specs/ROADMAP.md`.
+
 ## Inventory (2026-09-26, read-only)
 
 Both RAC accounts are shared with other projects (ctbk, awair, pyrmts, marin, …). Only crashes items are listed.

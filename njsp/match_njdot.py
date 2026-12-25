@@ -1,7 +1,7 @@
 """Match NJSP fatal-crash records to their NJDOT counterparts.
 
 Both sources purport to cover NJ fatal crashes 2008-present; year-level
-totals diverge by 1-15% (see `specs/njsp-njdot-fatal-harmonization.md`).
+totals diverge by 1-15% (see `specs/done/njsp-njdot-fatal-harmonization.md`).
 This module runs a multi-pass greedy matcher to reconcile them at
 per-crash granularity, producing:
 

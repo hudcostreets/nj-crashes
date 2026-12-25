@@ -2,7 +2,7 @@
 
 Declarative CF stack for crashes — R2 bucket `crashes`, `crashes.hccs.dev` custom
 domain + CORS, the interim r2.dev URL, and all 8 D1 databases. See
-[`../specs/pulumi-cf-infra.md`](../specs/pulumi-cf-infra.md).
+[`../specs/done/pulumi-cf-infra.md`](../specs/done/pulumi-cf-infra.md).
 
 Pattern mirrors `ctbk/infra`: Pulumi (Python), `pulumi-cloudflare`, local
 git-committed `state/` (passphrase-encrypted). Pulumi owns resources + bindings;

@@ -15,7 +15,7 @@ tree-structured pruning at any coarser level; token order matches id order,
 so the same sort serves the D1 `cellid BETWEEN` scans. Pyramid shards sort by
 `(cellid, year)`.
 
-S2 replaced H3 here — see specs/done/s2-pyramid.md and specs/h3-removal.md. Also
+S2 replaced H3 here — see specs/done/s2-pyramid.md and specs/done/h3-removal.md. Also
 specs/cfw-cells-pipeline.md and specs/cfw-cells-api.md.
 """
 import json

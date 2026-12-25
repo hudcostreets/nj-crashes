@@ -7,7 +7,7 @@ submit finds them.
 
 Stacks: `hccs` (HCCS AWS; data via R2, creds injected from Secrets Manager) and
 `dev` (legacy RAC AWS; data via the task role's S3 grants), being retired per
-specs/rac-to-hccs.md.
+specs/done/rac-to-hccs.md.
 """
 import json
 from pathlib import Path

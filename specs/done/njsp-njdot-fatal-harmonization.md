@@ -1,6 +1,8 @@
 # Harmonize NJSP and NJDOT fatal crashes
 
-## Status (2026-04-15)
+## Status (2026-12-25)
+
+**Done.** The matcher (`54984e2ebf`, 2026-04-15; passes 0–8 and route aliases, below) runs in the daily and, with AASHTO's `aashto_combined_crashes.parquet` for 2024+, covers 2008–2025. Per-pass observability is `/match-review` (pairs by pass; candidate review → `njsp_njdot_manual_matches.csv`); the reconciled view is `/harmonization` (NJSP / NJDOT archive / AASHTO agreement per crash, `b7b84f574e`). Downstream, `aashto_supplemented_crashes.parquet` adds NJSP-only fatals from the residuals to NJDOT's recent years, and `njdot backfill_geocodes` geocodes matched NJDOT fatals from NJSP's locations. The leftovers moved to `specs/ROADMAP.md`: the pipeline-cadence stage (§"Pipeline-cadence modeling"), the lat/lon proximity pass (heuristic 5), and crowdsourced pairing (§2b). The bullets below are the 2026-04-15 state.
 
 - **Core matcher landed** (`54984e2ebf9`). `njsp/match_njdot.py` implements 8 passes + route-alias normalization; CLI at `njsp match_njdot`; dvc stage at `njsp/data/njsp_njdot_match.parquet.dvc`; 20 unit tests at `njsp/tests/test_match_njdot.py`.
 - Current coverage on 2008-2023: **8429 pairs (93.9% NJSP, 90.2% NJDOT-fatal)**. Residuals: 544 NJSP-only, 915 NJDOT-only.

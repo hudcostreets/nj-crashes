@@ -1,5 +1,9 @@
 # Vehicle facets in CrashPlot
 
+## Status (2026-12-25)
+
+**Done**, phases 1–4: Stack By pivoted by measure (`d7eaf33745`, 2026-05-12); Damage and Departure facets, with the AASHTO vehicles supplement (`njdot/aashto/to_njdot_vehicles.py`) for 2023+ (`ff21f531f2`, 2026-05-12); makes as the cube's `make` dim (`ca33e9d7a3`, 2026-12-13), with Stack By / filter by make in `CrashPlot` (`b0de72c9ac`, 2026-12-13) and AASHTO's makes for 2023+ (`f9b8229dc4`, 2026-12-24). The model facet, deferred below, is the cube's next dim in `specs/data-cube.md`. The leftover, phase 5 (a make → fatalities page), moved to `specs/ROADMAP.md`.
+
 ## Motivation
 
 The `measure=Vehicles` axis of CrashPlot currently has no meaningful stack-by

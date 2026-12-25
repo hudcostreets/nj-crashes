@@ -1,5 +1,5 @@
 /** `/v1/cells` request handler. S2 is the only grid — the H3 half of
- *  this file died with `specs/h3-removal.md` Phase 2.
+ *  this file died with `specs/done/h3-removal.md` Phase 2.
  *
  *  **Shard-keyed.** The client names the S2 parent cells covering its
  *  viewport (`S2_STATEWIDE_SHARDS`: NJ is two l4 cells) plus the level

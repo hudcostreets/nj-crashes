@@ -1,5 +1,9 @@
 # Keyboard navigation and SpeedDial
 
+## Status (2026-12-25)
+
+**Open: the hotkeys.** Landed: `use-kbd` (`HotkeysProvider`, omnibar, shortcuts and lookup modals, SpeedDial; `3945d8a381`, 2026-04-08); Cmd+K to counties, towns and page sections (`c45585b991`, 2026-04-26; `specs/done/omnibar-navigation.md`); the SpeedDial holds the GitHub link and the theme cycler (`AppSpeedDial`, `c53f0d5c36`, 2026-05-24), and sections are reached through the omnibar rather than SpeedDial buttons. The only bound keys are `g h` (home) and `g d` (dev ⇄ prod). Still to do, the bulk of the spec: §2's `t`, `1`–`7`, `s`, `c`, `f` and `g`, §4's plot keys and §5's table keys.
+
 ## Context
 
 The site has 7+ interactive plots, 3 tables, a map, and multiple control panels — but no keyboard navigation or discoverability layer. [`use-kbd`] provides omnibars, speed dials, and editable hotkeys for React apps.

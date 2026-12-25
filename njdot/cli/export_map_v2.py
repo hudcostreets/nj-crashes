@@ -8,7 +8,7 @@ That's the whole output now. This command used to also emit the H3-sharded
 `points/{r5}.parquet` + `hex-r{6,7,8,9}` tree that the client fetched straight
 from R2 — the "map v2" stack. All crash cells now come from the cells-api
 worker (`/v1/cells`, S2 grid), so those artifacts had no reader; they went
-away with `specs/h3-removal.md` Phase 3, and with them the last H3 dependency
+away with `specs/done/h3-removal.md` Phase 3, and with them the last H3 dependency
 in the pipeline.
 
 What the client still needs from here is purely non-spatial-index metadata:

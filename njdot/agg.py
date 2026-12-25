@@ -185,7 +185,7 @@ def load_crashes(
 
     `enrich_legacy_vehicles=True` adds per-crash damage + departure buckets
     from `vehicles.parquet` (same crash_id join). No AASHTO equivalent for
-    2024+ yet (see specs/vehicle-facets.md Phase 4).
+    2024+ yet (see specs/done/vehicle-facets.md Phase 4).
     """
     import pyarrow.parquet as pq
     schema_cols = set(pq.read_schema(path).names)

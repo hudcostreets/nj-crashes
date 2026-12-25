@@ -2,7 +2,7 @@
 
 Both lookups take a `cell | lat | lon` frame and are grid-agnostic — they
 only ever read the centroid columns and carry `cell` through — which is why
-they survived `specs/h3-removal.md` (they lived in the deleted
+they survived `specs/done/h3-removal.md` (they lived in the deleted
 `njdot/cli/export_hex_sld.py`). `njdot compute cells sld` is the one caller;
 it feeds S2 cell tokens as `cell` and writes `data/cells/s2-sld.parquet`,
 whose columns get baked into every pyramid row and D1 rollup row so the
