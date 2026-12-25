@@ -11,6 +11,7 @@ meta:
     deps:
       /njdot/data/pedestrians.parquet: 3c8b7ed90148844402a22e44053fe3d8
       /njdot/data/aashto_db_pedestrians.parquet: 7546bcc5db08c61a466dccbe6184a239
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
     git_deps:
       /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
       /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a

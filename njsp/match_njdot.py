@@ -38,6 +38,14 @@ from nj_crashes.utils.log import err
 # fully cover.
 DEFAULT_YEARS = range(2008, 2024)
 MP_TOLERANCE = 1.0  # miles
+# NJSP killed counts by victim type: drivers, other occupants, pedestrians, cyclists
+VICTIM_KILLED = ['dk', 'ok', 'pk', 'bk']
+RESIDUAL_COLS = ['side', 'kind', 'year', 'cc', 'mc', 'date', 'tk', 'route', 'mp', 'hint', 'njsp_id', 'dt', *VICTIM_KILLED]
+
+
+def local_time(ts: pd.Timestamp) -> pd.Timestamp:
+    """NJSP's tz-aware crash time as naive New Jersey time (NJ DOT's times are naive local)."""
+    return ts.tz_convert('US/Eastern').tz_localize(None) if ts.tzinfo else ts
 
 _MP_RE = re.compile(r'\bMP\s*(\d*\.?\d+)', re.IGNORECASE)
 # Trailing directional suffix before an MP segment, e.g. "Orange St E MP 5.2"
@@ -515,7 +523,8 @@ def match(
     Returns (matches_df, residuals_df).
 
     `matches_df` columns: `njsp_id, year, cc, mc, case, tk_njsp, tk_njdot, pass`.
-    `residuals_df` columns: `kind, side, year, cc, mc, date, tk, hint`.
+    `residuals_df` columns: `RESIDUAL_COLS`; `njsp_id`, `dt` (local time) and
+    the killed-by-type counts (`dk`, `ok`, `pk`, `bk`) are set on NJSP rows only.
     """
     years = list(years)
     sp = _prep_njsp(njsp, years)
@@ -810,6 +819,9 @@ def match(
             'route': r.get('route'),
             'mp': r.get('mp'),
             'hint': r.get('location') or r.get('street') or '',
+            'njsp_id': int(r['njsp_id']),
+            'dt': local_time(r['dt']),
+            **{k: r.get(k) for k in VICTIM_KILLED},
         })
     for _, r in do_unmatched.iterrows():
         mp_val = r.get('mp')
@@ -830,8 +842,8 @@ def match(
     matches_df = pd.DataFrame(matches)
     residuals_df = pd.DataFrame(
         residuals,
-        columns=['side', 'kind', 'year', 'cc', 'mc', 'date', 'tk', 'route', 'mp', 'hint'],
-    )
+        columns=RESIDUAL_COLS,
+    ).astype({'njsp_id': 'Int64', 'dt': 'datetime64[us]', **{k: 'Int8' for k in VICTIM_KILLED}})
     n_njsp_resid = (residuals_df['side'] == 'njsp').sum() if not residuals_df.empty else 0
     n_njdot_resid = (residuals_df['side'] == 'njdot').sum() if not residuals_df.empty else 0
     err(f"Total: matched {len(matches_df)} pairs ({len(matches_df)/len(sp)*100:.1f}% of NJSP, "

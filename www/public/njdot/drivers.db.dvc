@@ -11,6 +11,7 @@ meta:
     deps:
       /njdot/data/drivers.parquet: de7bf91d2172c7cd069f5984a660e973
       /njdot/data/aashto_db_drivers.parquet: d55c6b56e2a23e0e2af054fe3001a9fd
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
     git_deps:
       /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
       /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a

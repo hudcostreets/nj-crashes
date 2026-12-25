@@ -378,3 +378,76 @@ def test_check_appendable_rejects():
         check_appendable(old, extra.set_axis(pd.Index([2, 3], name='id')), 'vehicles')
     with pytest.raises(ValueError, match=r"vehicles: columns differ \(missing \['make'\], extra \[\], or order\)"):
         check_appendable(old, extra.drop(columns='make'), 'vehicles')
+
+
+def njsp_residuals_frame() -> pd.DataFrame:
+    return pd.DataFrame([
+        # Crash B, which NJ DOT has as property damage only
+        dict(njsp_id=50, year=2024, cc=9, mc=5, dt='2024-03-01 23:05', tk=1, dk=1, ok=0, pk=0, bk=0, hint='Newark St', mp=None),
+        # A crash NJ DOT doesn't have
+        dict(njsp_id=51, year=2024, cc=9, mc=5, dt='2024-05-05 10:00', tk=2, dk=0, ok=0, pk=1, bk=1, hint='Washington St', mp=1.2),
+    ]).astype({'dt': 'datetime64[us]', **{k: 'Int8' for k in ['dk', 'ok', 'pk', 'bk']}})
+
+
+def test_crashes_njsp_fatals():
+    crashes, vehicles, persons = frames()
+    c = build('crashes', crashes, vehicles=vehicles, persons=persons, sp=njsp_residuals_frame())
+    id_njsp = key_id('9|5|NJSP-51|2024-05-05')
+    assert c.index.tolist() == [ID_A, ID_B, id_njsp]
+    assert {col: str(dt) for col, dt in c.dtypes.items()} == SCHEMAS['crashes']
+    cols = ['case', 'dt', 'severity', 'tk', 'tk0', 'pk', 'road', 'mp', 'df', 'pf', 'bf', 'uf', 'un']
+    rows = c[cols].astype(object).where(c[cols].notna(), None).values.tolist()
+    assert rows == [
+        ['24-001', pd.Timestamp('2024-03-01 08:30'), 'f', 1, 1, 1, 'Washington St', 1.5, 0, 1, 0, 0, 0],
+        # upgraded: NJSP's 1 killed; the person rows show none, so `uf` = 1
+        ['24-001', pd.Timestamp('2024-03-01 23:05'), 'f', 1, 0, 0, 'Washington St', 1.5, 0, 0, 0, 1, 1],
+        # added: NJSP's time, location and killed by type; no NJ DOT totals
+        ['NJSP-51', pd.Timestamp('2024-05-05 10:00'), 'f', 2, 0, 1, 'Washington St', np.float32(1.2), 0, 1, 1, 0, 0],
+    ]
+
+
+def test_vehicles_legacy_details():
+    crash = {**CRASH, 'crash_id': '900', 'Case Number': '24-009'}
+    crashes = resolve_crashes(pd.DataFrame([crash]), 2024, LOOKUP)
+    crashes['id'] = assign_ids(crashes['ck'])
+    vehicles = pd.DataFrame([
+        {**VEHICLE, 'crash_id': '900', 'vehicle_index': 0, 'Vehicle Make': 'TOYOTA'},
+        {**VEHICLE, 'crash_id': '900', 'vehicle_index': 1, 'Vehicle Make': 'HONDA'},
+        {**VEHICLE, 'crash_id': '900', 'vehicle_index': 2, 'Vehicle Make': 'None'},
+    ]).assign(year=2024)
+    blank = {col: None for col in m.LEGACY_VEHICLE_COLS}
+    ckb = '9|5|24-009|2024-03-01'
+    legacy = pd.DataFrame([
+        # numbered the other way round
+        {**blank, 'ckb': ckb, 'make_key': 'HONDA', 'vy': 2019, 'model': 'CIVIC', 'color': 'BK'},
+        {**blank, 'ckb': ckb, 'make_key': 'TOYOTA', 'vy': 2015, 'model': 'CAMRY', 'color': 'WH'},
+        {**blank, 'ckb': ckb, 'make_key': None, 'vy': 2001, 'model': 'X', 'color': 'RD'},
+    ])
+    v = build('vehicles', crashes, vehicles=vehicles, legacy=legacy)
+    assert {col: str(dt) for col, dt in v.dtypes.items()} == SCHEMAS['vehicles']
+    cols = ['vn', 'make', 'vy', 'model', 'color']
+    assert v.sort_values('vn')[cols].astype(object).where(v[cols].notna(), None).values.tolist() == [
+        [1, 'TOYOTA', 2015, 'CAMRY', 'WH'],
+        [2, 'HONDA', 2019, 'CIVIC', 'BK'],
+        [3, None, None, None, None],
+    ]
+
+
+@pytest.mark.parametrize('name', ['crashes', 'vehicles'])
+def test_write_db_replaces_legacy_rows_of_aashto_years(tmp_path, name):
+    """`write_db` drops legacy rows of `DB_YEARS` crashes (AASHTO has them) before appending AASHTO's."""
+    from njdot.cli.base import write_db
+    crashes = legacy(tbl('crashes'), [1, 2]).assign(year=[2022, 2023]).astype({'year': 'int32'})
+    crashes.to_parquet(tmp_path / 'crashes.parquet')
+    extra = tbl(name)
+    if name == 'vehicles':
+        old = legacy(extra, [10, 11])
+        old['crash_id'] = pd.array([1, 2], dtype='Int32')
+        old.to_parquet(tmp_path / 'vehicles.parquet')
+    extra.to_parquet(tmp_path / f'aashto_db_{name}.parquet')
+    db = str(tmp_path / f'{name}.db')
+    write_db(name, db_path=db, pqt_dir=str(tmp_path), no_s3=True, page_size=2 ** 12)
+    con = sqlite3.connect(db)
+    ids = [r[0] for r in con.execute(f'SELECT id FROM "{name}" ORDER BY id')]
+    con.close()
+    assert ids == ([1] if name == 'crashes' else [10]) + sorted(extra.index.tolist())

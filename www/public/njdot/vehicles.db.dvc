@@ -11,6 +11,7 @@ meta:
     deps:
       /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
       /njdot/data/aashto_db_vehicles.parquet: 771497833ea0275d8c71e7be5fb39ad9
+      /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
     git_deps:
       /njdot/cli/base.py: 370bd78484b9460363e52afeddd8cf84dcb4b0a0
       /nj_crashes/utils/sql.py: ceb2c3a0492817099e051f2dd1220bf5bedf2a7a

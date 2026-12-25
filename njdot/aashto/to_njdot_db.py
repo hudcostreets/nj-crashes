@@ -1,23 +1,34 @@
-"""AASHTO crashes, vehicles, occupants, pedestrians and drivers (2024+) in the
+"""AASHTO crashes, vehicles, occupants, pedestrians and drivers (2023+) in the
 crash-level DB schemas (`www/public/njdot/<tbl>.db`).
 
 `njdot aashto db -t <tbl>` writes `njdot/data/aashto_db_<tbl>.parquet`, with
 the same columns and dtypes as the legacy `njdot/data/<tbl>.parquet` (one row
-per record, indexed by `id`). `njdot compute db -t <tbl>` appends it to the
-legacy rows (`write_db`), after `check_appendable`.
+per record, indexed by `id`). `njdot compute db -t <tbl>` replaces the legacy
+rows of those years with it (`write_db`), after `check_appendable`.
 
 The legacy combined parquets stay 2001–2023: `agg`/`cube` add AASHTO rows
-from `aashto_supplemented_*` themselves, so adding 2024+ there would count
-them twice. NJSP-only fatals (`supplement_with_sp.py`) aren't NJ DOT records,
-so they're left out here.
+from `aashto_supplemented_*` themselves (AASHTO supersedes the legacy 2023
+there too), so adding them there would count them twice. The DBs follow the
+charts:
+  - 2023 comes from AASHTO, like 2024+ (`DB_YEARS`). AASHTO 2023's fatals
+    match NJSP's exactly; the legacy files have about 75 more under a broader
+    rule. AASHTO lacks vehicles' model, year, colour and registration, so
+    those come from the legacy vehicle of the same crash and make
+    (`with_legacy_vehicle_details`).
+  - NJSP fatals NJ DOT has no fatal record of are in, as in the charts
+    (`supplement_with_sp.njsp_fatals`): a non-fatal NJ DOT crash NJSP's is
+    becomes fatal, and the rest are `case='NJSP-<njsp_id>'` crashes with no
+    vehicles or people (`with_njsp_fatals`).
+  - A crash entered twice at the same time is one crash (`normalize.dedup_crashes`).
 
 IDs. AASHTO's `Crash ID` isn't stable: a re-ingestion gave most 2023–25
 crashes new IDs, and an amended report gets a new one. So ids come from the
 crash's natural key, `(cc, mc, case, date)`: `id = 2**52 + h`, with `h` the
 key's BLAKE2b hash mod 2**52. That puts every id in `[2**52, 2**53)`: above
 the legacy ids (< 2**31), and still an exact JS number (the API and site read
-ids as numbers). Rows sharing a natural key (~500 a year, the same crash
-entered twice) are ranked by `Crash ID` and suffixed `|1`, `|2`, ….
+ids as numbers). Rows sharing a natural key (a few dozen a year: the same
+case number at different times, after `dedup_crashes`) are ranked by
+`Crash ID` and suffixed `|1`, `|2`, ….
 Children hash the crash's key plus `v|<vn>`, `o|<vn>|<on>`, `p|<pn>` or
 `d|<vn>`. A hash collision (≈3e-5 expected per table) moves the larger key to
 the next free id.
@@ -51,16 +62,18 @@ from typing import Optional
 import click
 import pandas as pd
 
-from njdot.aashto.supplement_with_sp import CONDITION_MAP, VTC_COLS, _pos_to_vt
+from njdot.aashto.supplement_with_sp import CONDITION_MAP, VTC_COLS, _pos_to_vt, fill_fatal_vtc, njsp_fatals, njsp_residuals
 from njdot.aashto.to_njdot_persons import SEVERITY_MAP, SEX_MAP, normalize_age
 from njdot.aashto.to_njdot_schema import infer_severity, load_cc2mc2mn, lookup_cc_mc, to_int
 from njdot.aashto.to_njdot_vehicles import map_departure
-from njdot.paths import aashto_db_path, aashto_year_path
+from njdot.paths import CRASHES_PQT, VEHICLES_PQT, aashto_db_path, aashto_year_path
 from njdot.tbls import Tbl, tbls_opt
+from njsp.match_njdot import VICTIM_KILLED
+from njsp.paths import NJSP_NJDOT_RESIDUALS
 
 err = partial(print, file=sys.stderr)
 
-DB_YEARS = (2024, 2025)
+DB_YEARS = (2023, 2024, 2025)
 ID_BASE = 1 << 52
 ID_MASK = ID_BASE - 1
 
@@ -620,18 +633,19 @@ def key_id(key: str) -> int:
     return ID_BASE + (int.from_bytes(digest, 'big') & ID_MASK)
 
 
-def assign_ids(keys: pd.Series) -> pd.Series:
-    """Ids in `[2**52, 2**53)` for unique string `keys` (same index).
+def assign_ids(keys: pd.Series, taken: Optional[set] = None) -> pd.Series:
+    """Ids in `[2**52, 2**53)` for unique string `keys` (same index), avoiding
+    ids in `taken`.
 
     Keys are taken in sorted order; one whose id is taken moves to the next
     free id (wrapping within the range), so the result depends only on the
-    set of keys."""
+    set of keys (and `taken`)."""
     if keys.isna().any():
         raise ValueError(f"{keys.isna().sum()} null keys")
     dupes = keys[keys.duplicated(keep=False)]
     if len(dupes):
         raise ValueError(f"{len(dupes)} duplicate keys, e.g. {sorted(dupes.unique())[:3]}")
-    taken = set()
+    taken = set(taken or ())
     ids = {}
     for idx, key in keys.sort_values(kind='stable').items():
         i = key_id(key)
@@ -703,14 +717,15 @@ def conform(df: pd.DataFrame, tbl: Tbl) -> pd.DataFrame:
         elif dtype in ('bool', 'int8', 'int32', 'int64'):
             raise ValueError(f"{tbl}.{col}: non-nullable {dtype} column missing")
         else:
-            out[col] = pd.Series(pd.NA, index=df.index).astype(dtype)
+            out[col] = pd.Series(None, index=df.index, dtype=dtype)
     return out
 
 
 def resolve_crashes(crashes: pd.DataFrame, year: int, lookup: dict) -> pd.DataFrame:
     """One year's AASHTO crashes with resolvable `(cc, mc)`, plus `year`, `cc`,
-    `mc` and the natural key `ck` (`cc|mc|case|date`, suffixed `|k` for the
-    k-th repeat by `Crash ID`). Unresolvable rows are dropped (logged)."""
+    `mc`, the natural key `ck` (`cc|mc|case|date`, suffixed `|k` for the
+    k-th repeat by `Crash ID`) and `ckb`, the unsuffixed key of crashes that
+    don't share it (else null). Unresolvable rows are dropped (logged)."""
     cc_mc = [lookup_cc_mc(lookup, c, m) for c, m in zip(crashes['County'], crashes['Municipality'])]
     cc = pd.Series([x[0] for x in cc_mc], index=crashes.index, dtype='Int64')
     mc = pd.Series([x[1] for x in cc_mc], index=crashes.index, dtype='Int64')
@@ -737,6 +752,7 @@ def resolve_crashes(crashes: pd.DataFrame, year: int, lookup: dict) -> pd.DataFr
     c = c.sort_values(['_base', '_cid'])
     rank = c.groupby('_base').cumcount()
     c['ck'] = c['_base'].where(rank == 0, c['_base'] + '|' + rank.astype(str))
+    c['ckb'] = c['_base'].where(c.groupby('_base')['_base'].transform('size') == 1)
     n_repeats = (rank > 0).sum()
     if n_repeats:
         err(f"  {year}: {n_repeats:,} crashes repeat an earlier (cc, mc, case, date)")
@@ -745,8 +761,8 @@ def resolve_crashes(crashes: pd.DataFrame, year: int, lookup: dict) -> pd.DataFr
 
 def join_crashes(children: pd.DataFrame, crashes: pd.DataFrame) -> pd.DataFrame:
     """AASHTO child rows of `crashes` (resolved, with `id`), with the crash's
-    `year`, `ck` and `crash_db_id`. Children of dropped crashes are dropped."""
-    keys = crashes[['year', 'crash_id', 'ck', 'id']].rename(columns={'id': 'crash_db_id'})
+    `year`, `ck`, `ckb` and `crash_db_id`. Children of dropped crashes are dropped."""
+    keys = crashes[['year', 'crash_id', 'ck', 'ckb', 'id']].rename(columns={'id': 'crash_db_id'})
     return children.merge(keys, on=['year', 'crash_id'], how='inner', validate='many_to_one')
 
 
@@ -938,6 +954,104 @@ def crashes_frame(c: pd.DataFrame, vtc: pd.DataFrame) -> pd.DataFrame:
     return conform(out, 'crashes')
 
 
+# Legacy vehicle columns AASHTO lacks (model, year, colour, registration, …)
+LEGACY_VEHICLE_COLS = [
+    'ins_co', 'owner_state', 'model', 'color', 'vy', 'state', 'rm_by', 'damage_loc',
+    'cargo_type', 'cir1', 'cir2', 'ev1', 'ev2', 'ev3', 'ev4', 'oversize',
+]
+
+
+def make_key(s: pd.Series) -> pd.Series:
+    """Vehicle make for pairing legacy and AASHTO vehicles ('None' / '' → null)."""
+    m = s.astype('string').str.strip().str.upper()
+    return m.mask(m.isin(['', 'NONE']))
+
+
+def legacy_vehicles(years: tuple[int, ...]) -> Optional[pd.DataFrame]:
+    """The legacy per-table vehicles (`njdot/data/vehicles.parquet`) of
+    `years`' crashes, with the crash's natural key `ckb` (`cc|mc|case|date`,
+    as `resolve_crashes`; crashes sharing one are left out), `make_key` and
+    `LEGACY_VEHICLE_COLS`. None if no year has legacy crashes."""
+    lc = pd.read_parquet(CRASHES_PQT, columns=['year', 'cc', 'mc', 'case', 'dt'], filters=[('year', 'in', list(years))])
+    if lc.empty:
+        return None
+    lc = lc.dropna(subset=['cc', 'mc', 'case', 'dt'])
+    ckb = (
+        lc['cc'].astype('int64').astype(str) + '|' + lc['mc'].astype('int64').astype(str) + '|'
+        + lc['case'].astype(str).str.strip() + '|' + pd.to_datetime(lc['dt']).dt.strftime('%Y-%m-%d')
+    )
+    ckb = ckb[~ckb.duplicated(keep=False)]
+    lv = pd.read_parquet(
+        VEHICLES_PQT,
+        columns=['crash_id', 'make', *LEGACY_VEHICLE_COLS],
+        filters=[('crash_id', '>=', int(lc.index.min())), ('crash_id', '<=', int(lc.index.max()))],
+    )
+    lv = lv[lv['crash_id'].isin(ckb.index)].copy()
+    lv['ckb'] = lv['crash_id'].map(ckb)
+    lv['make_key'] = make_key(lv['make'])
+    return lv
+
+
+def with_legacy_vehicle_details(v: pd.DataFrame, legacy: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """`vehicle_frame` output, with `LEGACY_VEHICLE_COLS` from the legacy
+    vehicle of the same crash and make, where the crash (`ckb`) and the make
+    are each unique, on both sides. The two sources number a crash's vehicles
+    differently, so the make pairs them."""
+    if legacy is None:
+        return v
+    def unique_makes(df: pd.DataFrame) -> pd.DataFrame:
+        df = df[df['ckb'].notna() & df['make_key'].notna()]
+        return df[~df.duplicated(['ckb', 'make_key'], keep=False)]
+    a = unique_makes(v.assign(make_key=make_key(v['Vehicle Make']), _id=v.index))
+    lv = unique_makes(legacy)
+    pairs = a[['_id', 'ckb', 'make_key']].merge(lv[['ckb', 'make_key', *LEGACY_VEHICLE_COLS]], on=['ckb', 'make_key'], validate='one_to_one')
+    err(f"  vehicles: legacy details for {len(pairs):,} of {len(v):,} (same crash and make)")
+    out = v.copy()
+    details = pairs.set_index('_id')[LEGACY_VEHICLE_COLS]
+    for col in LEGACY_VEHICLE_COLS:
+        out[col] = details[col].reindex(out.index)
+    return out
+
+
+def with_njsp_fatals(out: pd.DataFrame, sp: pd.DataFrame) -> pd.DataFrame:
+    """DB crashes (`crashes_frame`), with NJSP fatals NJ DOT has no fatal
+    record of (`sp`, `njsp_residuals`), by `supplement_with_sp`'s rule
+    (`njsp_fatals`): a non-fatal crash NJSP's is becomes fatal with NJSP's
+    `tk`; the rest are added as `case='NJSP-<njsp_id>'` rows (no vehicles or
+    people; `road` is NJSP's location, the `*0` NJ DOT totals 0), with ids
+    after the AASHTO crashes'. Fatal victim counts get NJSP's killed by type
+    (added rows), and `uf` takes deaths they miss."""
+    upgrades, additions = njsp_fatals(out, sp)
+    err(f"  crashes: {len(sp)} NJSP fatals without an NJ DOT fatal: {len(upgrades)} upgrade a non-fatal crash, {len(additions)} added")
+    out = out.copy()
+    idx = upgrades['idx'].values
+    out.loc[idx, 'severity'] = 'f'
+    out.loc[idx, 'tk'] = upgrades['tk'].astype('int8').values
+    add = additions.reset_index(drop=True)
+    date = pd.to_datetime(add['dt']).dt.strftime('%Y-%m-%d')
+    case = 'NJSP-' + add['njsp_id'].astype(str)
+    keys = add['cc'].astype(str) + '|' + add['mc'].astype(str) + '|' + case + '|' + date
+    ids = assign_ids(keys, taken=set(out.index))
+    zero = pd.Series(0, index=add.index)
+    rows = pd.DataFrame({
+        'year': add['year'], 'cc': add['cc'], 'mc': add['mc'].astype('float64'), 'case': case,
+        'dt': pd.to_datetime(add['dt']), 'mc_dot': add['mc'], 'severity': 'f',
+        'tk0': zero, 'ti0': zero, 'pk0': zero, 'pi0': zero, 'alcohol': False, 'hazmat': False, 'tv': zero,
+        'road': add['hint'].mask(add['hint'] == ''), 'mp': add['mp'],
+        'cc0': add['cc'], 'mc0': add['mc'],
+        **{vc: zero for vc in VTC_COLS},
+        'tk': add['tk'], 'ti': zero, 'pk': add['pk'].fillna(0), 'pi': zero,
+    })
+    rows.index = pd.Index(ids.values, name='id')
+    rows = conform(rows, 'crashes')
+    out = pd.concat([out, rows])
+    added = pd.Series(out.index.isin(rows.index), index=out.index)
+    touched = added | pd.Series(out.index.isin(idx), index=out.index)
+    killed = add[VICTIM_KILLED].set_axis(rows.index).reindex(out.index)
+    fill_fatal_vtc(out, added, touched, killed)
+    return out
+
+
 def read_year(year: int, name: str, columns: list[str]) -> pd.DataFrame:
     df = pd.read_parquet(aashto_year_path(year, f'{name}.parquet'), columns=columns)
     df['year'] = year
@@ -959,16 +1073,21 @@ def build(
     crashes: pd.DataFrame,
     vehicles: Optional[pd.DataFrame] = None,
     persons: Optional[pd.DataFrame] = None,
+    sp: Optional[pd.DataFrame] = None,
+    legacy: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
     """`tbl`'s DB rows, from resolved `crashes` (with `id`) and the AASHTO
-    `vehicles` / `persons` rows (with `year`) it needs (`TBL_INPUTS`)."""
+    `vehicles` / `persons` rows (with `year`) it needs (`TBL_INPUTS`).
+    Crashes: plus NJSP's fatals (`sp`, `with_njsp_fatals`). Vehicles: plus
+    legacy details (`legacy`, `with_legacy_vehicle_details`)."""
     v = vehicle_frame(join_crashes(vehicles, crashes)) if vehicles is not None else None
     p = person_frame(join_crashes(persons, crashes)) if persons is not None else None
     if tbl == 'crashes':
         vtc = victim_counts(occupants_frame(p), pedestrians_frame(p))
-        return crashes_frame(crashes, vtc)
+        out = crashes_frame(crashes, vtc)
+        return with_njsp_fatals(out, sp) if sp is not None else out
     if tbl == 'vehicles':
-        return conform(v, 'vehicles')
+        return conform(with_legacy_vehicle_details(v, legacy), 'vehicles')
     if tbl == 'occupants':
         return conform(occupants_frame(p, v), 'occupants')
     if tbl == 'pedestrians':
@@ -985,7 +1104,9 @@ def load(tbl: Tbl, years: tuple[int, ...] = DB_YEARS) -> pd.DataFrame:
     inputs = TBL_INPUTS[tbl]
     vehicles = pd.concat([read_year(y, 'vehicles', VEHICLE_COLS) for y in years], ignore_index=True) if 'vehicles' in inputs else None
     persons = pd.concat([read_year(y, 'persons', PERSON_COLS) for y in years], ignore_index=True) if 'persons' in inputs else None
-    return build(tbl, crashes, vehicles=vehicles, persons=persons)
+    sp = njsp_residuals(NJSP_NJDOT_RESIDUALS, years) if tbl == 'crashes' else None
+    legacy = legacy_vehicles(years) if tbl == 'vehicles' else None
+    return build(tbl, crashes, vehicles=vehicles, persons=persons, sp=sp, legacy=legacy)
 
 
 def check_appendable(legacy: pd.DataFrame, extra: pd.DataFrame, tbl: str) -> None:
