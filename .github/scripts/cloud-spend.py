@@ -7,7 +7,9 @@ analytics times list prices (Workers Paid base, R2 storage and operations, Worke
 written and storage), because
 the account token can't read billing. Both cover the whole HCCS account (ctbk, njt, … as well as crashes).
 
-Compares spend through yesterday with spend through the day before, so it keeps no state: run it daily.
+AWS counts from the 1st of the month; Cloudflare from the start of its billing cycle (the 24th, `CF_CYCLE_DAY`), since
+its included usage (25B D1 rows read, …) resets then. Compares spend through yesterday with spend through the day
+before, so it keeps no state: run it daily.
 
 Env:
     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — Cloudflare analytics (read)
@@ -25,6 +27,9 @@ from calendar import monthrange
 from datetime import date, timedelta
 
 STEP = 10  # dollars
+# The HCCS Cloudflare account's billing cycle starts on this day of the month (dashboard → Billing → Billable usage:
+# the "Dec 2026" period is Nov 24–Dec 23).
+CF_CYCLE_DAY = 24
 
 # Cloudflare list prices (https://developers.cloudflare.com/r2/pricing/, …/workers/platform/pricing/)
 WORKERS_BASE = 5.00
@@ -83,9 +88,15 @@ def cf_usage(start: date, end: date) -> dict:
     return d['data']['viewer']['accounts'][0]
 
 
-def cf_cost(u: dict, start: date, end: date) -> tuple[float, dict[str, float]]:
-    """Estimated Cloudflare cost for `start` ≤ day < `end` (same month), and usage by project (name prefix)."""
-    days = monthrange(start.year, start.month)[1]
+def cf_cycle(day: date) -> tuple[date, int]:
+    """The start of the Cloudflare billing cycle containing `day`, and the cycle's length in days."""
+    start = day.replace(day=CF_CYCLE_DAY) if day.day >= CF_CYCLE_DAY else (day.replace(day=1) - timedelta(days=1)).replace(day=CF_CYCLE_DAY)
+    return start, monthrange(start.year, start.month)[1]
+
+
+def cf_cost(u: dict, start: date, end: date, days: int) -> tuple[float, dict[str, float]]:
+    """Estimated Cloudflare cost for `start` ≤ day < `end`, within one billing cycle of `days` days (the included
+    storage prorated, the rest whole), and usage by project (name prefix)."""
     frac = (end - start).days / days
     gb_days: dict[str, float] = {}
     for g in u['r2StorageAdaptiveGroups']:
@@ -147,22 +158,24 @@ def d1_rows_read(day: date) -> dict[str, int]:
     return out
 
 
-def spend(through: date, profile: str | None) -> dict:
-    """Month-to-date spend, through `through` inclusive."""
-    start = through.replace(day=1)
+def spend(through: date, profile: str | None, aws_start: date | None = None, cycle: tuple[date, int] | None = None) -> dict:
+    """Spend through `through` inclusive: AWS from `aws_start` (default: the 1st), Cloudflare from the start of
+    `cycle` (default: the billing cycle containing `through`)."""
     end = through + timedelta(days=1)
-    aws = aws_mtd(start, end, profile)
-    cf, parts = cf_cost(cf_usage(start, end), start, end)
-    return dict(through=str(through), aws=sum(aws.values()), aws_by_service=aws, cf=cf, cf_parts=parts, total=sum(aws.values()) + cf)
+    aws = aws_mtd(aws_start or through.replace(day=1), end, profile)
+    cf_start, cf_days = cycle or cf_cycle(through)
+    cf, parts = cf_cost(cf_usage(cf_start, end), cf_start, end, cf_days)
+    return dict(through=str(through), cf_start=str(cf_start), aws=sum(aws.values()), aws_by_service=aws, cf=cf, cf_parts=parts,
+                total=sum(aws.values()) + cf)
 
 
 def fmt(s: dict) -> str:
     top = sorted(s['aws_by_service'].items(), key=lambda kv: -kv[1])[:3]
     p = s['cf_parts']
     by = ', '.join(f'{k} ${v:.2f}' for k, v in sorted(p['storage_by_project'].items(), key=lambda kv: -kv[1])[:3])
-    return (f"HCCS cloud spend this month through {s['through']}: ${s['total']:.2f}\n"
-            f"• AWS ${s['aws']:.2f} (billed): {', '.join(f'{k} ${v:.2f}' for k, v in top if v >= .01) or 'nothing'}\n"
-            f"• Cloudflare ≈${s['cf']:.2f} (estimated from usage): Workers ${p['workers']:.2f}, R2 storage ${p['r2_storage']:.2f} "
+    return (f"HCCS cloud spend through {s['through']}: ${s['total']:.2f}\n"
+            f"• AWS ${s['aws']:.2f} this month (billed): {', '.join(f'{k} ${v:.2f}' for k, v in top if v >= .01) or 'nothing'}\n"
+            f"• Cloudflare ≈${s['cf']:.2f} this billing cycle, from {s['cf_start']} (estimated from usage): Workers ${p['workers']:.2f}, R2 storage ${p['r2_storage']:.2f} "
             f"({p['gb']:.0f} GB; {by}), R2 operations ${p['r2_ops']:.2f}, "
             f"D1 ${p['d1']:.2f} ({p['d1_rows_read'] / 1e9:.1f}B rows read, {p['d1_rows_written'] / 1e6:.1f}M written)")
 
@@ -185,7 +198,9 @@ def main() -> None:
     day = date.fromisoformat(args.date) if args.date else date.today() - timedelta(days=1)
     now = spend(day, args.aws_profile)
     print(fmt(now))
-    prev = spend(day - timedelta(days=1), args.aws_profile)['total'] if day.day > 1 else 0
+    # The same running totals a day earlier (AWS from the 1st, Cloudflare from its cycle's start), so a reset of either
+    # isn't read as a crossing.
+    prev = spend(day - timedelta(days=1), args.aws_profile, day.replace(day=1), cf_cycle(day))['total']
     crossed = int(now['total'] // STEP) > int(prev // STEP)
     err(f'previous day: ${prev:.2f}; passed a multiple of ${STEP}: {crossed}')
     if crossed and args.post:
