@@ -11,6 +11,6 @@ meta:
     deps:
       Crash.csv: cd50e08bf594eb03a4f2aadeffd2564a
     note: |
-      `normalize.py` writes 4 parquets in this dir. Only `crashes.parquet`
-      is `.dvc`-tracked here; `vehicles.parquet` / `persons.parquet` /
-      `issues.parquet` are generated as side-effects of the same cmd.
+      `normalize.py` writes 4 parquets in this dir: `crashes.parquet`,
+      `vehicles.parquet` and `persons.parquet` are `.dvc`-tracked (same cmd);
+      `issues.parquet` isn't.

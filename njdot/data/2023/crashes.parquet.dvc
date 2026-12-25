@@ -11,9 +11,9 @@ meta:
     deps:
       Crash.csv: df2388790112b398a553c0f67a0cf173
     note: |
-      `normalize.py` writes 4 parquets in this dir. Only `crashes.parquet`
-      is `.dvc`-tracked here; `vehicles.parquet` / `persons.parquet` /
-      `issues.parquet` are generated as side-effects of the same cmd.
+      `normalize.py` writes 4 parquets in this dir: `crashes.parquet`,
+      `vehicles.parquet` and `persons.parquet` are `.dvc`-tracked (same cmd);
+      `issues.parquet` isn't.
 
       The 2023 AASHTO export covers the same calendar year as the
       per-table `Atlantic2023Accidents.zip` etc., but uses

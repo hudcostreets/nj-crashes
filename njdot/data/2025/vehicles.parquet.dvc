@@ -3,3 +3,12 @@ outs:
   size: 11027698
   hash: md5
   path: vehicles.parquet
+meta:
+  computation:
+    cmd: cd ../../.. && njdot/aashto/normalize.py -y 2025 njdot/data/2025/Crash.csv
+    git_deps:
+      /njdot/aashto/normalize.py: 5b3b225cebf6711239ed8e2fdeadbba020e6ddd9
+    deps:
+      Crash.csv: cd50e08bf594eb03a4f2aadeffd2564a
+    note: |
+      Written by `normalize.py` with `crashes.parquet` (same cmd).
