@@ -585,7 +585,8 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             } as Trace
         })
 
-        // Add invisible trace for total (shows once in unified hover)
+        // Invisible trace for the total: in unified hover its text goes in the box's title (SVG backend; Plotly
+        // ignores `hoverplacement` and shows it as a row).
         if (!activeType) {
             traces.push({
                 type: "scatter",
@@ -599,7 +600,8 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     return scale(total, r.year)
                 }),
                 marker: { size: 0 },
-                hovertemplate: `<b>%{y:${yFmt}}</b><extra>Total</extra>`,
+                hoverplacement: 'title',
+                hovertemplate: `%{y:${yFmt}} total<extra></extra>`,
             } as Trace)
         }
 
