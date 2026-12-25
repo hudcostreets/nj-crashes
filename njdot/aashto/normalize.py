@@ -449,14 +449,18 @@ def dedup_crashes(
     written or geocoded. Keep the fullest: fatal (`Fatal Crash Indicator`
     'Y') first, then more killed (`Crash Fatality Count`, `Total Killed`),
     more injured, geocoded (`Latitude`), then the latest `Crash ID`. The
-    dropped rows' vehicles and persons go too. Rows without a case number or
-    time are kept as they are; so are same-case rows at different times.
+    dropped rows' vehicles and persons go too. Rows without a town, case
+    number or time are kept as they are; so are same-case rows at different
+    times.
 
     Returns `(crashes, vehicles, persons, dropped)`, `dropped` holding
     `(crash_id, kept_crash_id)` per dropped crash."""
     num = lambda col: pd.to_numeric(crashes[col], errors="coerce").fillna(0)
     case = crashes["Case Number"].str.strip()
-    keyed = case.notna() & (case != "") & crashes["Date & Time of Crash"].notna()
+    keyed = (
+        case.notna() & (case != "")
+        & crashes[["County", "Municipality", "Date & Time of Crash"]].notna().all(axis=1)
+    )
     ranked = pd.DataFrame({
         **{col: crashes[col] for col in DEDUP_KEY},
         "Case Number": case,

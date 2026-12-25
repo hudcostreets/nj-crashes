@@ -81,3 +81,19 @@ def test_not_duplicates():
         ['100', '100', '200', '200', '300', '300', '400', '400', '500', '500'],
         [],
     )
+
+
+def test_no_town_kept():
+    """Crashes without a County or Municipality aren't grouped (nor dropped)."""
+    rows = [
+        crash('100'),
+        crash('200', Municipality=None),
+        crash('300', Municipality=None),
+        crash('400', County=None),
+    ]
+    assert run(rows) == (
+        ['100', '200', '300', '400'],
+        ['100', '200', '300', '400'],
+        ['100', '100', '200', '200', '300', '300', '400', '400'],
+        [],
+    )
