@@ -27,6 +27,8 @@ Issue policy:
   - Warn (coerce + emit): literal `[object Undefined]` strings, vehicle
     columns with unexpected nesting (we coerce to first-N values
     matching vehicle_dim), unknown ambiguous shapes.
+  - Drop (emit `duplicate_crash`): a crash entered twice (same County,
+    Municipality, Case Number and time; `dedup_crashes`) keeps one row.
 
 The issue types are kept stable so the parquet can drive a per-column,
 per-issue dashboard for AASHTO/Numetric to triage.
@@ -433,6 +435,51 @@ def process_row(row_idx: int, row: list[str], header: list[str], acc: Acc):
         acc.persons.append(prec)
 
 
+DEDUP_KEY = ["County", "Municipality", "Case Number", "Date & Time of Crash"]
+
+
+def dedup_crashes(
+    crashes: pd.DataFrame,
+    vehicles: pd.DataFrame,
+    persons: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Drop crashes entered twice. `Crash.csv` has ~500 a year: rows with the
+    same County, Municipality, Case Number and `Date & Time of Crash` but
+    different `Crash ID`s, usually differing only in how the street was
+    written or geocoded. Keep the fullest: fatal (`Fatal Crash Indicator`
+    'Y') first, then more killed (`Crash Fatality Count`, `Total Killed`),
+    more injured, geocoded (`Latitude`), then the latest `Crash ID`. The
+    dropped rows' vehicles and persons go too. Rows without a case number or
+    time are kept as they are; so are same-case rows at different times.
+
+    Returns `(crashes, vehicles, persons, dropped)`, `dropped` holding
+    `(crash_id, kept_crash_id)` per dropped crash."""
+    num = lambda col: pd.to_numeric(crashes[col], errors="coerce").fillna(0)
+    case = crashes["Case Number"].str.strip()
+    keyed = case.notna() & (case != "") & crashes["Date & Time of Crash"].notna()
+    ranked = pd.DataFrame({
+        **{col: crashes[col] for col in DEDUP_KEY},
+        "Case Number": case,
+        "crash_id": crashes["crash_id"],
+        "fatal": crashes["Fatal Crash Indicator"] == "Y",
+        "cfc": num("Crash Fatality Count"),
+        "tk": num("Total Killed"),
+        "ti": num("Total Injured"),
+        "geocoded": crashes["Latitude"].notna() & (crashes["Latitude"] != ""),
+        "cid": pd.to_numeric(crashes["crash_id"], errors="raise"),
+    })[keyed]
+    ranked = ranked.sort_values(["fatal", "cfc", "tk", "ti", "geocoded", "cid"], ascending=False, kind="stable")
+    kept = ranked.groupby(DEDUP_KEY, sort=False)["crash_id"].transform("first")
+    is_dupe = ranked["crash_id"] != kept
+    dropped = pd.DataFrame({
+        "crash_id": ranked["crash_id"][is_dupe],
+        "kept_crash_id": kept[is_dupe],
+    }).sort_values("crash_id", key=lambda s: pd.to_numeric(s)).reset_index(drop=True)
+    gone = set(dropped["crash_id"])
+    keep = lambda df: df[~df["crash_id"].isin(gone)].reset_index(drop=True)
+    return keep(crashes), keep(vehicles), keep(persons), dropped
+
+
 @click.command()
 @click.option("-y", "--year", type=int, required=True)
 @click.option("-o", "--out-dir", type=click.Path(path_type=Path), default=Path(DOT_DATA))
@@ -483,6 +530,11 @@ def main(year: int, out_dir: Path, limit: int | None, strict: bool, csv_path: Pa
     crashes_df = coerce_object_to_str(pd.DataFrame(acc.crashes))
     vehicles_df = coerce_object_to_str(pd.DataFrame(acc.vehicles))
     persons_df = coerce_object_to_str(pd.DataFrame(acc.persons))
+    row_idxs = dict(zip(crashes_df["crash_id"], crashes_df["row_idx"]))
+    crashes_df, vehicles_df, persons_df, dropped = dedup_crashes(crashes_df, vehicles_df, persons_df)
+    for crash_id, kept_id in dropped.itertuples(index=False, name=None):
+        acc.issues.append(Issue(row_idxs[crash_id], crash_id, "(crash)", "duplicate_crash", f"same {', '.join(DEDUP_KEY)} as Crash ID {kept_id} (row {row_idxs[kept_id]}); dropped", ""))
+    err(f"Dropped {len(dropped):,} duplicate crashes (same {', '.join(DEDUP_KEY)}), with their vehicles and persons")
     issues_df = coerce_object_to_str(pd.DataFrame([i.__dict__ for i in acc.issues]))
 
     # Sanity: Crash IDs unique in crashes table
