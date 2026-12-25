@@ -15,7 +15,7 @@ tree-structured pruning at any coarser level; token order matches id order,
 so the same sort serves the D1 `cellid BETWEEN` scans. Pyramid shards sort by
 `(cellid, year)`.
 
-S2 replaced H3 here — see specs/s2-pyramid.md and specs/h3-removal.md. Also
+S2 replaced H3 here — see specs/done/s2-pyramid.md and specs/h3-removal.md. Also
 specs/cfw-cells-pipeline.md and specs/cfw-cells-api.md.
 """
 import json
@@ -104,7 +104,7 @@ def cells():
 @click.option('-s', '--shard-level', type=int, default=S2_SHARD_LEVEL_DEFAULT, show_default=True, help='S2 level to shard files by')
 def cells_raw(base_level: int, force: bool, out_dir: Path, shard_level: int):
     """Phase 1: tag crashes with an S2 cell id at `base_level`, sort, shard by
-    the `shard_level` parent (see specs/s2-pyramid.md)."""
+    the `shard_level` parent (see specs/done/s2-pyramid.md)."""
     base_res, shard_res = base_level, shard_level
     cell_name = f's2_l{base_res}'
     raw_dir = out_dir / 'raw' / cell_name
@@ -381,7 +381,7 @@ def cells_pyramid(base_level: int | None, force: bool, topk: int, levels: str | 
 
     One `s2_pyramid/s2_l{level}/{token}.parquet` per shard, cellid-sorted with
     `row_group_size` row-groups so the worker prunes to viewport row-groups by
-    cell range. See specs/s2-pyramid.md."""
+    cell range. See specs/done/s2-pyramid.md."""
     return _cells_pyramid_s2(base_level, force, topk, levels, out_dir, row_group_size, shard_level, sld_path)
 
 
@@ -478,7 +478,7 @@ def cells_db(base_level: int | None, force: bool, levels: str | None, out_dir: P
 
     Builds `cells-s2.db` with `cells_s2_l{level}(cellid TEXT PK, ...)` from
     `raw/s2_l{base}` — the source for the `CELLS_S2_DB` D1 binding that serves
-    every all-years `/v1/cells` request (see specs/s2-pyramid.md).
+    every all-years `/v1/cells` request (see specs/done/s2-pyramid.md).
     """
     return _cells_db_s2(base_level, force, levels, out_dir, sld_path)
 

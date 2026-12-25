@@ -1,4 +1,4 @@
-/** S2 cell math for the crash map (see `specs/s2-pyramid.md`). S2 is the
+/** S2 cell math for the crash map (see `specs/done/s2-pyramid.md`). S2 is the
  *  only grid the client speaks; the H3 helpers this module was written
  *  alongside are gone (`specs/h3-removal.md`).
  *
@@ -125,7 +125,7 @@ export const S2_TARGET_FACTOR: number = tuning.s2.targetFactor
  *  clamp and their level is set by this alone; statewide/street views run
  *  above it and see only `targetFactor`. Fitting them jointly is what let
  *  `njdot tune fit` move statewide finer without disturbing scoped views
- *  (see `specs/tune-preference-learning.md`). */
+ *  (see `specs/done/tune-preference-learning.md`). */
 export const S2_MIN_TARGET_PX: number = tuning.s2.minTargetPx
 
 /** Per-level nudge on the picker's effective edge length. Lets a single

@@ -1,6 +1,6 @@
 # NJSP FAUQStats snapshot Worker: captures NJSP's fatal-crash XMLs into Git on a
 # CF cron, dispatches the `daily` workflow, and posts dead-man alerts to Slack.
-# See `specs/njsp-snapshot-worker.md` (incl. deploy + secret commands).
+# See `specs/done/njsp-snapshot-worker.md` (incl. deploy + secret commands).
 name = "njsp-snapshot"
 main = "src/index.ts"
 compatibility_date = "2025-04-01"

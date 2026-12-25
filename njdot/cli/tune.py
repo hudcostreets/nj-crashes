@@ -3,7 +3,7 @@
 The `/tune/ab` page (`www/src/routes/TuneAbPage.tsx`) streams side-by-side
 S2-level comparisons and records a preference per pair into the `tune` D1
 (`picker_votes`, served at `$CELLS_API/v1/tune/votes`). This module is the
-offline half of that loop, per `specs/tune-preference-learning.md`: read the
+offline half of that loop, per `specs/done/tune-preference-learning.md`: read the
 corpus, summarize directional pressure, and grid-search `tuning.json`
 candidates against the recorded preferences.
 

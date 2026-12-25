@@ -13,7 +13,7 @@
 > - **Dropped `s9_r15`** — `pickCover` escalates to the finest published
 >   `shard_res` at deep zoom; `s9_r15` was 78k tiny files (~11 KB each, mostly
 >   parquet overhead) for negligible benefit over `s8_r15`. r15 = [s7, s8].
->   See `specs/pyramid-file-consolidation.md` for the broader s9-tier cleanup.
+>   See `specs/done/pyramid-file-consolidation.md` for the broader s9-tier cleanup.
 > - **Emitter parallelized** (`-j`, fork pool) + base-column trim to fix a
 >   `-j14` OOM (per-combo ~5.8 GB from the topK dict-list); settled on `-j6`.
 >   Added `cells push -q` (`--only-show-errors`).

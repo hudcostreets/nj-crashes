@@ -103,7 +103,7 @@ export default function App() {
                 {/* Bare `/{muni-slug}` convenience URL — resolves state-wide via
                     `muniKey` and redirects to `/c/{county}/{muni}` when unique;
                     picker when ambiguous; 404 with suggestions when nothing
-                    matches. See `specs/canonical-muni-slugs.md`. */}
+                    matches. See `specs/done/canonical-muni-slugs.md`. */}
                 <Route path="/:muniSlug" element={<MuniSlugRoute />} />
                 <Route path="*" element={<NotFound />} />
             </Routes>

@@ -4,7 +4,7 @@
  *  Collected by the `/tune/ab` page: each row is one side-by-side verdict
  *  on an S2-level pair, with the picker features and measured per-side
  *  cost that a learner conditions on. See
- *  `specs/tune-preference-learning.md`.
+ *  `specs/done/tune-preference-learning.md`.
  *
  *  Auth: reads are public (the corpus is not sensitive and the analysis
  *  wants to be shareable); writes require `Authorization: Bearer

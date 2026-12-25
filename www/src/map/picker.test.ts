@@ -7,7 +7,7 @@
  *  1. **Bins-per-viewport budget** (`autoCellPxTarget`) — solves for the
  *     cell diameter that yields ~`budget` bins filling a viewport of
  *     area `A_px`: `d_px = sqrt(A_px / budget)`. See
- *     `specs/autores-bins-budget.md`. Any drift in the formula → these
+ *     `specs/done/autores-bins-budget.md`. Any drift in the formula → these
  *     goldens flag it.
  *
  *  2. **The shipped tuning values** (`map/tuning.json`:

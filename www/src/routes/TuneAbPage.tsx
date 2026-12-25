@@ -9,7 +9,7 @@
  *  conditions on (viewport dims, zoom, mppx, clip-share-budgeted areaPx,
  *  per-side level/bins/bytes/latency, config snapshot) plus the choice.
  *  Fitting the corpus into picker thresholds happens offline (see
- *  `specs/tune-preference-learning.md`).
+ *  `specs/done/tune-preference-learning.md`).
  *
  *  v2.1 (same day): informed voting replaces blind — each side shows its
  *  level, px sizes, body/wire bytes, and load time (Ryan: "i'll want to

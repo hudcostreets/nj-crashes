@@ -1,6 +1,6 @@
 # NJSP snapshot Worker
 
-**Status**: implemented on branch `njsp-snapshot-cfw` (not deployed). Deploy steps: [Deploy](#deploy).
+**Status**: done. Deployed 2026-12-05 (version `28bbe435`); code on `main` (`7843c5e7f5`, `546c4aaae2`). Its hourly cron commits changed NJSP XMLs to `main` and dispatches the daily, e.g. `Refresh NJSP data (12/25)` at 16:07Z. Deploy steps: [Deploy](#deploy).
 
 **Motivation.** NJSP's fatal-crash XML (`FAUQStats{year}.xml`) is a mutable "as of" feed: each day's version is a snapshot of what NJSP had reported by then, and the project's reporting-delay work depends on having one per day. Today the only capture is the GHA daily (`.github/workflows/daily.yml`, cron `30 15 * * *`), whose first DVX stage (`njsp/data/refresh.dvc` → `njsp refresh_data --s3`) commits + pushes changed XMLs. Most daily failures happen after that stage, so the snapshot usually survives; but anything that breaks *before* it loses the day:
 

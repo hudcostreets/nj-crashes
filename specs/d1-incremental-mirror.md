@@ -123,4 +123,4 @@ Engine decision (build-vs-buy) is settled: **keep `d1-diff.py`**, **defer B**. R
 
 ## Status
 
-Draft — captures the design; not yet implemented. Cross-refs: `specs/done/d1-import-incremental.md` (predecessor, shipped), `api/scripts/d1-import.sh`, `api/scripts/d1-diff.py`, `nj_crashes/utils/sql.py` (the `make_pk`/index schema this would migrate), `specs/s3-to-r2-hccs.md` (the HCCS migration that seeds the child DBs fresh).
+Draft — captures the design; not yet implemented. Cross-refs: `specs/done/d1-import-incremental.md` (predecessor, shipped), `api/scripts/d1-import.sh`, `api/scripts/d1-diff.py`, `nj_crashes/utils/sql.py` (the `make_pk`/index schema this would migrate), `specs/done/s3-to-r2-hccs.md` (the HCCS migration that seeds the child DBs fresh).

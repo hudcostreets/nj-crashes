@@ -506,7 +506,7 @@ function buildShardUrl(
         severities: sevs,
     })
     // Combo path skips `maxCells` for now — worker supports it (see
-    // `specs/cells-api-combo-maxcells.md`) but wiring the client to
+    // `specs/done/cells-api-combo-maxcells.md`) but wiring the client to
     // actually use it requires a per-shard render path so
     // heterogeneously-coarsened shards don't force the whole viewport
     // to the coarsest returned res. Deferred followup.
@@ -622,7 +622,7 @@ export function useCellsApi(filter: CellsApiFilter | null):
         // viewport pruning happens server-side via `s2-range.ts`
         // row-group filtering. Bumping to `-s 6` or finer would motivate
         // a real S2 cover algorithm — deferred as an optimization (see
-        // `specs/s2-pyramid.md`).
+        // `specs/done/s2-pyramid.md`).
         const level = filter.resOverride != null
             ? filter.resOverride
             : pickS2LevelForPixels(filter.cellPxTarget ?? FALLBACK_PX_TARGET, filter.zoom, filter.viewportLat)

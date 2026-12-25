@@ -1,4 +1,4 @@
-"""nj-crashes AWS Batch + Fargate infra (see specs/reproc-infra-iac.md).
+"""nj-crashes AWS Batch + Fargate infra (see specs/done/reproc-infra-iac.md).
 
 Owns the `nj-crashes-*` namespace declaratively so `dvx.batch.submit(
 prefix=<jobdef>, queue='nj-crashes')` can run reproc jobs against it with

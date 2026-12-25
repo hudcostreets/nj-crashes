@@ -1,4 +1,4 @@
-# Full-DAG reproc image (specs/batch-reproc.md).
+# Full-DAG reproc image (specs/done/batch-reproc.md).
 #
 # Self-contained for now: python + uv + a shallow clone of this repo +
 # `uv sync`. Once dvx publishes its `dvx-batch` base image

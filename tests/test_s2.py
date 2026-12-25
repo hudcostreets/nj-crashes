@@ -1,4 +1,4 @@
-"""S2 cell-math validation (see `specs/s2-pyramid.md`, `njdot/s2.py`).
+"""S2 cell-math validation (see `specs/done/s2-pyramid.md`, `njdot/s2.py`).
 
 Pins the two invariants the whole S2 pipeline rests on:
 

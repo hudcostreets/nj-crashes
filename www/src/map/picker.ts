@@ -5,7 +5,7 @@
  *  from `(viewportAreaPx, budget, zoom, lat)` lives here so we can pin
  *  its behavior across viewport/mode sweeps in `picker.test.ts`.
  *
- *  Bins-per-viewport model (spec: `specs/autores-bins-budget.md`).
+ *  Bins-per-viewport model (spec: `specs/done/autores-bins-budget.md`).
  *  For a target of `budget` bins filling a viewport of `A_px` pixels,
  *  each cell has area `A_px / budget`; solving for the diameter gives
  *  `d = √(A_px / budget)` — with the packing constant folded into the
@@ -21,7 +21,7 @@ import { pickS2LevelForPixels, S2_MIN_TARGET_PX, S2_TARGET_FACTOR } from "./s2"
  *  and fill factor folded in; not "populated bins/vp" which is 10-30×
  *  smaller). Chosen so the embed viewport (1280×480 ≈ 614k px²) yields
  *  ~3.5 px per cell. Per spec, this is the swept param; `?bins=<N>` URL
- *  param overrides for A/B eval. See `specs/autores-bins-budget.md`. */
+ *  param overrides for A/B eval. See `specs/done/autores-bins-budget.md`. */
 export const BINS_BUDGET = 100000
 
 /** Target dot-radius (px) — smooth monotone curve in zoom.

@@ -1,4 +1,4 @@
-"""Year-end projections of NJSP fatalities per (geo, victim type), and their backtest (`specs/projection-model.md`).
+"""Year-end projections of NJSP fatalities per (geo, victim type), and their backtest (`specs/done/projection-model.md`).
 
 A projection, as of a date D in year Y, takes what NJSP had reported by D and estimates Y's final count. Every input
 is a feed snapshot replayed from `crash-log.parquet` (`feed_snapshot`), so a backtest sees exactly what

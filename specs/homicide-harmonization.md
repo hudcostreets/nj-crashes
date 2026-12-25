@@ -125,5 +125,5 @@ NJDOT crash records carry the investigating department: `pdc` (code), `pdn` (nam
 - [x] `njsp homicide_model` + backtest; `tests/test_homicide_model.py`.
 - [x] Pipeline stages; daily steps.
 - [x] `update_www_data` + chart, incl. town pages.
-- [ ] Review; then `dvx push` the new blobs and land on `main`.
+- [x] Review; then `dvx push` the new blobs and land on `main`.
 - [ ] Crashes ↔ police departments.

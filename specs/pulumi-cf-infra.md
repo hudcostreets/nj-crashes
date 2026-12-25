@@ -4,7 +4,7 @@ Bring the crashes **Cloudflare** stack (R2 + Workers + D1 + Pages + custom domai
 under Pulumi, then use it to stand up a canonical copy in the **HCCS** account —
 replacing the ad-hoc dashboard/wrangler + hand-edited-script cutover.
 
-Supersedes the manual playbook steps in [`s3-to-r2-hccs.md`](s3-to-r2-hccs.md) for
+Supersedes the manual playbook steps in [`s3-to-r2-hccs.md`](done/s3-to-r2-hccs.md) for
 crashes (that file's provisioned-resource coords + credential table still apply).
 
 ## References
@@ -13,7 +13,7 @@ crashes (that file's provisioned-resource coords + credential table still apply)
   + `.github/workflows/infra-drift.yml`. Cross-check ctbk's recent session/`tmp/pulumi-hccs-*`
   for standup gotchas before running `pulumi up`.
 - **crashes** already uses Pulumi for AWS: `batch/infra/` (`pulumi_aws`, Fargate
-  reproc; `specs/reproc-infra-iac.md`). This CF stack is separate.
+  reproc; `specs/done/reproc-infra-iac.md`). This CF stack is separate.
 - Provider: `pulumi-cloudflare >= 6.14.0` (has `R2Bucket`, `R2CustomDomain`,
   `R2BucketCors`, `R2ManagedDomain`, `R2BucketEventNotification`, `D1Database`).
 

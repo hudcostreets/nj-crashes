@@ -35,7 +35,7 @@ All comparisons below use the fixed parsers in
 ## Internal NJSP inconsistencies
 
 Documented in detail in
-[`specs/njsp-pdf-data-quality.md`](./njsp-pdf-data-quality.md). Summary:
+[`specs/done/njsp-pdf-data-quality.md`](./njsp-pdf-data-quality.md). Summary:
 
 - 2001–2005: 15 (year, month) cells where Section A's by-type totals do not
   match the per-crash listing in the same PDF. Totals often match; the

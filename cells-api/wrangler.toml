@@ -22,7 +22,7 @@ database_name = "cells-s2"
 database_id = "5f3f02b6-4ff6-439d-be66-a9d1436c649b"
 
 # Picker-tuning preference votes from `/tune/ab` (see `src/tune.ts`,
-# `sql/tune.sql`, `specs/tune-preference-learning.md`). Reads are public;
+# `sql/tune.sql`, `specs/done/tune-preference-learning.md`). Reads are public;
 # writes need the `TUNE_TOKEN` secret (`wrangler secret put TUNE_TOKEN`).
 [[d1_databases]]
 binding = "TUNE_DB"

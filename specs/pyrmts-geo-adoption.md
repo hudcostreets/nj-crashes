@@ -40,7 +40,7 @@ All exported from the `pyrmts-geo` index. Tests ported and re-grounded on `s2js`
 
 ## Step 2 — evaluate mixed-level covers + budgets for the two open perf specs
 
-`specs/autores-bins-budget.md` and `specs/cells-api-combo-maxcells.md` are both cell-budget problems, and pyrmts-geo has purpose-built machinery crashes hasn't looked at:
+`specs/done/autores-bins-budget.md` and `specs/done/cells-api-combo-maxcells.md` are both cell-budget problems, and pyrmts-geo has purpose-built machinery crashes hasn't looked at:
 
 - **`minimalCover(s2Index, cells, …)`** — optimal mixed-level cover DP (fine cells where data is dense, coarse where it isn't) vs the current uniform "drop one level, re-read, re-check" `maxCells` walk. Same budget, strictly better fidelity per byte. This is also the capability pyrmts closed on a synthetic fixture two weeks ago precisely because no consumer exercised it — crashes' viewport picker is the real workload.
 - **`PlanLimits` / `atomCount` / `PlanLimitError`** (pyrmts-geo planner, landed 2026-08-16) — query-cost preflight: reject/coarsen before reading, instead of discovering over-budget mid-decode (the l17+ 503s).

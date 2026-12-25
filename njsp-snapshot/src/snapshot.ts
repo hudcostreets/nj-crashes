@@ -1,7 +1,7 @@
 /**
  * One cron tick: capture changed NJSP FAUQStats XMLs into Git (mirroring
  * `njsp refresh_data`), dispatch the daily, and raise dead-man alerts.
- * See `specs/njsp-snapshot-worker.md`.
+ * See `specs/done/njsp-snapshot-worker.md`.
  */
 import { createHash } from 'node:crypto'
 

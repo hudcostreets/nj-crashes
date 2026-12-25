@@ -5,7 +5,7 @@ Status: draft, not started. Measured 2026-08-22 against the deployed worker
 
 ## Problem
 
-The bins budget (`BINS_BUDGET = 100_000`, `specs/autores-bins-budget.md`) is a
+The bins budget (`BINS_BUDGET = 100_000`, `specs/done/autores-bins-budget.md`) is a
 **render** budget with no **byte** budget attached. The picker is doing what it
 was told — keep cells ~1-5 px so the map stays legible — and the wire cost of
 that decision is unbounded:
@@ -132,8 +132,8 @@ Together those roughly halve the wide-zoom payload (l14 statewide: 5.97 MB →
 
 - `specs/labels-on-demand.md` — hover-fetch + background fill, which is how
   labels come *back* everywhere once they're off the critical path.
-- `specs/autores-bins-budget.md` — where `BINS_BUDGET` comes from. A byte
+- `specs/done/autores-bins-budget.md` — where `BINS_BUDGET` comes from. A byte
   budget alongside the bins budget is the natural follow-up: the preference
   corpus says statewide wants *more* bins (`njdot tune fit`), which is only
   affordable once a bin costs ~4 gz B instead of ~16.
-- `specs/tune-preference-learning.md` — the corpus that surfaced this.
+- `specs/done/tune-preference-learning.md` — the corpus that surfaced this.

@@ -1,4 +1,4 @@
-"""Backtest year-end projection models against final NJSP counts (`specs/projection-model.md`)."""
+"""Backtest year-end projection models against final NJSP counts (`specs/done/projection-model.md`)."""
 from click import option
 import pandas as pd
 from utz import err

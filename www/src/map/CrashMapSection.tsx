@@ -225,7 +225,7 @@ export function CrashMapSection({
     const [cellAutoUrl, setCellAutoUrl] = useUrlState("ha", boolParam)
     // Bins-per-viewport budget — target cell count that fills the map
     // canvas. Lower = coarser cells = fewer bins = faster /cells. The
-    // spec (`specs/autores-bins-budget.md`) sweeps {3k, 5k, 8k}; the
+    // spec (`specs/done/autores-bins-budget.md`) sweeps {3k, 5k, 8k}; the
     // module default lives in `picker.ts` (`BINS_BUDGET`). URL param
     // `?bins=<N>` for A/B eval via `/dev/ab`.
     const [binsUrl, setBinsUrl] = useUrlState("bins", optFloatParam(), { debounce: 100 })

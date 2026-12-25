@@ -2,7 +2,7 @@
  *
  *  Renders the map at each `(scenario, budget, viz)` cell, dumps PNGs
  *  under `test-results/map-budget/` and logs cells-api byte totals so
- *  we can pick a budget from evidence (spec: `specs/autores-bins-budget.md`).
+ *  we can pick a budget from evidence (spec: `specs/done/autores-bins-budget.md`).
  *
  *  Naming: `{scenario}-b{budget}-{viz}.png` — grouping by scenario
  *  makes it easy to eyeball "at this viewport, does dropping the

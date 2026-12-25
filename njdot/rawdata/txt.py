@@ -34,7 +34,7 @@ def extract_txt(
     DVC-tracked `.zip`) — `pqt` calls this when the txt is absent, so
     pqt stages are runnable on a fresh checkout where only the zip has
     been materialized (surfaced by the Batch-reproc container smokes,
-    `specs/batch-reproc.md`)."""
+    `specs/done/batch-reproc.md`)."""
     parent_dir = f'{DOT_DATA}/{year}'
     name = f'{parent_dir}/{region}{year}{table}'
     zip_path = f'{name}.zip'

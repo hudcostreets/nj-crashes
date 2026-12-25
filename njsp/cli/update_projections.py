@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Project year-end NJSP fatalities and write `projected.csv`.
 
-Model M3 (`njsp/projection.py`, `specs/projection-model.md`): deaths reported so far, scaled up for late reports, plus
+Model M3 (`njsp/projection.py`, `specs/done/projection-model.md`): deaths reported so far, scaled up for late reports, plus
 the deaths expected after today, from a 3-year baseline shrunk toward the parent geo's. Each count gets an 80% range
 (`<col>_lo`, `<col>_hi`).
 

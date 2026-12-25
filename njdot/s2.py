@@ -1,4 +1,4 @@
-"""S2 cell math for the crash-map's S2 grid (see `specs/s2-pyramid.md`).
+"""S2 cell math for the crash-map's S2 grid (see `specs/done/s2-pyramid.md`).
 
 Two derivation paths, kept in lock-step by `tests/test_s2.py`:
 

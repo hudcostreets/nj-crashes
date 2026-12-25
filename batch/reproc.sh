@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproc driver (specs/batch-reproc.md): run the repo's data DAG,
+# Reproc driver (specs/done/batch-reproc.md): run the repo's data DAG,
 # excluding side-effect stages (deploys, imports, notifications, and
 # fetch stages that mutate tracked inputs).
 #
