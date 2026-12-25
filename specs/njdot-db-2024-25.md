@@ -1,6 +1,6 @@
-# NJ DOT crash DBs: add 2024–25 (AASHTO)
+# NJ DOT crash DBs: 2023–25 from AASHTO
 
-**Status**: code, tests and DVX stages are on branch `njdot-db-2025`. Still to do: the Batch build and the D1 load (steps below).
+**Status**: 2024–25 (branch `njdot-db-2025`) is on `main` and loaded into D1. Branch `njdot-db-v2` makes the DBs agree with the charts: 2023 from AASHTO too, NJSP's fatals that NJ DOT lacks, and crashes entered twice counted once. Its Batch build and D1 dry run are done; the D1 load waits for review (see "v2" below).
 
 ## Problem
 
@@ -10,14 +10,14 @@ The site's NJ DOT counts (charts, cube) run through 2025, but the crash-level da
 
 ### Where the rows come from
 
-`njdot aashto db -t <tbl>` ([`to_njdot_db.py`]) writes `njdot/data/aashto_db_<tbl>.parquet`: AASHTO 2024–25 records in the legacy table's columns, dtypes and order, indexed by `id`. `njdot compute db -t <tbl>` (`write_db`) checks it with `check_appendable` and appends it after the legacy rows (`sql.write(appends=…)`, a second `to_sql(if_exists='append')`). The table's DDL therefore still comes from the legacy frame. The legacy rows are written exactly as before, and there's no concat copy, so peak memory is unchanged. `-A/--no-aashto` builds legacy-only.
+`njdot aashto db -t <tbl>` ([`to_njdot_db.py`]) writes `njdot/data/aashto_db_<tbl>.parquet`: AASHTO 2023–25 records in the legacy table's columns, dtypes and order, indexed by `id`. `njdot compute db -t <tbl>` (`write_db`) drops the legacy rows of those years (crashes by `year`, children by those crashes' ids), checks it with `check_appendable` and appends it after the legacy rows (`sql.write(appends=…)`, a second `to_sql(if_exists='append')`). The table's DDL therefore still comes from the legacy frame. The legacy rows are written exactly as before, and there's no concat copy, so peak memory is unchanged. `-A/--no-aashto` builds legacy-only.
 
 The legacy combined parquets (`njdot/data/<tbl>.parquet`) stay 2001–2023 on purpose: `agg`/`cube` already add AASHTO rows from `aashto_supplemented_*`, so adding them there would double-count.
 
 ### Which records
 
 - **Crashes**: AASHTO crashes whose `(County, Municipality)` resolves to `(cc, mc)` (`lookup_cc_mc`, as in `agg.load_combined`; the crash page's URL needs both). ≈0.2% don't resolve and are dropped (logged).
-- **NJ DOT's own records only**: the NJSP-only fatal rows that `supplement_with_sp.py` adds to the charts aren't NJ DOT records, so they're left out. Current residuals: **2024: 4 crashes / 4 deaths; 2025: 113 crashes / 119 deaths**. These shrink as NJ DOT reclassifies its own records.
+- **NJSP's fatals NJ DOT lacks**: an NJSP fatal is more reliable than NJ DOT's lack of one (NJ DOT's fatal records lag a year or two), so the DBs follow the charts (`supplement_with_sp.njsp_fatals`, see "v2" below).
 - **Vehicles**: `Unit Type == 'Vehicle'`. AASHTO also lists pedestrians, cyclists and personal conveyances as units, with copied vehicle fields.
 - **Occupants**: `Person Type` Driver or Passenger. `vehicle_id` is null when the person's unit isn't a DB vehicle (22 of 8,113 in the sample).
 - **Pedestrians**: `Person Type` Pedestrian or Pedalcyclist (`cyclist`).
@@ -35,7 +35,11 @@ Expected rows (full 2024+2025, before the ≈0.2% unresolved drop):
 
 ### 2023
 
-The legacy per-table 2023 stays in the DBs, and the AASHTO rows start at 2024. The site then has one known inconsistency: the charts use AASHTO's 2023 (248,328 resolved crashes, 574 strict-fatal), while the crash list and pages show legacy 2023 (247,697 crashes, 649 `severity='f'`, `tk` 680). The two releases disagree on 2023, and the legacy fatal definition is broader. This is unchanged from today; switching the DBs' 2023 to AASHTO would change legacy ids, which this change deliberately avoids.
+2023 comes from AASHTO, as in the charts. AASHTO 2023 has 248,493 crashes (248,328 with a resolvable town), 574 fatal with 606 killed: exactly NJSP's counts, and the matcher pairs every one. The legacy 2023 has 247,697 crashes, 649 `severity='f'` and `tk` 680, under NJ DOT's broader rule. On `(cc, mc, case, date)`, 245,643 crashes are in both; only 10 legacy crashes have no AASHTO crash with the same case number and date, so nothing at crash level needs merging.
+
+AASHTO's vehicles lack model, model year, colour, registration state, insurer and a few others (`LEGACY_VEHICLE_COLS`), which the legacy 2023 has for ~95% of vehicles and the crash page shows. The two releases number a crash's vehicles differently (about half reversed), so a 2023 AASHTO vehicle takes those columns from the legacy vehicle of the same crash (`cc|mc|case|date`) and make, where both are unique on both sides (`with_legacy_vehicle_details`): about 85% of vehicles.
+
+Lost for 2023: legacy-only person columns (occupants' and pedestrians' injury location and type, airbag, hospital; drivers' charges and birth dates). The crash page doesn't show them; the API's occupants endpoint returns `inj_loc`/`inj_type`, null for 2023 now as for 2024–25.
 
 ### IDs
 
@@ -43,7 +47,7 @@ AASHTO's `Crash ID` isn't stable. A re-ingestion moved most 2023–25 crashes to
 
 - `id = 2**52 + (BLAKE2b-64(key) mod 2**52)`, so every AASHTO id is in `[2**52, 2**53)`. That is above every legacy id (< 2**31), and still an exact JS number (the API and site read ids as numbers).
 - **Deterministic and re-download-stable**: the id depends only on the key, not on `Crash ID`, row order or which other crashes are present.
-- **Same-key repeats** (the same crash entered twice: 484 groups in 2024, 189 in 2025) are ranked by numeric `Crash ID` and suffixed `|1`, `|2`, …. If a re-download reverses their `Crash ID` order, the two copies swap ids. Both rows are kept, as the charts keep both.
+- **Same-key repeats**: crashes entered twice at the same time are one crash (`normalize.dedup_crashes`, in both the charts and the DBs). The rest (the same case number on the same day at different times: 8 in 2023, 26 in 2024, 37 in 2025) are ranked by numeric `Crash ID` and suffixed `|1`, `|2`, …. If a re-download reverses their `Crash ID` order, the two copies swap ids.
 - **Children** hash the crash's key plus `|v|<vn>`, `|o|<vn>|<on>`, `|p|<pn>` or `|d|<vn>`.
 - **Hash collisions** (≈3e-5 expected per table): keys are walked in sorted order, and a later key takes the next free id (wrapping). This is deterministic for a given key set.
 
@@ -78,15 +82,15 @@ No new column holds names, plates, licence numbers, birth dates or addresses (th
 
 ## DVX stages
 
-New placeholder stages (no output hash yet; `side_effect: false`, as in `cube.dvc`'s first commit):
-
 | stage | cmd | deps | `mem_gb` |
 |---|---|---|---:|
-| `njdot/data/aashto_db_crashes.parquet.dvc` | `njdot aashto db -t crashes -y 2024,2025` | 2024/25 `crashes`, `persons` + `cc2mc2mn.json` | 6 |
-| `njdot/data/aashto_db_vehicles.parquet.dvc` | `… -t vehicles …` | 2024/25 `crashes`, `vehicles` + `cc2mc2mn.json` | 4 |
-| `njdot/data/aashto_db_occupants.parquet.dvc` | `… -t occupants …` | 2024/25 `crashes`, `vehicles`, `persons` + `cc2mc2mn.json` | 6 |
-| `njdot/data/aashto_db_pedestrians.parquet.dvc` | `… -t pedestrians …` | 2024/25 `crashes`, `persons` + `cc2mc2mn.json` | 4 |
-| `njdot/data/aashto_db_drivers.parquet.dvc` | `… -t drivers …` | 2024/25 `crashes`, `vehicles`, `persons` + `cc2mc2mn.json` | 6 |
+| `njdot/data/aashto_db_crashes.parquet.dvc` | `njdot aashto db -t crashes -y 2023,2024,2025` | 2023–25 `crashes`, `persons`, `cc2mc2mn.json`, NJSP residuals | 6 |
+| `njdot/data/aashto_db_vehicles.parquet.dvc` | `… -t vehicles …` | 2023–25 `crashes`, `vehicles`, `cc2mc2mn.json`, legacy `crashes`, `vehicles` | 8 |
+| `njdot/data/aashto_db_occupants.parquet.dvc` | `… -t occupants …` | 2023–25 `crashes`, `vehicles`, `persons`, `cc2mc2mn.json` | 6 |
+| `njdot/data/aashto_db_pedestrians.parquet.dvc` | `… -t pedestrians …` | 2023–25 `crashes`, `persons`, `cc2mc2mn.json` | 4 |
+| `njdot/data/aashto_db_drivers.parquet.dvc` | `… -t drivers …` | 2023–25 `crashes`, `vehicles`, `persons`, `cc2mc2mn.json` | 6 |
+
+The child `.db` stages also depend on the legacy `crashes.parquet` (to find the replaced 2023 rows).
 
 Each stage's peak is ≈1–2 GB, measured by scaling a 0.7% sample. Each `www/public/njdot/<tbl>.db.dvc` gains a dep `/njdot/data/aashto_db_<tbl>.parquet: null`; `mem_gb` is unchanged, since the append adds at most ≈0.6 GB. All 10 stages are stale: the new ones have no output, and the `.db` stages have the new dep and changed `git_deps` (`njdot/cli/base.py`, `nj_crashes/utils/sql.py`). Nothing downstream depends on the `.db`s, so the daily doesn't rebuild them.
 
@@ -172,13 +176,25 @@ Laptop alternative: `infra/hccs-run bash api/scripts/d1-import.sh --inplace --dr
 
 Yes: [`d1-import-njdot.yml`] is a manual (`workflow_dispatch`) workflow. It uses the same HCCS `CF_HCCS_INFRA_TOKEN` as the daily and pulls the `.db`s anonymously from the public remote. It runs one DB at a time and deletes that DB's files before the next. `crashes` peaks at ≈7 GB of disk (new and prior `.db`, SQLite's temp b-tree for the `EXCEPT`, the ≈220 MB upsert SQL) and ≈3–4 GB of RAM in `d1-diff.py`. That fits a standard `ubuntu-24.04` runner after the disk-freeing step. It has to be on `main` before it can be dispatched. The daily's `api/d1-import.dvc` (`njsp-crashes cmymc`) is untouched by this; it becomes stale once, because `d1-import.sh` changed, and re-runs as a no-op diff.
 
+## v2
+
+Branch `njdot-db-v2`:
+
+1. **Crashes entered twice** (`normalize.dedup_crashes`): same County, Municipality, Case Number and time. Usually one copy is standardized and geocoded and the other raw; their counts agree. One is kept, in its fullest version (fatal first, then more killed, more injured, geocoded, then the latest `Crash ID`), and the others' vehicles and persons go too, each logged as a `duplicate_crash` issue. Groups: 738 in 2023, 458 in 2024, 152 in 2025. Since it's in `normalize`, the charts, the matcher and the DBs all drop them.
+2. **NJSP fatals NJ DOT lacks** (`supplement_with_sp.njsp_fatals`, used by both `aashto_supplemented_crashes` and `aashto_db_crashes`), for each NJSP fatal crash the matcher couldn't pair with an NJ DOT fatal, in AASHTO years:
+   - if NJ DOT has a non-fatal crash in the same town within a minute, and it's the only one and no other NJSP crash claims it, that crash becomes fatal with NJSP's `tk` (`njsp_id` set);
+   - otherwise a crash `case='NJSP-<njsp_id>'` is added, with NJSP's time, location (`road`) and killed by type, and no vehicles or people. Its id is hashed like the others' and avoids theirs.
+
+   In both, fatal victim counts that the person rows miss go in `uf`, so the fatal cells sum to `tk`. The matcher's residuals now carry `njsp_id`, local `dt` and killed by type.
+3. **2023 from AASHTO** (above).
+
+Legacy years (2008–2022) are unchanged: see the report for the NJSP-only fatals there.
+
 ## Open questions
 
 1. Confirm the NJTR-1 codes flagged above (`ttcz` 03/04, `None Visible` impact, `Non-Collision`).
 2. Is a ≈220 MB `wrangler d1 execute --file` into the live `crashes` DB OK? D1's import API may hold queries while it ingests; if that's a problem, split the upsert file.
-3. Should the DBs' 2023 switch to AASHTO, to match the charts? That changes 2023's ids and rows, and needs a full reload of 2023.
-4. Should the "same crash entered twice" repeats (≈670 over 2024–25) be deduped in both the DBs and the charts?
-5. Filling `pdn` for non-NJSP agencies needs a lookup from ORI to agency name.
+3. Filling `pdn` for non-NJSP agencies needs a lookup from ORI to agency name.
 
 [`to_njdot_db.py`]: ../njdot/aashto/to_njdot_db.py
 [`to_njdot_persons.py`]: ../njdot/aashto/to_njdot_persons.py
