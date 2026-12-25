@@ -1,5 +1,5 @@
 outs:
-- md5: 4846c69a84ea363f6c5a481447967a09
+- md5: b5fdd550896bffa6f58ef18511869263
   size: 403525632
   hash: md5
   path: cells-s2.db
@@ -10,5 +10,5 @@ meta:
       raw/s2_l21: 9ed97058dc51a6bfb64b1cfd3a9e9824
       s2-sld.parquet: dd686d467d7d4146a091b680f79067fc
     git_deps:
-      /njdot/cli/cells.py: d308c2c960bf43876fbaaf30973166cb47064bb2
-      /njdot/s2.py: 18b3290b93befcb93f8edcffeb141a8782ccfe7d
+      /njdot/cli/cells.py: be2c52ae2f7e86b25c88df6e19d4cc93ddf8caa0
+      /njdot/s2.py: 080b71045c9c627edabc1c2aef346cc8567a1f14
