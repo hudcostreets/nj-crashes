@@ -175,9 +175,7 @@ async function insert(db: D1Database, table: string, cols: string[], rows: Value
 
 /** Indexes the code relies on that production doesn't have yet. Each needs a one-off `CREATE INDEX` there; then
  *  re-run `scripts/d1-schemas.py` and drop it from here. */
-export const PENDING_INDEXES: Record<string, string[]> = {
-	crashes: [`CREATE INDEX year_cc_mc_case ON crashes(year, cc, mc, "case")`],
-}
+export const PENDING_INDEXES: Record<string, string[]> = {}
 
 export async function seed(env: Env, data: Data) {
 	const conditions = [1, 2, 3, 4, 5]

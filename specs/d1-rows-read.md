@@ -31,8 +31,7 @@ From the tk session (`~/c/hccs/tk`), 2026-12-23. The measurements are in `~/c/hc
   - **Daily:** `cloud-spend.py --post` (daily GHA) also posts when one D1 database reads more than 300M rows in a day (`D1_DAY_ALERT`; the account's 25B a month is about 830M a day). Dec 23: `crashes` 5.7B; Dec 24: 4.2B (both before step 1's deploy). `ctbk-gbfs` (another project) reads about 155M a day.
   - **Found by the tests: the crash page's lookup reads the whole town.** `WHERE year=? AND cc=? AND mc=? AND "case"=?` can use `cc_mc_severity_dt` only up to `(cc, mc)`: 189,760 rows for one Jersey City crash, on every crash-page view. The fix is an index on `(year, cc, mc, "case")`:
     - In `CRASH_IDXS` (`njdot/load.py`) on the NJ DOT DB branch, so rebuilt `crashes.db`s have it.
-    - Production needs a one-off `CREATE INDEX year_cc_mc_case` (the incremental import doesn't compare schemas): about 7.1M rows written, within the month's included 50M if nothing else writes much.
-    - Until then the test schema adds it (`PENDING_INDEXES` in `api/test/seed.ts`); after, re-run `d1-schemas.py` and drop it from there.
+    - Created in production 2026-12-25 with a one-off `CREATE INDEX` (the incremental import doesn't compare schemas): 10.0 s, inside D1's 30 s limit per statement; 7.09M rows written, 14.3M read; no request errors. One Jersey City crash page now reads 16 rows (was 22,369). The test schema is re-snapshotted, and `PENDING_INDEXES` (`api/test/seed.ts`) is empty, kept for the next index production lacks.
   - `/njsp/crashes/count` statewide reads the NJSP table (15,279 rows) per uncached view, about 1.4M rows a day in all, so it stays.
 - Steps 3 and 5: not started.
 
