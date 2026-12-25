@@ -4,8 +4,9 @@
  * point at (`/og/<kind>.png`; `specs/section-dogi.md`).
  *
  * `run_worker_first` (see `wrangler.toml`) sends everything but static data
- * here; hashed `/assets/*` and data files go straight to the asset server.
- * Anything that isn't HTML passes through.
+ * here; data files go straight to the asset server. Hashed `/assets/*` comes
+ * here only so a missing one is a 404 (`serveAsset`). Anything else that isn't
+ * HTML passes through.
  */
 import type { CC2MC2MN } from '../src/county'
 import { ogMeta, pageView, SITE_DESCRIPTION, SITE_NAME, type OgMeta } from './og/routes'
@@ -67,9 +68,20 @@ async function resolveOgMeta(url: URL, env: Env): Promise<OgMeta> {
     return staticMeta(url)
 }
 
+/** A hashed build file, or a 404 nothing caches. The asset server answers a missing file with `index.html` (the SPA
+ *  fallback), and `_headers` marks every `/assets/*` response `immutable` for a year: a browser asking for a new chunk
+ *  before a deploy reached its edge, or a tab left open across a deploy asking for an old one, would keep HTML as that
+ *  chunk. */
+async function serveAsset(request: Request, env: Env): Promise<Response> {
+    const response = await env.ASSETS.fetch(request)
+    if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
+    return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } })
+}
+
 export default {
     async fetch(request, env, ctx): Promise<Response> {
         const url = new URL(request.url)
+        if (url.pathname.startsWith('/assets/')) return serveAsset(request, env)
         if (url.pathname.startsWith('/og/') && url.pathname.endsWith('.png')) {
             return serveCard(request, env, ctx)
         }

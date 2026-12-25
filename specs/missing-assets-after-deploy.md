@@ -2,6 +2,13 @@
 
 From the tk session (`~/c/hccs/tk`), 2026-12-22. hbt found and fixed this in [`b443186`][hbt fix], and crashes is set up the same way.
 
+**Status:** implemented as specified (2026-12-25); waiting for the production check after the next deploy, then `specs/done/`.
+- `www/wrangler.toml` runs the Worker first for `/assets/*`. `serveAsset` in `www/worker/index.ts` answers a missing file with a 404 (`text/plain`, `no-store`). The `vite:preloadError` reload is in `www/src/main.tsx`.
+- `www/e2e/assets.spec.ts`: the two acceptance tests, using `/harmonization`'s lazy chunk. They skip against the Vite dev server (no Worker, no hashed files), so CI's `legend-ux` run doesn't run them. Run them against a build with `PLAYWRIGHT_BASE_URL=<url> npx playwright test e2e/assets.spec.ts`.
+- Verified on the dev tier (`./deploy-worker.sh dev`): both tests pass; the entry script is still `text/javascript` with the year-long `immutable` header; OG meta, including the region description, matches production. Against production, without the fix, both fail: the missing file is a 200 `text/html` marked `immutable`, and the page stays blank.
+- No `await-deploy.sh`: nothing tests production right after a deploy here (`ci.yml`'s e2e runs on the Vite dev server; `deploy.dvc` has no smoke run).
+- Cost: `crashes-www` serves about 7,100 Worker requests a day. Build files add at most about ten per first page load (browsers cache them), so at most about 2M requests a month, under $1.
+
 ## Context
 
 Two settings combine badly:

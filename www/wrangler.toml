@@ -16,15 +16,15 @@ binding = "ASSETS"
 # Unknown paths get `index.html` with a 200 (Pages served the `404.html` copy
 # of it with a 404).
 not_found_handling = "single-page-application"
-# Everything but static files runs the Worker first: SPA pages (for OG-meta
-# rewriting; `/:muniSlug` can't be enumerated) and the OG cards
-# (`/og/<kind>.png`). Hashed `/assets/*` and data files go to the asset server
-# directly. (`/njsp/:county` is a page, `/njsp/*.parquet` etc. are data, hence
-# the extension pattern.) Anything else that isn't HTML passes through the
-# Worker untouched.
+# Everything but static data runs the Worker first: SPA pages (for OG-meta
+# rewriting; `/:muniSlug` can't be enumerated), the OG cards
+# (`/og/<kind>.png`), and hashed `/assets/*`, so a missing build file is a 404
+# rather than `index.html` (which `_headers` would mark immutable for a year).
+# Data files go to the asset server directly. (`/njsp/:county` is a page,
+# `/njsp/*.parquet` etc. are data, hence the extension pattern.) Anything else
+# that isn't HTML passes through the Worker untouched.
 run_worker_first = [
     "/*",
-    "!/assets/*",
     "!/_fonts/*",
     "!/census/*",
     "!/data/*",
