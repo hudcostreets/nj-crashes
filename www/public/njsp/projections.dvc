@@ -5,7 +5,7 @@ meta:
       /njsp/data/crashes.parquet: bbaef73e5099555cd6e8bb6f7eaa6a7c
       /njsp/data/crash-log.parquet: 1674d7043e49d89cf72d60b099828807
     git_deps:
-      /njsp/cli/update_projections.py: 81204ecb6c6f5f8db73ed8e475a34d26c2bfed8c
+      /njsp/cli/update_projections.py: 7772d7f3fdd6a7bdb9586fc9c5912d4bc5f5e152
       /njsp/ytd.py: abbc926437ba5b05e2c95f94136eb5de7f6705d6
       /njsp/ytc.py: eca063a0ff9697eac7b29adec16c0d6d3c131cd2
-      /njsp/projection.py: e42df313ccdb9b526c5aefa37ccf5d298ae23953
+      /njsp/projection.py: efaff11707f0dd81d1431f8d57e56620e7516ab7
