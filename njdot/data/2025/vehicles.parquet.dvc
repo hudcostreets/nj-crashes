@@ -1,13 +1,13 @@
 outs:
-- md5: b2e6d80ce5275d8165494af61733eeef
-  size: 11027698
+- md5: 86f5f2186720c5b14c3876698ab209c4
+  size: 11041672
   hash: md5
   path: vehicles.parquet
 meta:
   computation:
     cmd: cd ../../.. && njdot/aashto/normalize.py -y 2025 njdot/data/2025/Crash.csv
     git_deps:
-      /njdot/aashto/normalize.py: 5b3b225cebf6711239ed8e2fdeadbba020e6ddd9
+      /njdot/aashto/normalize.py: b513657399b2d02bfa3c877d766a43aa7c575471
     deps:
       Crash.csv: cd50e08bf594eb03a4f2aadeffd2564a
     note: |

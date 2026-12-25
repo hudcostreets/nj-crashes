@@ -1,16 +1,16 @@
 outs:
-- md5: 372d541848b2252a1552a339c234c45a
-  size: 37297614
+- md5: f7ee5269f60c62051254041c93ded80c
+  size: 37236610
   hash: md5
   path: aashto_supplemented_crashes.parquet
 meta:
   computation:
     cmd: njdot aashto supplement
     deps:
-      aashto_combined_crashes.parquet: 95ed2b9757071fb25ecdb9a46a15481a
-      /njsp/data/njsp_njdot_residuals.parquet: 0ae19b221f3726173724f9f68a1a3900
-      aashto_supplemented_occupants.parquet: 12d2f98cfe0f8a0129b4d31001062a88
-      aashto_supplemented_pedestrians.parquet: cfd9aca8de486c9bca8f982e26aae5ce
+      aashto_combined_crashes.parquet: 4ad442e7da7e7ab9c2557440e4d23171
+      /njsp/data/njsp_njdot_residuals.parquet: a9aa8cfd129a7ad855be23e23b522462
+      aashto_supplemented_occupants.parquet: 1d926bb773542000971adc2ba812330f
+      aashto_supplemented_pedestrians.parquet: 1cc58151fd5489d820d6b2f7c096133c
     git_deps:
-      /njsp/match_njdot.py: d4b8b82ad7456ad4f2ee0cee7d99a8600b77665a
-      /njdot/aashto/supplement_with_sp.py: 65a9d314d82f0dd771af82df66500d6863cc673c
+      /njsp/match_njdot.py: ba823f58619c608edb13b3e95b4c23802a88510f
+      /njdot/aashto/supplement_with_sp.py: 558655506b9bf72d474a181537722c9b1fdf4b36
