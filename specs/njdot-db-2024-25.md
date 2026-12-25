@@ -189,7 +189,34 @@ Branch `njdot-db-v2`:
 3. **2023 from AASHTO** (above).
 4. **Crash-page index** `year_cc_mc_case` (`CRASH_IDXS`): the API's `/njdot/crash` lookup (`WHERE year=? AND cc=? AND mc=? AND "case"=? ORDER BY id LIMIT 1`) searched `cc_mc_severity_dt` on `(cc, mc)` only, reading every crash in the town (189,760 rows for one Jersey City crash). The incremental D1 import doesn't create indexes, so production needs a one-off `CREATE INDEX year_cc_mc_case ON crashes(year, cc, mc, "case")`.
 
-Legacy years (2008–2022) are unchanged: see the report for the NJSP-only fatals there.
+Legacy years (2008–2022) are unchanged. They have 533 NJSP-only fatal crashes (556 deaths). 244 of them have exactly one non-fatal NJ DOT crash in the same town within a minute (upgrade candidates) and 18 have several. 10 have an NJ DOT fatal within a minute that the matcher left unpaired. 180 have no NJ DOT crash within an hour; 28 of those have an unmatched NJ DOT fatal in the same county within 3 days, which may be matcher misses.
+
+Results (Batch job `njdot-db-v2`; DB rows with a resolved town):
+
+| year | DB crashes | fatal | killed | before |
+|---|---:|---:|---:|---|
+| 2023 | 247,590 | 574 | 606 | legacy: 247,697 / 649 / 680 |
+| 2024 | 264,865 | 648 | 685 | 265,314 / 644 / 681 |
+| 2025 | 260,734 | 553 | 588 | 260,784 / 441 / 470 |
+
+- NJSP fatals: 2024 had 4 added; 2025 had 9 upgraded (10 deaths) and 103 added (108 deaths).
+- Duplicates dropped: 738 in 2023, 453 in 2024 and 153 in 2025. None changed the fatal counts. Injured fell by 239, 193 and 40.
+- Charts: crashes fell by 738, 453 and 163; 2025's fatal crashes and deaths each fell by 1 (an NJSP fatal the matcher now pairs).
+- 2023 vehicles: model, year, colour and registration state come from the legacy vehicles for 403,533 of 478,583 (84%).
+- `crashes.db` is 2.43 GB, up 186.6 MB (+8.3%) for `year_cc_mc_case`.
+
+D1 dry run (`d1-import-njdot.yml`, branch `njdot-db-v2`):
+
+| table | delete | upsert | rows written (× (1 + indexes)) |
+|---|---:|---:|---:|
+| vehicles | 469,504 | 479,101 | ≈1.90M |
+| occupants | 607,393 | 537,559 | ≈2.29M |
+| pedestrians | 7,683 | 7,060 | ≈0.03M |
+| crashes | 248,801 | 248,195 | ≈1.49M (≈1.99M once `year_cc_mc_case` exists) |
+| **total** | | | **≈5.7M (≈6.2M)** |
+
+Creating `year_cc_mc_case` in production writes about one row per crash (≈7.1M).
+
 
 ## Open questions
 
