@@ -1,0 +1,3 @@
+CREATE TABLE _metadata (source_md5 TEXT, imported_at TEXT, source_path TEXT);
+CREATE TABLE "vehicles" ("id" INTEGER PRIMARY KEY, "crash_id" INTEGER, "vn" SMALLINT, "ins_co" SMALLINT, "owner_state" TEXT, "make" TEXT, "model" TEXT, "color" TEXT, "vy" SMALLINT, "state" TEXT, "rm_by" SMALLINT, "impact_loc" SMALLINT, "damage_loc" SMALLINT, "type" SMALLINT, "use" TEXT, "cargo_type" SMALLINT, "cir1" SMALLINT, "cir2" SMALLINT, "dir" SMALLINT, "act" SMALLINT, "ev1" SMALLINT, "ev2" SMALLINT, "ev3" SMALLINT, "ev4" SMALLINT, "oversize" SMALLINT, "hit_run" BOOLEAN, "departure" SMALLINT, "damage" SMALLINT, "ev" SMALLINT);
+CREATE INDEX crash_id ON vehicles(crash_id);

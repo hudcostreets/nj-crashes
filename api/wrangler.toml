@@ -38,6 +38,14 @@ port = 51894
 [vars]
 CORS_ORIGIN = "*"
 
+# Workers Logs, for the requests `handle` logs past `LOG_ROWS_READ` D1 rows read (`specs/d1-rows-read.md` step 4).
+# Invocation logs off, so only those lines are stored.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
+
 # Dev tier: `wrangler deploy --env dev` → `crashes-api-dev`, served at
 # `crashes-api-dev.hccs.dev` (domain via `infra/`) for `dev.crashes.hccs.dev`.
 # New worker code against the *prod* D1s (read-only API). Wrangler doesn't

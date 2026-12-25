@@ -12,9 +12,13 @@
  *   GET /njdot/victim-severity?cc=&mc=
  *   GET /njsp/crashes?cc=&mc=&yearFrom=&yearTo=&types=&page=&limit=
  *   GET /njsp/crashes/count?cc=&mc=&yearFrom=&yearTo=&types=
+ *
+ * Every response carries `X-D1-Rows-Read`: the D1 rows its queries read (`rows-read.ts`).
  */
 
-interface Env {
+import { RowsRead } from "./rows-read"
+
+export interface Env {
 	CRASHES_DB: D1Database
 	VEHICLES_DB: D1Database
 	OCCUPANTS_DB: D1Database
@@ -29,6 +33,7 @@ function corsHeaders(env: Env): HeadersInit {
 		"Access-Control-Allow-Origin": env.CORS_ORIGIN,
 		"Access-Control-Allow-Methods": "GET, OPTIONS",
 		"Access-Control-Allow-Headers": "Content-Type",
+		"Access-Control-Expose-Headers": "X-D1-Rows-Read",
 		"Content-Type": "application/json",
 	}
 }
@@ -130,6 +135,31 @@ function njspWhere(
 
 	const clause = conditions.length ? conditions.join(" AND ") : "1=1"
 	return { clause, params }
+}
+
+/** A request past this many D1 rows read is logged, with each query's count. A page's own requests read at most about
+ *  25k (a month of crashes statewide, `/njdot/crashes/count?after=`). */
+export const LOG_ROWS_READ = 50_000
+
+/** Answer `request`, counting the D1 rows read (`X-D1-Rows-Read`; logged past `LOG_ROWS_READ`). */
+export async function handle(request: Request, env: Env): Promise<Response> {
+	const rows = new RowsRead()
+	const metered: Env = {
+		...env,
+		CRASHES_DB: rows.wrap(env.CRASHES_DB),
+		VEHICLES_DB: rows.wrap(env.VEHICLES_DB),
+		OCCUPANTS_DB: rows.wrap(env.OCCUPANTS_DB),
+		PEDESTRIANS_DB: rows.wrap(env.PEDESTRIANS_DB),
+		CMYMC_DB: rows.wrap(env.CMYMC_DB),
+		NJSP_CRASHES_DB: rows.wrap(env.NJSP_CRASHES_DB),
+	}
+	const response = await handleRequest(request, metered)
+	response.headers.set("X-D1-Rows-Read", String(rows.total))
+	if (rows.total > LOG_ROWS_READ) {
+		const url = new URL(request.url)
+		console.warn(JSON.stringify({ msg: "d1 rows read", path: url.pathname, search: url.search, rows_read: rows.total, queries: rows.queries }))
+	}
+	return response
 }
 
 async function handleRequest(request: Request, env: Env): Promise<Response> {
@@ -351,7 +381,7 @@ export default {
 		if (hit) return hit
 		let response: Response
 		try {
-			response = await handleRequest(request, env)
+			response = await handle(request, env)
 		} catch (e) {
 			const message = e instanceof Error ? e.message : "Internal error"
 			return Response.json({ error: message }, { status: 500, headers: corsHeaders(env) })

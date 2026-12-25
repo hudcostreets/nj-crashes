@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""HCCS cloud spend this month (AWS + Cloudflare), and a Slack post each time it passes a multiple of $10.
+"""HCCS cloud spend this month (AWS + Cloudflare), and a Slack post each time it passes a multiple of $10, or a D1
+database reads more than `D1_DAY_ALERT` rows in a day.
 
 AWS is the billed amount (Cost Explorer, net of credits). Cloudflare is an estimate: usage from its GraphQL
 analytics times list prices (Workers Paid base, R2 storage and operations, Workers requests and CPU, D1 rows read and
@@ -17,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from argparse import ArgumentParser
 from calendar import monthrange
@@ -35,6 +37,9 @@ W_CPU_MS, W_CPU_FREE = .02 / 1e6, 30e6
 D1_READ, D1_READ_FREE = .001 / 1e6, 25e9
 D1_WRITE, D1_WRITE_FREE = 1.00 / 1e6, 50e6
 D1_GB_MONTH, D1_FREE_GB = .75, 5
+# Rows one D1 database may read in a day before a Slack post. The account's 25B a month is about 830M a day; one
+# forced index on the crashes API's count read 1.6B a day in Dec 2026 (`specs/d1-rows-read.md`).
+D1_DAY_ALERT = 300e6
 R2_FREE_OPS = {'DeleteObject', 'DeleteObjects', 'DeleteBucket', 'AbortMultipartUpload'}
 R2_CLASS_B = {'HeadBucket', 'HeadObject', 'GetObject', 'UsageSummary', 'GetBucketEncryption', 'GetBucketLocation',
               'GetBucketCors', 'GetBucketLifecycleConfiguration'}
@@ -114,6 +119,34 @@ def cf_cost(u: dict, start: date, end: date) -> tuple[float, dict[str, float]]:
                                               d1_rows_written=rows_written, gb=sum(gb_days.values()) / max(1, (end - start).days), storage_by_project=by)
 
 
+def d1_rows_read(day: date) -> dict[str, int]:
+    """Rows read on `day` per D1 database, by name (by id if the token can't list databases)."""
+    q = '''query($a: String!, $s: Date!, $e: Date!) { viewer { accounts(filter: {accountTag: $a}) {
+      d1AnalyticsAdaptiveGroups(limit: 10000, filter: {date_geq: $s, date_lt: $e}) { sum { rowsRead } dimensions { databaseId } }
+    } } }'''
+    body = json.dumps(dict(query=q, variables=dict(a=os.environ['CLOUDFLARE_ACCOUNT_ID'], s=str(day), e=str(day + timedelta(days=1))))).encode()
+    req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=body, headers={
+        'Authorization': f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}", 'Content-Type': 'application/json'})
+    d = json.load(urllib.request.urlopen(req, timeout=60))
+    if d.get('errors'):
+        raise RuntimeError(f"Cloudflare GraphQL: {[e.get('message') for e in d['errors']]}")
+    names = {}
+    req = urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID']}/d1/database?per_page=1000",
+                                 headers={'Authorization': f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"})
+    try:
+        names = {db['uuid']: db['name'] for db in json.load(urllib.request.urlopen(req, timeout=60))['result']}
+    except urllib.error.HTTPError as e:
+        # Listing needs "D1 Read", which an analytics-only token lacks; the alert still works, naming ids.
+        if e.code != 403:
+            raise
+        err('D1 database names: the token lacks D1 Read; naming databases by id')
+    out: dict[str, int] = {}
+    for g in d['data']['viewer']['accounts'][0]['d1AnalyticsAdaptiveGroups']:
+        name = names.get(g['dimensions']['databaseId'], g['dimensions']['databaseId'])
+        out[name] = out.get(name, 0) + g['sum']['rowsRead']
+    return out
+
+
 def spend(through: date, profile: str | None) -> dict:
     """Month-to-date spend, through `through` inclusive."""
     start = through.replace(day=1)
@@ -147,7 +180,7 @@ def main() -> None:
     ap = ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('-d', '--date', help='last day to count (default: yesterday, UTC)')
     ap.add_argument('-p', '--aws-profile', help='AWS CLI profile (default: env credentials)')
-    ap.add_argument('-P', '--post', action='store_true', help=f'post to Slack if spend passed a multiple of ${STEP} that day')
+    ap.add_argument('-P', '--post', action='store_true', help=f'post to Slack if spend passed a multiple of ${STEP} that day, or a D1 database read more than {D1_DAY_ALERT / 1e6:.0f}M rows')
     args = ap.parse_args()
     day = date.fromisoformat(args.date) if args.date else date.today() - timedelta(days=1)
     now = spend(day, args.aws_profile)
@@ -157,6 +190,13 @@ def main() -> None:
     err(f'previous day: ${prev:.2f}; passed a multiple of ${STEP}: {crossed}')
     if crossed and args.post:
         slack(f"Passed ${int(now['total'] // STEP) * STEP}. " + fmt(now))
+    reads = d1_rows_read(day)
+    err(f"D1 rows read on {day}: {', '.join(f'{k} {v / 1e6:,.1f}M' for k, v in sorted(reads.items(), key=lambda kv: -kv[1]))}")
+    over = {k: v for k, v in reads.items() if v > D1_DAY_ALERT}
+    if over and args.post:
+        slack(f"D1 rows read on {day} passed {D1_DAY_ALERT / 1e6:.0f}M: "
+              + ', '.join(f'{k} {v / 1e6:,.0f}M' for k, v in sorted(over.items(), key=lambda kv: -kv[1]))
+              + ". Find the query with `wrangler d1 insights <db> --timePeriod 1d --sortBy reads`.")
 
 
 if __name__ == '__main__':
