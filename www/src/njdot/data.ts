@@ -89,8 +89,8 @@ export type VTCMeasures = {
 }
 
 // Vehicle damage tiers (NJTR-1 "Extent of Damage"). Data starts 2017 — all
-// pre-2017 vehicles land in `vdu` (Unknown). No coverage for 2023+ either
-// (AASHTO has no vehicles supplement yet — see specs/done/vehicle-facets.md).
+// pre-2017 vehicles land in `vdu` (Unknown). 2023+ comes from the AASHTO
+// vehicles supplement (specs/done/vehicle-facets.md phase 4).
 export type Damage = 'vdx' | 'vdo' | 'vdm' | 'vdn' | 'vdu'
 export const Damages: Damage[] = ['vdx', 'vdo', 'vdm', 'vdn', 'vdu']  // stack order: disabling → unknown
 export const DamageLabels: Record<Damage, string> = {
@@ -105,7 +105,7 @@ export const DamageDefs: Record<Damage, string> = {
     vdo: 'Moderate / Functional damage (code 3): vehicle is damaged in a way that affects operation, but is not disabling.',
     vdm: 'Minor damage (code 2): cosmetic / superficial damage that does not affect operation.',
     vdn: 'No damage (code 1): no visible damage reported.',
-    vdu: 'Unknown: damage tier missing (NJDOT only started reporting per-vehicle damage in 2017; all earlier vehicles land here. AASHTO 2023+ has no vehicles table yet, so those years are also entirely Unknown).',
+    vdu: 'Unknown: damage tier missing (NJDOT only started reporting per-vehicle damage in 2017; all earlier vehicles land here).',
 }
 export const DamageColors: Record<Damage, string> = {
     vdx: '#EF553B',  // red — totaled

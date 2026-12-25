@@ -626,8 +626,8 @@ export default function CrashPlot({
         } else if (effectiveStackBy === 'damage') {
             // Stack by per-vehicle Damage tier (5 levels, code 1-4 + Unknown).
             // Only valid for measure='vehicles'. Pre-2017 vehicles all land in
-            // `vdu` since NJDOT didn't capture this field; 2023+ AASHTO years
-            // have no vehicles table at all (see specs/done/vehicle-facets.md).
+            // `vdu` since NJDOT didn't capture this field; 2023+ comes from the
+            // AASHTO vehicles supplement (specs/done/vehicle-facets.md phase 4).
             for (const d of Damages) {
                 if (!damages.includes(d)) continue
                 const grouped = new Map<string, number>()
@@ -685,8 +685,8 @@ export default function CrashPlot({
         } else if (effectiveStackBy === 'departure') {
             // Stack by per-vehicle Departure bucket (Driven / Left / Towed /
             // Unknown). Only valid for measure='vehicles'. Well-coded across
-            // all years 2001-2022 (~87-95% coverage); 2023+ AASHTO years
-            // have no vehicles table yet.
+            // all years 2001-2022 (~87-95% coverage); 2023+ comes from the
+            // AASHTO vehicles supplement.
             for (const dep of Departures) {
                 if (!departures.includes(dep)) continue
                 const grouped = new Map<string, number>()
