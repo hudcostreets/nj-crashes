@@ -1,7 +1,7 @@
 """Mirror the map geometry dir to S3.
 
-Was an inline `aws s3 sync map s3://nj-crashes/njdot/map --delete` in
-`map_sync.dvc`. A `.dvc` cmd is a literal — it can't follow `$NJC_S3` —
+Was an inline `aws s3 sync map <bucket>/njdot/map --delete` in
+`map_sync.dvc`, with the bucket written out. A `.dvc` cmd is a literal — it can't follow `$NJC_S3` —
 so the destination lived on the wrong side of the config/computation
 line: a full-DAG reproc had no way to redirect it away from prod, and
 the stage had to be excluded from the audit outright. Keeping the

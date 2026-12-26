@@ -41,7 +41,7 @@ Two ID systems exist:
 
 ## Data Access
 
-**Use the existing D1 API** (`api/src/index.ts`). All 6 databases (crashes, vehicles, occupants, pedestrians, cmymc, njsp-crashes) are already deployed to Cloudflare D1 and served via the Worker at `https://crashes-api.ryan-0dc.workers.dev`.
+**Use the existing D1 API** (`api/src/index.ts`). All 6 databases (crashes, vehicles, occupants, pedestrians, cmymc, njsp-crashes) are already deployed to Cloudflare D1 and served via the Worker at `https://crashes-api.hccs.dev`.
 
 New endpoint needed:
 - `GET /njdot/crash?year=&cc=&mc=&case=` — returns crash + joined vehicles/occupants/pedestrians

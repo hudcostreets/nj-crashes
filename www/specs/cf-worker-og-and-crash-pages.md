@@ -179,7 +179,7 @@ The "Recent Fatal Crashes" table and "Crash Details (NJ DOT)" table would link e
 
 ## Existing infrastructure
 
-- CF Worker: `crashes-api` already exists at `crashes-api.ryan-0dc.workers.dev`
+- CF Worker: `crashes-api` already exists at `crashes-api.hccs.dev`
 - D1 database: `njsp-crashes` table has all crash data
 - R2: can create a bucket for OG images
 - GitHub Pages: current origin for static assets

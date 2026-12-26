@@ -11,7 +11,7 @@ Motivated concretely by the 2026-09 child-drop re-baseline (`0c081bc2c75`): the 
 
 - **Stage 1 (per-DB, already):** each `*.db.dvc` produces a dvx-tracked SQLite (`www/public/njdot/cmymc.db.dvc` cmd `njdot cmymc`, `www/public/njsp/crashes.db.dvc`, `data/cells/cells-s2.db`, …).
 - **Stage 2 (one combined side-effect):** `api/d1-import.dvc` (`side_effect: true`) runs `bash scripts/d1-import.sh --inplace njsp-crashes cmymc cells-s2` and depends on all three `.db`s. It applies exact-diffs to all three D1s in one stage.
-- **Runtime skip:** inside `d1-import.sh`, per DB, `import_db_diff` reads D1's `_metadata.source_md5`, compares to the local `.db` md5, and short-circuits when equal. The prior `.db` is fetched by that md5 from the DVC cache / `s3://nj-crashes/.dvc/files/md5`; `d1-diff.py` diffs each table on natural keys (`NATURAL_KEYS = cc mc y m condition id dt cellid`) and emits `DELETE … WHERE (pk) IN (…)` + batched `INSERT`.
+- **Runtime skip:** inside `d1-import.sh`, per DB, `import_db_diff` reads D1's `_metadata.source_md5`, compares to the local `.db` md5, and short-circuits when equal. The prior `.db` is fetched by that md5 from the DVC cache / the R2 remote (`s3://crashes/.dvc/files/md5`); `d1-diff.py` diffs each table on natural keys (`NATURAL_KEYS = cc mc y m condition id dt cellid`) and emits `DELETE … WHERE (pk) IN (…)` + batched `INSERT`.
 - **Existing fallbacks** (all correct, all full-write): no `prior_md5` stamped → full `DROP+CREATE+INSERT`; prior blob unfetchable → full; a table with no natural-key column → per-table `DROP+CREATE+INSERT`; `--full` flag forces full.
 
 So step 1 is already per-DB; the two gaps are that step 2 is *mono* and that neither step handles a schema change on a natural-keyed table.

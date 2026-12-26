@@ -307,9 +307,9 @@ Visit `http://localhost:3000/#njdot` and verify:
 
 ### Dependencies
 
-**SRI Database** (`nj_sri_mp.db`): Required for milepost geocoding in step 5. Download from S3 if missing:
+**SRI Database** (`nj_sri_mp.db`): Required for milepost geocoding in step 5. Pull it if missing:
 ```bash
-aws s3 cp s3://nj-crashes/nj_sri_mp.db nj_sri_mp.db
+dvx pull nj_sri_mp.db.dvc
 ```
 
 To regenerate or update SRI data:
