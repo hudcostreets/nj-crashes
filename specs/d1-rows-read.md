@@ -23,7 +23,7 @@ From the tk session (`~/c/hccs/tk`), 2026-12-23. The measurements are in `~/c/hc
   - The files and the database agree to 0.02% (statewide 1,624,638 vs 1,624,419; Hudson 93,408 vs 93,396; East Newark 357 both). The gap is the charts' 2023 AASHTO rows and NJSP-only fatals, which the database doesn't have yet. Chosen-date totals match a full count exactly (Hudson through 2019-06-16: 73,548).
   - The table also waits for the page's county and town to load before fetching. Until then they read as statewide, so every county or town page fetched the statewide list and count first, then threw them away.
   - **Deploy order:** the API (for `after`) before the page. An older API ignores `after`, so a chosen mid-month date would count everything before it twice.
-- **Step 4: done, on branch `d1-reads`, not deployed.**
+- **Step 4: done, deployed** (production responses carry `X-D1-Rows-Read`).
   - **Per request:** every API response carries `X-D1-Rows-Read`, the rows its queries read (`api/src/rows-read.ts` wraps each D1 binding). A request past 50k rows (`LOG_ROWS_READ`) is logged with each query's count; `[observability]` is on, with invocation logs off, so only those lines are stored.
   - **Tests:** `api/test/rows-read.test.ts` (35 tests, about 7 s; a CI job). It runs the page's real requests for each route and scope (state, county, big town, tiny town; first and deep page) on local D1, with production's schema (`api/test/schema/`, from `api/scripts/d1-schemas.py`) and 100k synthetic crashes whose towns differ in size the way Jersey City and East Newark do. Each test checks the answer and a rows-read budget derived from the plan. Each of the old bad plans fails: the forced count index fails 5 tests, `dt_severity` for town lists 6, the crash lookup without an index 1.
     - D1 counts a row each time it goes through a sort, too, so a query whose ORDER BY its index can't serve reads its rows twice (`yc`: 125 scanned + 125 sorted = 250).
@@ -33,6 +33,7 @@ From the tk session (`~/c/hccs/tk`), 2026-12-23. The measurements are in `~/c/hc
     - In `CRASH_IDXS` (`njdot/load.py`) on the NJ DOT DB branch, so rebuilt `crashes.db`s have it.
     - Created in production 2026-12-25 with a one-off `CREATE INDEX` (the incremental import doesn't compare schemas): 10.0 s, inside D1's 30 s limit per statement; 7.09M rows written, 14.3M read; no request errors. One Jersey City crash page now reads 16 rows (was 22,369). The test schema is re-snapshotted, and `PENDING_INDEXES` (`api/test/seed.ts`) is empty, kept for the next index production lacks.
   - `/njsp/crashes/count` statewide reads the NJSP table (15,279 rows) per uncached view, about 1.4M rows a day in all, so it stays.
+- **In production (2026-12-26):** in the 21 hours after the 12-25 daily deployed the page (20:45Z), `crashes` read 7.2M rows from 2,568 queries. In the 39 hours before, it read 5.4B (138M an hour). The 7.1M of that came in one hour (10:00Z), the size of one statewide count without `after`: an old page left open, or something calling `/njdot/crashes/count` directly. Every other hour read under 0.1M.
 - Steps 3 and 5: not started.
 
 ## Context
