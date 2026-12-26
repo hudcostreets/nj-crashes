@@ -15,4 +15,4 @@ meta:
       /njdot/data/vehicles.parquet: 2f1d3fdc7037de75187d5551c6152258
       /njdot/data/aashto_supplemented_vehicles.parquet: bbbfe41d2ca202cb67ea7e8cdfb75c27
     git_deps:
-      /njdot/agg.py: 0515de8136b3bea2249c040bb726d7c56b45f1a2
+      /njdot/agg.py: 4e6249953c8403db24a5ed533063ee3e8b8228b8
