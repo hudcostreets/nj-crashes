@@ -6,8 +6,8 @@ meta:
     side_effect: true
     git_deps:
       deploy-worker.sh: 9cc9696fa0e4e73c777c20b202f1dba2a141a44d
-      wrangler.toml: 29928ecc1d5751e2190b3315a541402438809a91
-      worker: 5418206119f9e6c045ba47421432dcd71eadfb37
-      src: 63e15438a4e227869a31395c08403c94ace67aee
-      public: 54a131142c85255e843ee155c70810ce93235415
+      wrangler.toml: 4fcfaa364bfa92d8d04e459d43b7dc3b189bc970
+      worker: 39d7547a050b82c5543a65ce4ba17cdabdcbfe78
+      src: edba6f92becf8e009132e79cc26ba888961b3fb1
+      public: 3d6f2048ef3d80734d7a3bff65801d326500ba6f
       package.json: 6cdc7c1ada7b211a4726d12e0170c90b3c4c6f59
