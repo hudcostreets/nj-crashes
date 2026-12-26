@@ -17,7 +17,7 @@ meta:
       ymccmcs: 432d4e4c8b75f45d03ca091a2dfdc2c0
     git_deps:
       /njdot/cube.py: c44ff05da5a07003c8e00051baf436e318d71d45
-      /njdot/agg.py: 0515de8136b3bea2249c040bb726d7c56b45f1a2
+      /njdot/agg.py: 4e6249953c8403db24a5ed533063ee3e8b8228b8
       /njdot/makes.py: 277f29b49badf60faef4ba7f79117277401d069a
       yms.parquet: 449ba6adbea66c4b8255f74d73fa13cf7c95f495
       ymccs.parquet: 21d4965ad8d5d142667e13f9b62c90b228ad89cf
