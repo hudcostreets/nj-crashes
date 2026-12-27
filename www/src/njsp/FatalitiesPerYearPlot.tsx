@@ -229,6 +229,11 @@ export type Props = {
     height?: number
 }
 
+/** With the population line on: the bars' share of the plot's height, and the population band above them. The gap
+ *  leaves room for the totals over the tallest bars. */
+const BARS_BAND: [number, number] = [0, 0.74]
+const POP_BAND: [number, number] = [0.84, 1]
+
 export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, cc: propCc = null, mc: propMc = null, regionLabel, height = 500 }: Props) {
     const db = useDb()
     const plotColors = usePlotColors()
@@ -345,21 +350,25 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         const yFmt = effectivePerCapita ? '.2g' : 'd'
         const yLabel = effectivePerCapita ? 'fatalities per 100k' : ''
 
-        // Population overlay (y2 axis) — subtle dotted line in a muted hue
-        // (`POP_COLOR`). Range starts from 0 so the relative size of the
-        // population is legible vs. the absolute fatality counts.
+        // Population (y2): a dotted line in a muted hue (`POP_COLOR`), in its own band above the bars and on its own
+        // scale (not from 0), so it neither runs through the bars and their totals nor flattens into a line.
         const POP_COLOR = '#7aa6d8'
         const popAxis = {
-            overlaying: 'y' as const,
+            domain: POP_BAND,
+            anchor: 'x' as const,
             side: 'right' as const,
-            showgrid: false,
+            gridcolor: plotColors.gridColor,
+            nticks: 3,
             tickfont: { color: POP_COLOR },
-            tickformat: '~s',
-            rangemode: 'tozero' as const,
+            tickformat: '.3~s',
             fixedrange: true,
-            title: { text: 'population', font: { color: POP_COLOR } },
             automargin: true,
         }
+        const barsDomain = showPop ? { domain: BARS_BAND } : {}
+        const popLabel: Partial<AnnotationLayout>[] = showPop ? [{
+            text: 'Population', xref: 'paper', yref: 'paper', x: 0, y: POP_BAND[1],
+            xanchor: 'left', yanchor: 'top', showarrow: false, font: { color: POP_COLOR, size: 11 },
+        }] : []
 
         // Monthly mode — stacked bars by victim type + 12-mo avg line
         if (isMonthly) {
@@ -506,6 +515,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     fixedrange: true,
                 },
                 yaxis: {
+                    ...barsDomain,
                     automargin: true,
                     tickfont: { color: plotColors.textColor },
                     gridcolor: plotColors.gridColor,
@@ -514,10 +524,11 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                     title: yLabel ? { text: yLabel, font: { color: plotColors.textColor } } : undefined,
                 },
                 ...(showPop ? { yaxis2: popAxis } : {}),
+                annotations: popLabel,
                 dragmode: false,
             }
 
-            return { data: traces, annotations: [], layout }
+            return { data: traces, annotations: popLabel, layout }
         }
 
         // Yearly mode
@@ -585,8 +596,11 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 y: rows.map(r => scale(r[col] as number, r.year)),
                 marker: { color: colors },
                 texttemplate: `%{y:${yFmt}}`,
-                textfont: { color: textColors },
+                // An upper bound: pltly shrinks each label to fit its bar
+                textfont: { color: textColors, size: 14 },
                 textposition: isSolo ? "auto" : "inside",
+                // Read bottom to top, like the y-axis title, when turned to fit a thin bar
+                ...(isSolo ? {} : { textangle: -90 }),
                 visible: isActive ? true : 'legendonly',
                 hovertemplate: `%{y:${yFmt}}<extra>${type}</extra>`,
             } as Trace
@@ -763,6 +777,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 range: [(yearRange?.[0] ?? 2001) - 0.5, (yearRange?.[1] ?? curYear) + 0.5],
             },
             yaxis: {
+                ...barsDomain,
                 fixedrange: true,
                 gridcolor: plotColors.gridColor,
                 rangemode: "tozero",
@@ -772,11 +787,12 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             },
             ...(showPop ? { yaxis2: popAxis } : {}),
             margin: { t: 10, r: showPop ? 60 : 0, b: 30, l: 0 },
-            annotations,
+            annotations: [...annotations, ...popLabel],
             annotationoverlap: 'hide',
-            // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
+            // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out. Labels share one
+            // size, set by the tightest one shown, so a higher floor hides slivers' labels and lets the rest grow.
             bartextpad: 'scaled',
-            uniformtext: { mode: 'hide', minsize: 7 },
+            uniformtext: { mode: 'hide', minsize: widthPerBar >= 20 ? 9 : 7 },
             dragmode: false,
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
