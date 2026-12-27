@@ -212,12 +212,14 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
             const minWin = shown[0]?.year ?? curYear
             const maxWin = (shown[shown.length - 1]?.year ?? curYear) + 1
+            // Where the windows cross into their own year
+            const jan1 = xDates.findIndex(iso => iso.endsWith('-01-01'))
             const traces: Trace[] = shown.map((s, idx) => {
                 const color = getColorAt(colorScale, (s.year - minWin) / (maxWin - minWin))
                 const yearLabel = `'${String(s.year).slice(2)}`
-                // The first data year's window starts at its Jan 1 (no data before): drawn from there, dotted
+                // Dotted over the year before's days, solid from Jan 1. The first data year's window starts at its Jan 1
+                // (no data before), so it's solid from its start.
                 const start = Math.max(0, s.values.findIndex(v => v !== null))
-                const partial = start > 0
                 return {
                     type: "scatter",
                     mode: "lines",
@@ -228,14 +230,12 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     line: {
                         color: yearColor(color, s.year === curYear),
                         width: s.year === curYear ? 4 : 2,
-                        ...(partial ? { dash: 'dot' } : {}),
+                        ...(start < jan1 && { segments: [{ x: xDates[start], dash: 'dot' }, { x: xDates[jan1], dash: 'solid' }] }),
                     },
                     legendrank: idx,
                     hoverinfo: 'none',
                 } as Trace
             })
-            // Where the windows cross into their own year
-            const jan1 = xDates.findIndex(iso => iso.endsWith('-01-01'))
             const jan1Shapes: Partial<ShapeLayout>[] = jan1 > 0 ? [{
                 type: 'line', xref: 'x', yref: 'paper', x0: xDates[jan1], x1: xDates[jan1], y0: 0, y1: 1,
                 line: { color: plotColors.textColor, width: 1, dash: 'dot' }, layer: 'below', opacity: 0.6,
@@ -593,7 +593,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             })()}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
-                    {(trailing || rolling) && <p style={{ margin: '0.5em 0 0' }}>Each line is a year's window, which starts in the year before (dotted line: Jan 1). The State Police data starts in 2001, so 2001's line starts at its Jan 1, dotted.</p>}
+                    {(trailing || rolling) && <p style={{ margin: '0.5em 0 0' }}>Each line is a year's window, which starts in the year before: dotted over those days, solid from Jan 1 (the dotted vertical line). The State Police data starts in 2001, so 2001's line starts at its Jan 1.</p>}
                     {rolling && <p style={{ margin: '0.5em 0 0' }}>Each point counts the deaths in the {ROLLING_DAYS} days up to it: how fast deaths were adding up then. "Last 12mo" adds the same days up.</p>}
                 </PlotInfo>
             </div>

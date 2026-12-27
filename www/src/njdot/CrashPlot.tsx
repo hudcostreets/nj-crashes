@@ -867,6 +867,8 @@ export default function CrashPlot({
             // item, which solos it and shortens the labels, doesn't narrow the margin and slide the plot and legend.
             margin: { t: 20, b: 40, l: 50, r: 12 },
             annotationoverlap: 'hide',
+            // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
+            bartextpriority: -1,
             // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
             bartextpad: 'scaled',
             uniformtext: { mode: 'hide', minsize: 7 },

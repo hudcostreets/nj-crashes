@@ -786,6 +786,8 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             margin: { t: 10, r: showPop ? 60 : 0, b: 30, l: 0 },
             annotations: [...annotations, ...popLabel],
             annotationoverlap: 'hide',
+            // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
+            bartextpriority: -1,
             // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out. Labels share one
             // size, set by the tightest one shown, so a higher floor hides slivers' labels and lets the rest grow.
             bartextpad: 'scaled',
