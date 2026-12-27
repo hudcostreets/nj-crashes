@@ -37,6 +37,8 @@ The "As of" link goes here.
 - **Daily updates**: the last 10 runs of `daily.yml`, each with its result, start time, duration and a link to the run. These come from GitHub's public API, called from the browser. Unauthenticated calls allow 60 an hour per visitor, which is plenty for a page few people open. If the limit is hit, the page says so and links to the Actions page.
 - **Other sources** (links for now): the NJDOT portal completeness page (`/njdot/portal`), and the raw-file browser (`/raw`).
 
+**Done** (`www/src/routes/StatusPage.tsx`). The feed is checked hourly (`njsp-snapshot`) and a daily run takes 3–10 minutes, so the page promises an update "within about an hour" of a feed change.
+
 ### Phase 2 (needs a pipeline change)
 - The daily writes `www/public/status.json`: each stage's last run, whether it changed its output, and the date range its data covers. Covered stages: NJSP feed, crash log, NJDOT portal export, FBI homicides, projections, D1 import, deploy. `/status` shows them as one table: source, covers through, last checked, last changed.
 - If GitHub's limit becomes a problem: proxy the runs list through the www worker, with a 5-minute cache.

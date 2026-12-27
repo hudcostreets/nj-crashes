@@ -10,7 +10,6 @@ import { interestPriority } from "pltly/core"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import A from "@/src/lib/a"
-import { GitHub } from "@/src/socials"
 import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
 import { normalize } from "@/src/county"
@@ -250,10 +249,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     const [container, setContainer] = useState<HTMLDivElement | null>(null)
     const containerWidth = useElementWidth(container, 800)  // Default to reasonable width before ResizeObserver fires
     const [rundate, setRundate] = useState<string | null>(null)
-    const [refreshSha, setRefreshSha] = useState<string | null>(null)
 
     useEffect(() => {
-        loadRundate().then(d => { setRundate(d.rundate); setRefreshSha(d.refresh_sha ?? null) }).catch(() => {})
+        loadRundate().then(d => setRundate(d.rundate)).catch(() => {})
     }, [])
 
     const asOfShort = rundate
@@ -998,7 +996,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>
                     {asOfShort && (
-                        <><A href={refreshSha ? `${GitHub.href}/commit/${refreshSha}` : `${GitHub.href}/commits/main`}>As of {asOfShort}</A>, </>
+                        <><A href="/status">As of {asOfShort}</A>, </>
                     )}
                     {curYearActual > 0 ? (
                         <>

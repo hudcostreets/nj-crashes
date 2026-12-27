@@ -11,7 +11,7 @@ import { useRegisteredDb, useRegisteredParquetDb } from "@/src/tableData"
 import { ProjectedCsv, YtcParquet } from "@/src/paths"
 import { normalize } from "@/src/county"
 import { repoWithOwner } from "@/src/github"
-import css from "./ProjectionsPage.module.scss"
+import css from "./page.module.scss"
 
 const TYPES = ["driver", "passenger", "pedestrian", "cyclist"] as const
 type Type = typeof TYPES[number]

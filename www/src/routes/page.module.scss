@@ -1,3 +1,4 @@
+// Shared by `/projections` and `/status`: a narrow text page with plain tables.
 .page {
   max-width: 900px;
   margin: 0 auto;
@@ -47,6 +48,8 @@
   tr.state td { font-weight: 600; border-bottom: 1px solid var(--border-primary); }
   // The county in the URL's hash (`/projections#hudson`, from a county page's "is on pace")
   tr.target td { background: color-mix(in srgb, var(--link-color) 25%, transparent); }
+  // Mostly text columns (`/status`'s runs): all left-aligned
+  &.text th, &.text td { text-align: left; }
   .point { font-weight: 600; }
   .range { color: var(--text-secondary); }
 }
