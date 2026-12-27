@@ -201,18 +201,24 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
                     <PlotContainer><FatalitiesByMonthBarsPlot key={`fbm-${cc}-${mc}`} county={countyName} cc={cc} mc={mc} regionLabel={regionLabel} /></PlotContainer>
                 </NjspSection>
 
-                {/* All reported crashes (NJDOT-sourced) */}
-                <h2 id="njdot"><SectionLink id="njdot">Reported Crashes</SectionLink></h2>
-                {regionLabel
-                    ? <NjdotSubtitle prefix="All crashes reported to police" geo={geo} />
-                    : <p>
-                        Every crash reported to police in NJ — <b>fatal</b>, <b>injury</b>, or <b>other</b> (property damage).
-                        {" "}~7 million records back to 2001 (through {EndYear}).
-                        {" "}Filter by year and victim type from the top nav, or narrow the view below.
-                        {" "}Source: <A title="NJ DOT raw crash data" href={NjdotRawData}>NJ DOT</A>.
-                    </p>
-                }
-                <PlotContainer showHr={false}><CrashPlot key={`dot-${cc}-${mc}`} counties={countyFilter} mc={mc} /></PlotContainer>
+                {/* All reported crashes (NJDOT-sourced); the chart titles the section after what it shows */}
+                <PlotContainer showHr={false}>
+                    <CrashPlot
+                        key={`dot-${cc}-${mc}`}
+                        counties={countyFilter}
+                        mc={mc}
+                        renderTitle={title => <h2 id="njdot"><SectionLink id="njdot">{title}</SectionLink></h2>}
+                        subtitle={regionLabel
+                            ? <NjdotSubtitle prefix="Reported to police" geo={geo} />
+                            : <p>
+                                Every crash reported to police in NJ — <b>fatal</b>, <b>injury</b>, or <b>other</b> (property damage).
+                                {" "}~7 million records back to 2001 (through {EndYear}).
+                                {" "}Filter by year and victim type from the top nav, or narrow the view below.
+                                {" "}Source: <A title="NJ DOT raw crash data" href={NjdotRawData}>NJ DOT</A>.
+                            </p>
+                        }
+                    />
+                </PlotContainer>
 
                 {/* Annual Statistics */}
                 <h2 id="stats"><SectionLink id="stats">Annual Statistics</SectionLink></h2>

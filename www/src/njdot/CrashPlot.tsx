@@ -1,4 +1,4 @@
-import { type ComponentProps, useEffect, useMemo, useState, useCallback, useRef } from "react"
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useState, useCallback, useRef } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
 import type { Layout, Trace } from "pltly/svg"
@@ -33,6 +33,7 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Tooltip as MuiTooltip } from "@/src/tooltip"
 import { ControlsGear } from "@/src/components/ControlsGear"
 import css from "./controls.module.css"
+import { describeChart } from "./describe"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
 import { toPlotLayers, yearInAnyRange } from "@/src/annotations/plot"
 import { AnnotationTrigger, AnnotationBody, useAnnotationOpenState } from "@/src/annotations/AnnotationDetails"
@@ -59,6 +60,11 @@ type CrashPlotProps = {
     height?: number
     /** Show controls drawer */
     showControls?: boolean
+    /** Renders the section heading, given a title that says what the chart shows ("Fatal Crashes Involving
+     *  Pedestrians") */
+    renderTitle?: (title: string) => ReactNode
+    /** Below the heading; a line listing the other filters follows it */
+    subtitle?: ReactNode
     /** Start with controls open */
     controlsOpen?: boolean
 }
@@ -89,6 +95,8 @@ export default function CrashPlot({
     height = DEFAULT_HEIGHT,
     showControls = true,
     controlsOpen: initialControlsOpen = true,
+    renderTitle,
+    subtitle,
 }: CrashPlotProps) {
     // Measure radio: Crashes / People / Vehicles. `crashes` and `vehicles` map
     // to the `n` / `tv` columns; `people` sums the 25-cell VTC matrix filtered
@@ -948,9 +956,32 @@ export default function CrashPlot({
         ? `Select one or more ${emptyFacets.join(" and ")} to view data.`
         : null
 
+    // A pin reads as "only it", like its checklist
+    const description = describeChart({
+        measure,
+        severities: pin_severity ? [pin_severity] : severities,
+        conditions: pin_condition ? [pin_condition] : conditions,
+        // Make filters and stacks can't be combined with these yet, so they aren't applied
+        victimTypes: makeMode ? [...VictimTypes] : pin_victim_type ? [pin_victim_type] : effectiveVictimTypes,
+        damages: makeMode ? [...Damages] : pin_damage ? [pin_damage] : damages,
+        departures: makeMode ? [...Departures] : pin_departure ? [pin_departure] : departures,
+        makes: measure === 'people' ? null : effectiveStackBy === 'make' && pinned ? [pinned] : makes,
+        // On a county's or town's page, the page says where
+        counties: hasMuniFilter || initialCounties.length === 1 ? null
+            : effectiveStackBy === 'county' && pinned ? counties.filter(c => Counties[c] === pinned) : counties,
+        munis: !hasMuniPicker || !mc2mn ? null
+            : effectiveStackBy === 'municipality' && pinned ? [pinned] : selectedMunis.map(m => mc2mn[m]).filter(Boolean),
+        muniCount: allMunis.length,
+    })
+
 
     return (
         <div>
+            {renderTitle?.(description.title)}
+            {subtitle}
+            {description.filters.length > 0 && (
+                <div className={css.filterLine}>{description.filters.join(' · ')}</div>
+            )}
             <div style={{ minHeight: height, position: 'relative' }}>
                 {emptySelection ? (
                     <div style={{

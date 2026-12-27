@@ -162,3 +162,11 @@
     min-height: 1.2em;
     line-height: 1.2;
 }
+
+/* Filters the chart's title doesn't say, below its subtitle */
+.filterLine {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.9em;
+    margin: -0.2em 0 0.5em;
+}
