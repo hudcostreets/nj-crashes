@@ -28,6 +28,7 @@ const FilesPage = lazy(() => import('./routes/FilesPage'))
 const DevAb = lazy(() => import('./routes/DevAb'))
 const HarmonizationPage = lazy(() => import('./routes/HarmonizationPage'))
 const PortalPage = lazy(() => import('./routes/PortalPage'))
+const ProjectionsPage = lazy(() => import('./routes/ProjectionsPage'))
 const MuniSlugRoute = lazy(() => import('./routes/MuniSlugRoute'))
 const CanonicalizeMuni = lazy(() => import('./routes/CanonicalizeMuni'))
 const TunePage = lazy(() => import('./routes/TunePage'))
@@ -98,6 +99,7 @@ export default function App() {
                 <Route path="/harmonization" element={<HarmonizationPage />} />
                 <Route path="/h11n" element={<HarmonizationPage />} />
                 <Route path="/njdot/portal" element={<PortalPage />} />
+                <Route path="/projections" element={<ProjectionsPage />} />
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/files/*" element={<FilesPage />} />
                 {/* Bare `/{muni-slug}` convenience URL — resolves state-wide via

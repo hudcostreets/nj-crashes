@@ -12,14 +12,15 @@ The "is on pace" links go here. From a county or town page, they add `#<county s
 
 ### Phase 1 (front end only, from `projected.csv`)
 - **How it works**, in plain words, from `specs/done/projection-model.md`: deaths reported so far, scaled up for reports that arrive late (from how much last year's count grew after the same date), plus the deaths still to come, from the last 3 years' rate for the rest of the year, pulled toward the county's or state's rate where a place's own numbers are small. The range is an 80% interval. In backtests over 2023–25, counties' final counts landed inside it 80–86% of the time.
-- **Table**: the state, then each county. Columns:
+- **Table**: the state, then each county, sortable by column. Columns:
+  - deaths reported so far this year (`year-type-county.parquet`);
   - projected deaths, with its 80% range;
-  - projected fatal crashes;
   - deaths in the last 365 days;
   - deaths in the 365 days before those, as reported a year ago;
   - the change between the two.
-  
-  Sorting by column. The state row also has the projection per victim type.
+- **Statewide, by victim**: the same columns for each victim type, all deaths, and fatal crashes. In `projected.csv`, unsuffixed `trailing_365` / `prior_365` count fatal crashes; deaths are the sum of the per-type columns.
+
+**Done** (`www/src/routes/ProjectionsPage.tsx`).
 - **Links**: the model spec and the code on GitHub, for readers who do want them.
 
 ### Phase 2 (needs a pipeline stage)

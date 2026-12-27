@@ -13,7 +13,7 @@ import A from "@/src/lib/a"
 import { GitHub } from "@/src/socials"
 import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
-import { repoWithOwner } from "@/src/github"
+import { normalize } from "@/src/county"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useElementWidth } from "@/src/hooks/useElementWidth"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -30,7 +30,6 @@ import { SectionLink } from "use-prms/sections"
 // denominator (annual pop changes slowly).
 const POP_LAST_YEAR = 2023
 
-const estimationHref = `https://github.com/${repoWithOwner}/blob/main/njsp/cli/update_projections.py`
 
 /** "2021 (697), 2022 (689) and 2024 (684)" */
 const listYears = (ys: YearCount[]) => {
@@ -864,6 +863,8 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     const showProjection = curYearProjectedTotal > curYearActual && projHi - projLo <= curYearProjectedTotal
     const prvYearTotal = prvYearData?.actual ?? 0
     const countyLabel = regionLabel ?? (county ? `${county} County` : "NJ")
+    // `/projections`, at this county's row (a town's projection isn't listed there; its county's is)
+    const projectionsHref = county ? `/projections#${normalize(county)}` : "/projections"
     // Sum trailing-365d only over the active `t=` subset so the header
     // headline tracks the same filter the plot bars reflect.
     const windowSum = (w: 'trailing' | 'prior') => selectedTypeKeys.reduce(
@@ -1003,12 +1004,12 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                         <>
                             {countyLabel} has {curYearActual} reported deaths in {curYear} so far
                             {showProjection ? (
-                                <>, and <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal}{projRange}{curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}</>
+                                <>, and <A href={projectionsHref}>is on pace</A> for {curYearProjectedTotal}{projRange}{curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}</>
                             ) : null}.
                         </>
                     ) : curYearProjectedTotal > 0 && projHi - projLo <= curYearProjectedTotal ? (
                         <>
-                            {countyLabel} <A href={estimationHref}>is on pace</A> for {curYearProjectedTotal} deaths in {curYear}{projRange}
+                            {countyLabel} <A href={projectionsHref}>is on pace</A> for {curYearProjectedTotal} deaths in {curYear}{projRange}
                             {curYearProjectedTotal > prvYearTotal ? `, exceeding ${prvYear}'s ${prvYearTotal}` : ""}.
                         </>
                     ) : null}

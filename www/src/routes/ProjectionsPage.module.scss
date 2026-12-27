@@ -1,0 +1,52 @@
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1em 1.5em 4em;
+  font-family: system-ui, -apple-system, sans-serif;
+  h1 { font-size: 1.5em; margin: 0 0 0.5em; }
+  h2 { font-size: 1.15em; margin: 1.4em 0 0.5em; }
+  p { font-size: 0.95em; line-height: 1.55; margin: 0 0 0.8em; }
+}
+
+.back {
+  font-size: 0.85em !important;
+  opacity: 0.8;
+}
+
+.links, .note {
+  font-size: 0.85em !important;
+  color: var(--text-secondary);
+}
+
+.error { color: salmon; }
+
+.scroll { overflow-x: auto; }
+
+.table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  th, td {
+    padding: 3px 10px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    font-weight: 600;
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--border-primary);
+    button {
+      all: unset;
+      cursor: pointer;
+      &:hover { text-decoration: underline; }
+      &:focus-visible { outline: 2px solid var(--link-color); }
+    }
+  }
+  tbody tr:nth-child(even) { background: var(--bg-secondary); }
+  tr.state td { font-weight: 600; border-bottom: 1px solid var(--border-primary); }
+  // The county in the URL's hash (`/projections#hudson`, from a county page's "is on pace")
+  tr.target td { background: color-mix(in srgb, var(--link-color) 25%, transparent); }
+  .point { font-weight: 600; }
+  .range { color: var(--text-secondary); }
+}
