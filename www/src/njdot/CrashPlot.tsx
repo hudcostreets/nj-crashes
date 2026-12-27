@@ -211,11 +211,13 @@ export default function CrashPlot({
     const peopleOnlyStack = stackBy === 'condition' || stackBy === 'victim_type'
     const vehicleOnlyStack = stackBy === 'damage' || stackBy === 'departure'
     const severityStackInvalid = stackBy === 'severity' && measure !== 'crashes'
-    // Make counts vehicles (and the crashes they're in), not people.
-    const makeStackInvalid = stackBy === 'make' && measure === 'people'
-    // Make rows come from the long-format cube (`/data/njdot/cube/make/`), which has no make × damage / departure /
-    // victim-type cross yet, so while a make filter is on, those can't stack.
-    const makeFilterOn = makes !== null && measure !== 'people'
+    // Make is a vehicle's: it partitions vehicles, not crashes (a Ford-and-Honda crash would count under both, so a
+    // stack's total would overstate the crashes) or people (pedestrians have no vehicle). Stack and filter both
+    // need Measure = Vehicles.
+    const makeStackInvalid = stackBy === 'make' && measure !== 'vehicles'
+    // Make rows come from the long-format cube (`/data/njdot/cube/make/`), which has no make × damage / departure
+    // cross yet, so while a make filter is on, those can't stack.
+    const makeFilterOn = makes !== null && measure === 'vehicles'
     const effectiveStackBy = hasMuniFilter && (stackBy === 'county' || stackBy === 'municipality') ? 'none'
         : !isSingleCounty && stackBy === 'municipality' ? 'none'
         : peopleOnlyStack && measure !== 'people' ? 'none'
@@ -224,7 +226,7 @@ export default function CrashPlot({
         : severityStackInvalid ? 'none'
         : makeStackInvalid ? 'none'
         : stackBy
-    const makeMode = measure !== 'people' && (effectiveStackBy === 'make' || makeFilterOn)
+    const makeMode = measure === 'vehicles' && (effectiveStackBy === 'make' || makeFilterOn)
 
     // Reset active trace when stacking mode changes
     useEffect(() => { setActiveTrace(null); setPinned(null) }, [stackBy])
@@ -313,9 +315,9 @@ export default function CrashPlot({
     // level) is applied at the row-filter stage (above), not here.
     const getVal = (row: AnyRow): number => {
         if (makeMode) {
-            // Cube rows: `n` crashes involving the make, `k` its vehicles.
+            // Cube rows: `k` the make's vehicles
             if (makeSet && !makeSet.has((row as CubeRow).val)) return 0
-            return getCol(row, measure === 'crashes' ? 'n' : 'k')
+            return getCol(row, 'k')
         }
         if (measure === 'crashes') {
             // When all 4 victim types are selected (whether via the local
@@ -999,7 +1001,7 @@ export default function CrashPlot({
         victimTypes: makeMode ? [...VictimTypes] : pin_victim_type ? [pin_victim_type] : effectiveVictimTypes,
         damages: makeMode ? [...Damages] : pin_damage ? [pin_damage] : damages,
         departures: makeMode ? [...Departures] : pin_departure ? [pin_departure] : departures,
-        makes: measure === 'people' ? null : effectiveStackBy === 'make' && pinned ? [pinned] : makes,
+        makes: measure !== 'vehicles' ? null : effectiveStackBy === 'make' && pinned ? [pinned] : makes,
         // On a county's or town's page, the page says where
         counties: hasMuniFilter || initialCounties.length === 1 ? null
             : effectiveStackBy === 'county' && pinned ? counties.filter(c => Counties[c] === pinned) : counties,
@@ -1011,11 +1013,11 @@ export default function CrashPlot({
 
     // Make, county and town pickers: their own column, or under Severity for People, whose Condition list is wide
     const pickers = <>
-        {measure !== 'people' && (
+        {measure === 'vehicles' && (
             <MakeDropdown
                 selected={makes}
                 onChange={setMakes}
-                label={<Tooltip title={`${MakeDefs.filter}${measure === 'crashes' ? ` ${MakeDefs.crashes}` : ''}`}><span>Make</span></Tooltip>}
+                label={<Tooltip title={MakeDefs.filter}><span>Make</span></Tooltip>}
             />
         )}
         {/* Hidden only on a county's page; picking one county here keeps this picker, to get back */}
@@ -1104,12 +1106,12 @@ export default function CrashPlot({
                             // sense for People (would conflate "people in fatal crashes"
                             // including survivors); Damage / Departure are per-vehicle.
                             ...(measure === 'crashes' ? [{ label: 'Severity', data: 'severity' as StackBy }] : []),
-                            ...(measure !== 'people' ? [{ label: 'Make', data: 'make' as StackBy }] : []),
                             ...(measure === 'people' ? [
                                 { label: 'Condition', data: 'condition' as StackBy },
                                 { label: 'Victim Type', data: 'victim_type' as StackBy },
                             ] : []),
                             ...(measure === 'vehicles' ? [
+                                { label: 'Make', data: 'make' as StackBy },
                                 { label: 'Damage', data: 'damage' as StackBy },
                                 { label: 'Departure', data: 'departure' as StackBy },
                             ] : []),

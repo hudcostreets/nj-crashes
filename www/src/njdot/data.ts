@@ -193,7 +193,6 @@ export const MakeOther = 'Other'      // recorded, but not a recognized make
 export const MakeUnknown = 'Unknown'  // blank, or a placeholder ("UNK", "None")
 export const MakeDefs = {
     filter: 'Vehicle make, from the police report. Free text cleaned to ~70 makes; unrecognized ones are "Other", and blank ones "Unknown".',
-    crashes: 'With Measure = Crashes, a make counts the crashes involving at least one of its vehicles, so a two-make crash counts toward both.',
 }
 
 // Measure options for Y-axis

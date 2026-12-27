@@ -8,10 +8,11 @@ import { test, expect, Page, Locator } from '@playwright/test'
 const chart = (page: Page): Locator => page.locator('h2[id="njdot"] ~ *').locator('svg.pltly-svg').first()
 const texts = (loc: Locator) => loc.evaluateAll(els => els.map(e => e.textContent ?? ''))
 
-test('Hudson, stacked by make, fatal crashes only: axis and totals are fatal-scale', async ({ page }) => {
+test('Hudson vehicles, stacked by make, in fatal crashes only: axis and totals are fatal-scale', async ({ page }) => {
   await page.goto('/c/hudson#njdot')
   const plot = chart(page)
   await plot.waitFor({ timeout: 30_000 })
+  await page.getByRole('radio', { name: 'Vehicles', exact: true }).check()
   await page.getByRole('radio', { name: 'Make', exact: true }).check()
   const yTicks = plot.locator('g.pltly-yaxis text')
   await expect.poll(() => texts(yTicks).then(ts => ts.at(-1)?.endsWith('k'))).toBe(true)
@@ -20,13 +21,27 @@ test('Hudson, stacked by make, fatal crashes only: axis and totals are fatal-sca
   await page.locator('input[type=checkbox][name=p]').first().uncheck()
 
   await expect.poll(() => texts(yTicks)).toEqual(['0', '10', '20', '30', '40', '50'])
-  // One total per year, 2001–2025, each a fatal-crash count
+  await expect(page.locator('h2#njdot')).toHaveText('Vehicles in Fatal Crashes')
+  // One total per year, 2001–2025, each the vehicles in that year's fatal crashes (up to ~55, not ~50k)
   const totals = (await texts(plot.locator('.pltly-annotation-text'))).map(Number)
   expect(totals).toHaveLength(25)
-  expect(totals.every(n => Number.isInteger(n) && n > 0 && n <= 50)).toBe(true)
+  expect(totals.every(n => Number.isInteger(n) && n > 0 && n <= 60)).toBe(true)
 })
 
 // The County picker (tk-multi-select): counties and the three planning regions, with "only" on every row.
+// Crashes have no Make stack: a crash's vehicles can be of several makes
+test('Measure = Crashes offers no Make stack or filter; Vehicles does', async ({ page }) => {
+  await page.goto('/#njdot')
+  await chart(page).waitFor({ timeout: 30_000 })
+  const stacks = () => page.locator('input[type=radio][name=stackBy]').evaluateAll(els => els.map(e => (e as HTMLInputElement).value))
+  const makePicker = page.locator('.tk-ms-button').filter({ hasText: 'Make' })
+  expect(await stacks()).toEqual(['none', 'severity', 'county'])
+  await expect(makePicker).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Vehicles', exact: true }).check()
+  await expect.poll(stacks).toEqual(['none', 'make', 'damage', 'departure', 'county'])
+  await expect(makePicker).toHaveCount(1)
+})
+
 test('County picker: only Camden, then a region, then everything', async ({ page }) => {
   await page.goto('/?s=njdot')
   const plot = chart(page)
@@ -53,9 +68,9 @@ test('County picker: only Camden, then a region, then everything', async ({ page
   await expect.poll(yMax).toBe('300k')
 })
 
-// A series pinned in the legend, then another stack: the pin becomes its filter (Fatal crashes, by make). Real clicks
-// matter here: pltly unpins on the mouseup of a click outside the chart, before the click reaches the control.
-test('Pin Fatal, then stack by make: fatal crashes by make', async ({ page }) => {
+// A series pinned in the legend, then another stack: the pin becomes its filter (Fatal crashes, by county). Real
+// clicks matter here: pltly unpins on the mouseup of a click outside the chart, before the click reaches the control.
+test('Pin Fatal, then stack by county: fatal crashes by county', async ({ page }) => {
   await page.goto('/#njdot')
   const plot = chart(page)
   await plot.waitFor({ timeout: 30_000 })
@@ -66,8 +81,8 @@ test('Pin Fatal, then stack by make: fatal crashes by make', async ({ page }) =>
   await section.locator('.pltly-legend-item').filter({ hasText: /^Fatal$/ }).first().click()
   await expect(page.locator('h2#njdot')).toHaveText('Fatal Crashes')
 
-  await page.getByRole('radio', { name: 'Make', exact: true }).check()
+  await page.getByRole('radio', { name: 'County', exact: true }).check()
   await expect(page.locator('h2#njdot')).toHaveText('Fatal Crashes')
   expect(await severities()).toEqual(['f:true', 'i:false', 'p:false'])
-  await expect.poll(() => texts(section.locator('.pltly-legend-item')).then(ts => ts.includes('Ford'))).toBe(true)
+  await expect.poll(() => texts(section.locator('.pltly-legend-item')).then(ts => ts.includes('Hudson'))).toBe(true)
 })
