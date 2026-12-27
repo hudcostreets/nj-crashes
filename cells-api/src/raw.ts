@@ -1,5 +1,5 @@
 /** `/v1/raw/*` handlers — thin file-browser surface over the
- *  `nj-crashes/raw/` R2 prefix. See `specs/raw-file-browser.md`.
+ *  `nj-crashes/raw/` R2 prefix. See `specs/done/raw-file-browser.md`.
  *
  *  Endpoints:
  *    GET /v1/raw/list?prefix=<p>[&cursor=<c>]

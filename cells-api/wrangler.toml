@@ -7,12 +7,13 @@ compatibility_flags = ["nodejs_compat"]
 binding = "CELLS_BUCKET"
 bucket_name = "crashes"
 
-# Per-cell all-years rollup (counts + labels), one row per cell per level
-# (`cells_s2_l{level}`, built from `data/cells/cells-s2.db` and imported via
-# `api/scripts/d1-import.sh cells-s2`). Serves any all-years `/v1/cells`
-# query as a single indexed `cellid BETWEEN` range scan; year-filtered
-# queries — and any D1 failure — fall back to the R2 parquet pyramid, so
-# the binding is optional but very much preferred.
+# Per-cell rollup (counts + labels + packed per-year counts `by_year`), one
+# row per cell per level (`cells_s2_l{level}`, or the manifest's
+# `d1.table_prefix`; built from `data/cells/cells-s2.db` and imported via
+# `api/scripts/d1-import.sh`). Serves any `/v1/cells` year range as a single
+# indexed `cellid BETWEEN` range scan (specs/cells-d1-years.md); any D1
+# failure — and year ranges against tables without `by_year` — fall back to
+# the R2 parquet pyramid, so the binding is optional but very much preferred.
 #
 # The H3 `CELLS_DB` binding that used to sit here went away with
 # `specs/done/h3-removal.md` Phase 2.
@@ -34,10 +35,25 @@ port = 51895
 
 [vars]
 CORS_ORIGIN = "*"
-# Subpath within the project-wide R2 bucket for cells-API artifacts. The
-# pipeline writes manifest/raw/pyramid under this prefix; the worker
-# reads under it. Other crashes-project data (parquets/, csvs/, geo/...)
-# can share the bucket at sibling prefixes.
+# Cells root within the project-wide R2 bucket. The worker reads
+# `{CELLS_PREFIX}/manifest.json` (re-read each minute) and the shards it
+# names. Schema-6 manifests (`njdot compute cells push`,
+# specs/cells-immutable-keys.md) name immutable content-hashed keys
+# (`s2_pyramid/s2_l{L}/{shard}.{hash:12}.parquet`); older ones mean the
+# fixed-name layout (`s2_pyramid/s2_l{L}/{shard}.parquet`), which is what
+# `cells-e710a3c/` (the 2026-09-28 promotion, pushed by the old
+# `aws s3 sync`) holds.
+#
+# Promotion runbook (no deploy once CELLS_PREFIX is "cells"):
+#   dvx pull data/cells/s2_pyramid.dvc data/cells/raw/s2_l21.dvc
+#   infra/r2-run njdot compute cells push -n     # dry run: copies/uploads
+#   infra/r2-run njdot compute cells push -A     # stage; prints <v>
+#   infra/r2-run njdot compute cells activate <v>   # cutover (≤60 s)
+#   infra/r2-run njdot compute cells activate <prev v>   # rollback
+#   infra/r2-run njdot compute cells gc [-a]     # after ≥48 h
+# One-time migration: deploy this code (still on cells-e710a3c), run
+# `cells push` (→ `cells/`, not yet live), then set both CELLS_PREFIXes
+# to "cells" and deploy dev, then prod.
 CELLS_PREFIX = "cells"
 
 # Workers Logs, for the exceptions the 500 handler logs (with their request). Invocation logs off, so only those lines
