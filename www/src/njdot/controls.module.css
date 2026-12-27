@@ -170,3 +170,10 @@
     font-size: 0.9em;
     margin: -0.2em 0 0.5em;
 }
+
+/* Short controls stacked in one column of the panel */
+.controlColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8em;
+}

@@ -975,6 +975,31 @@ export default function CrashPlot({
     })
 
 
+    // Make, county and town pickers: their own column, or under Severity for People, whose Condition list is wide
+    const pickers = <>
+        {measure !== 'people' && (
+            <MakeDropdown
+                selected={makes}
+                onChange={setMakes}
+                label={<Tooltip title={`${MakeDefs.filter}${measure === 'crashes' ? ` ${MakeDefs.crashes}` : ''}`}><span>Make</span></Tooltip>}
+            />
+        )}
+        {/* Hidden only on a county's page; picking one county here keeps this picker, to get back */}
+        {!hasMuniFilter && initialCounties.length !== 1 && (
+            <CountyDropdown
+                selected={counties}
+                onChange={setCounties}
+            />
+        )}
+        {!hasMuniFilter && isSingleCounty && mc2mn && (
+            <MunicipalityDropdown
+                mc2mn={mc2mn}
+                selected={selectedMunis}
+                onChange={setSelectedMunis}
+            />
+        )}
+    </>
+
     return (
         <div>
             {renderTitle?.(description.title)}
@@ -1059,35 +1084,57 @@ export default function CrashPlot({
                         choice={stackBy}
                         cb={setStackBy}
                     />
-                    <Radios
-                        label="Time"
-                        name="time"
-                        options={[
-                            { label: 'By Year', data: 'year' as const },
-                            { label: 'By Month', data: 'month' as const },
-                        ]}
-                        choice={timeGranularity}
-                        cb={setTimeGranularity}
-                    />
-                    <Checklist
-                        label={<Tooltip title="Crash-level severity (NJTR-1 / AASHTO). Filters which crash rows are included for every measure."><span>Severity</span></Tooltip>}
-                        data={Severities.map(s => ({
-                            name: s,
-                            label: <Tooltip title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
-                            data: s,
-                            checked: pin_severity ? s === pin_severity : severities.includes(s),
-                            // Only show color swatches when stacking by severity
-                            ...(stackBy === 'severity' && { color: SeverityColors[s] }),
-                        }))}
-                        cb={v => { setPinned(null); setSeverities(v) }}
-                    />
-                    {measure !== 'people' && (
-                        <MakeDropdown
-                            selected={makes}
-                            onChange={setMakes}
-                            label={<Tooltip title={`${MakeDefs.filter}${measure === 'crashes' ? ` ${MakeDefs.crashes}` : ''}`}><span>Make</span></Tooltip>}
+                    {/* Short controls share a column, so the panel fits on fewer rows */}
+                    <div className={css.controlColumn}>
+                        <Radios
+                            label="Time"
+                            name="time"
+                            options={[
+                                { label: 'By Year', data: 'year' as const },
+                                { label: 'By Month', data: 'month' as const },
+                            ]}
+                            choice={timeGranularity}
+                            cb={setTimeGranularity}
                         />
-                    )}
+                        <div className={css.control}>
+                            <div className={css.controlHeader}>Options</div>
+                            <label className={css.nowrap}>
+                                <input
+                                    type="checkbox"
+                                    checked={stackPercent}
+                                    onChange={(e) => setStackPercent(e.target.checked)}
+                                    disabled={stackBy === 'none' || !!pinned}
+                                />
+                                Stack %
+                            </label>
+                            <Tooltip title={timeGranularity !== 'month' ? "Monthly view only (Time: By Month)" : `Rolling 12-month average${effectiveStackBy !== 'none' ? `: a line per series when there are up to ${MAX_AVG_SERIES}, plus the total` : ''}${stackPercent && effectiveStackBy !== 'none' ? '. With Stack %, each series\' share of the 12 months' : ''}`}>
+                                <label className={css.nowrap} style={timeGranularity !== 'month' ? { opacity: 0.55 } : undefined}>
+                                    <input
+                                        type="checkbox"
+                                        checked={show12moAvg}
+                                        onChange={(e) => setShow12moAvg(e.target.checked)}
+                                        disabled={timeGranularity !== 'month'}
+                                    />
+                                    12mo avg
+                                </label>
+                            </Tooltip>
+                        </div>
+                    </div>
+                    <div className={css.controlColumn}>
+                        <Checklist
+                            label={<Tooltip title="Crash-level severity (NJTR-1 / AASHTO). Filters which crash rows are included for every measure."><span>Severity</span></Tooltip>}
+                            data={Severities.map(s => ({
+                                name: s,
+                                label: <Tooltip title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
+                                data: s,
+                                checked: pin_severity ? s === pin_severity : severities.includes(s),
+                                // Only show color swatches when stacking by severity
+                                ...(stackBy === 'severity' && { color: SeverityColors[s] }),
+                            }))}
+                            cb={v => { setPinned(null); setSeverities(v) }}
+                        />
+                        {measure === 'people' && pickers}
+                    </div>
                     {measure === 'people' && (
                         <Checklist
                             label={<Tooltip title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
@@ -1159,43 +1206,7 @@ export default function CrashPlot({
                             cb={v => { setPinned(null); setDepartures(v) }}
                         />
                     )}
-                    {/* Hidden only on a county's page; picking one county here keeps this picker, to get back */}
-                    {!hasMuniFilter && initialCounties.length !== 1 && (
-                        <CountyDropdown
-                            selected={counties}
-                            onChange={setCounties}
-                        />
-                    )}
-                    {!hasMuniFilter && isSingleCounty && mc2mn && (
-                        <MunicipalityDropdown
-                            mc2mn={mc2mn}
-                            selected={selectedMunis}
-                            onChange={setSelectedMunis}
-                        />
-                    )}
-                    <div className={css.control}>
-                        <div className={css.controlHeader}>Options</div>
-                        <label className={css.nowrap}>
-                            <input
-                                type="checkbox"
-                                checked={stackPercent}
-                                onChange={(e) => setStackPercent(e.target.checked)}
-                                disabled={stackBy === 'none' || !!pinned}
-                            />
-                            Stack %
-                        </label>
-                        <Tooltip title={timeGranularity !== 'month' ? "Monthly view only (Time: By Month)" : `Rolling 12-month average${effectiveStackBy !== 'none' ? `: a line per series when there are up to ${MAX_AVG_SERIES}, plus the total` : ''}${stackPercent && effectiveStackBy !== 'none' ? '. With Stack %, each series\' share of the 12 months' : ''}`}>
-                            <label className={css.nowrap} style={timeGranularity !== 'month' ? { opacity: 0.55 } : undefined}>
-                                <input
-                                    type="checkbox"
-                                    checked={show12moAvg}
-                                    onChange={(e) => setShow12moAvg(e.target.checked)}
-                                    disabled={timeGranularity !== 'month'}
-                                />
-                                12mo avg
-                            </label>
-                        </Tooltip>
-                    </div>
+                    {measure !== 'people' && <div className={css.controlColumn}>{pickers}</div>}
                 </ControlsGear>
             )}
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
