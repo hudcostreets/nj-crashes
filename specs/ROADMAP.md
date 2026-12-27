@@ -158,6 +158,7 @@ normalization pipeline; no UI deps.
 
 ## Known bugs / cleanups (not specced)
 
+- **The cells pipeline lives on `cells-labels`, not main** (found 2026-12-27). Main's `cells-api` came over from `cells-labels` in `20936661c9`, after the 12-26 deploy of main's older copy sent every `/v1/cells` to the September parquet files for ~24 h. The pipeline half is still only on `cells-labels` (199 commits ahead of main, 1,475 behind): `njdot compute cells push`/`activate`/`gc`/`promote`, `data/cells/promote.dvc`, `d1-import.sh --tables-prefix`, the `by_year` column, and the 12-05 build's `.dvc` hashes. Land it on main before the next cells rebuild. Also add a post-deploy check that a default `/v1/cells` request returns `source: "d1"`: the D1 failure was silent (a `console.error` and a fallback).
 - **Phantom committed dep/leaf hashes** (found 2026-09-02, during the
   IaC-path reproc). Some committed `.dvc` files carry md5s that don't
   match their actual content — a pre-`39062ef09`-dvx artifact baked into
