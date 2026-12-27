@@ -214,9 +214,35 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 if (isMonthComplete(row.year, row.month)) values.get(row.year)![row.month - 1] = getValue(row)
             }
             const opts = { bargap: BARGAP, color: avgColors(isDark).line, underlay: { color: avgColors(isDark).underlay, width: 4 } }
-            shapes = avgMode === 'all'
-                ? monthMeanShapes(monthMeans(values, years), opts)
-                : monthAvgShapes(trailingMonthAvgs(values, years, Number(avgMode)), years, opts)
+            if (avgMode === 'all') {
+                const means = monthMeans(values, years)
+                shapes = monthMeanShapes(means, opts)
+                // The month's mean, in the hover box's title (an invisible trace; see `hoverplacement`)
+                traces.push({
+                    type: "scatter",
+                    mode: "markers",
+                    name: "Average",
+                    showlegend: false,
+                    x: MONTH_NAMES,
+                    y: means,
+                    marker: { size: 0 },
+                    hoverplacement: 'title',
+                    hovertemplate: `avg %{y:.1f}<extra></extra>`,
+                } as Trace)
+            } else {
+                const window = Number(avgMode)
+                const avgs = trailingMonthAvgs(values, years, window)
+                shapes = monthAvgShapes(avgs, years, opts)
+                // Each year's row in the hover box: its value, then its trailing average
+                traces.forEach((trace, idx) => {
+                    const year = years[idx]
+                    ;(trace as any).customdata = avgs.map(({ points }) => {
+                        const avg = points.find(pt => pt.year === year)?.avg
+                        return avg === undefined ? '' : ` (${window}-yr avg ${avg.toFixed(1)})`
+                    })
+                    ;(trace as any).hovertemplate = `%{y}%{customdata}<extra>'${String(year).slice(2)}</extra>`
+                })
+            }
         }
 
         // Increase bottom margin when legend is at bottom
