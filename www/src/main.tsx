@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { ThemeProvider } from './contexts/ThemeContext'
 import App from './App'
+import { installSelectBlur } from './lib/selectFocus'
 import '../styles/globals.css'
 import 'leaflet/dist/leaflet.css'
 import '@fortawesome/fontawesome-svg-core/styles.css'
@@ -17,6 +18,8 @@ window.addEventListener('vite:preloadError', () => {
   sessionStorage.setItem('preload-reload', String(Date.now()))
   location.reload()
 })
+
+installSelectBlur()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
