@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react"
+import { deadliestYears, type YearCount } from './deadliestYears'
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { AnnotationLayout, Layout, Trace } from "pltly/svg"
 import { useDb, useQuery, useQueryState } from "@/src/lib/DuckDbContext"
@@ -30,6 +31,12 @@ import { SectionLink } from "use-prms/sections"
 const POP_LAST_YEAR = 2023
 
 const estimationHref = `https://github.com/${repoWithOwner}/blob/main/njsp/cli/update_projections.py`
+
+/** "2021 (697), 2022 (689) and 2024 (684)" */
+const listYears = (ys: YearCount[]) => {
+    const parts = ys.map(({ year, n }) => `${year} (${n.toLocaleString()})`)
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
+}
 
 export type Type = "Cyclists" | "Drivers" | "Pedestrians" | "Passengers"
 const Types: Type[] = ["Cyclists", "Drivers", "Pedestrians", "Passengers"]
@@ -805,6 +812,10 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         }
         return totals
     }, [ytRows, projections])
+    const deadliest = useMemo(
+        () => deadliestYears(Object.fromEntries(Object.entries(yearTotals).map(([y, t]) => [y, t.actual])), curYear),
+        [yearTotals],
+    )
 
 
     // No traces. Either the queries haven't settled, or this region really
@@ -836,8 +847,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
     // A range wider than the projection itself says little (most towns): show none.
     const showProjection = curYearProjectedTotal > curYearActual && projHi - projLo <= curYearProjectedTotal
     const prvYearTotal = prvYearData?.actual ?? 0
-    const total2021 = yearTotals[2021]?.actual ?? 0
-    const total2022 = yearTotals[2022]?.actual ?? 0
     const countyLabel = regionLabel ?? (county ? `${county} County` : "NJ")
     // Sum trailing-365d only over the active `t=` subset so the header
     // headline tracks the same filter the plot bars reflect.
@@ -855,8 +864,13 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             </h2>
             <div className={css.subtitle}>{activeType ? `${TYPE_SINGULAR[activeType]} ` : ''}Fatalities{effectivePerCapita ? ' per 100k population' : ''}, {yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : initialCounty ? ` · ${initialCounty} County` : ''}{trailing365 > 0 || prior365 > 0 ? ` · Last 12 months: ${trailing365.toLocaleString()} deaths (${prior365.toLocaleString()} in the 12 before)` : ''}{' '}
                 <PlotInfo source="njsp">
-                    {!isMonthly && county === null && total2021 > 0 && total2022 > 0 ? (
-                        <p style={{ margin: 0 }}>2021 and 2022 were the worst years in the NJSP record (since 2008), with {total2021} and {total2022} deaths, resp.</p>
+                    {!isMonthly && deadliest && Math.min(...deadliest.years.map(y => y.n)) >= 10 ? (
+                        <p style={{ margin: 0 }}>
+                            The deadliest of the last 10 years: {listYears(deadliest.years)}
+                            {deadliest.since
+                                ? <>, more than any year since {deadliest.since.year} ({deadliest.since.n.toLocaleString()}).</>
+                                : <>, the most in the State Police record (since {deadliest.first}).</>}
+                        </p>
                     ) : null}
                 </PlotInfo>
             </div>
