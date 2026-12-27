@@ -81,7 +81,11 @@ const PLOTLY_COLORWAY = [
 ]
 // Stack By = Make: the top makes in view get a trace each; the rest share one.
 const TOP_MAKES = 10
-const MAKES_REST = 'Other makes'
+// Makes outside the top ones, with the cube's own `Other` (recorded, but not a recognized make)
+const MAKES_REST = 'Other'
+// Bottom to top. Pedestrians and cyclists, the smallest, go at the base, where their trends read against a flat
+// baseline; stacked over drivers and passengers, they'd ride those series' swings.
+const VICTIM_STACK_ORDER: VictimType[] = ['p', 'b', 'd', 'o', 'u']
 const MakeGreys: Record<string, string> = { [MAKES_REST]: '#8C8C8C', [MakeUnknown]: '#C8C8C8' }
 
 /** Most series that get their own 12-month average line; above it (makes, counties, towns), only the total does. */
@@ -242,8 +246,8 @@ export default function CrashPlot({
     const pin_departure = pinnedValue('departure', Departures, DepartureLabels)
     const pinnedLock = pinned ? `Showing only ${pinned}, pinned in the legend. Click it there to unpin, or stack by something else to keep only ${pinned} as a filter.` : undefined
     /** The legend pin, as its filter: its checklist or picker set to only it (Fatal pinned → only Fatal checked). Then
-     *  another stack can split it (Fatal crashes by make). The rest of the makes ("Other makes") has no one filter, so
-     *  that pin just goes. */
+     *  another stack can split it (Fatal crashes by county). The rest of the makes ("Other") has no one filter, so that
+     *  pin just goes. */
     function pinToFilter() {
         if (!pinned) return
         if (pin_severity) setSeverities([pin_severity])
@@ -620,7 +624,7 @@ export default function CrashPlot({
             // Stack by Victim Type (5 categories). Only valid for
             // measure='people'; the trace value sums VTC cells across
             // selected Conditions for one Victim Type at a time.
-            for (const vt of VictimTypes) {
+            for (const vt of VICTIM_STACK_ORDER) {
                 if (!effectiveVictimTypes.includes(vt)) continue
                 const grouped = new Map<string, number>()
                 for (const row of filtered) {
