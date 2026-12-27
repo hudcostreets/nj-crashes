@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
+import { labelCoverageOptions, type LabelCoverage } from "pltly/core"
+import { barLabels } from "pltly/plotly"
 import { useTheme } from "pltly/react/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
@@ -43,10 +45,9 @@ const AVG_MODES = ['all', '10', '5', '3', 'off'] as const
 type AvgMode = typeof AVG_MODES[number]
 const AVG_LABELS: Record<AvgMode, string> = { all: 'all years', 10: '10-yr', 5: '5-yr', 3: '3-yr', off: 'off' }
 /** Bar labels: none (the hovered year's still show), each month's highest year (count and year), or every bar's
- *  count, as many as fit without overlapping (later years first) */
-const LABEL_MODES = ['none', 'highs', 'all'] as const
-type LabelMode = typeof LABEL_MODES[number]
-const LABEL_LABELS: Record<LabelMode, string> = { none: 'none', highs: 'highs', all: 'all' }
+ *  count, as many as fit without overlapping (later years first): pltly's `barLabels` */
+const LABEL_MODES = labelCoverageOptions('group').map(o => o.coverage)
+type LabelMode = LabelCoverage
 
 export type Props = {
     id?: string
@@ -168,34 +169,28 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return selectedTypes.reduce((sum, t) => sum + row[t], 0)
         }
 
-        // Each month's highest count, and the latest year that reached it (ties label once)
-        const highs = MONTH_NAMES.map((_, i) => {
-            let best: { year: number, value: number } | null = null
-            for (const year of years) {
-                const row = yearData.get(year)!.get(i + 1)
-                const value = row ? getValue(row) : 0
-                if (value > 0 && (!best || value >= best.value)) best = { year, value }
-            }
-            return best
-        })
-
         // Build traces (one bar trace per year). Active-trace styling
         // (width/zorder/text labels) is declared via pltly's `activeStyle`
         // prop on the wrapper — pltly applies it via Plotly.restyle so
         // hovering doesn't trigger a Plotly.react redraw of all 25 traces.
+        const yearValues = years.map(year => MONTH_NAMES.map((_, i) => {
+            const month = i + 1
+            const row = yearData.get(year)!.get(month)
+            if (row) return getValue(row)
+            if (year === currentYear && month >= currentMonth) return null
+            return 0
+        }))
+        // `highs`: each month's highest year, its count over its name ("82<br>'21"; ties: the later year). `all`: every
+        // bar's count, turned; where they overlap, they shrink to 7px, then the earlier year's give way.
+        const labels = barLabels(
+            years.map((year, idx) => ({ name: `'${String(year).slice(2)}`, values: yearValues[idx] })),
+            labelMode,
+            { format: String, minSize: 7 },
+        )
         const traces: Trace[] = years.map((year, idx) => {
-            const monthData = yearData.get(year)!
             const t = (year - minYear) / (maxYear - minYear)
             const color = getColorAt(colorScale, t)
-
-            const isCurrentYear = year === currentYear
-            const values = MONTH_NAMES.map((_, i) => {
-                const month = i + 1
-                const row = monthData.get(month)
-                if (row) return getValue(row)
-                if (isCurrentYear && month >= currentMonth) return null
-                return 0
-            })
+            const values = yearValues[idx]
 
             const trace: any = {
                 type: "bar",
@@ -208,21 +203,8 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 },
                 legendrank: idx,
                 hovertemplate: `%{y}<extra>'${String(year).slice(2)}</extra>`,
-                cliponaxis: false,
-                textposition: 'outside',
-                textfont: { color: plotColors.textColor, size: 11 },
-                textangle: 0,
-                constraintext: 'none',
-                // Over the month's tallest bar, wider than the bar
-                ...(labelMode === 'highs' && {
-                    text: values.map((v, i) => highs[i]?.year === year ? `${v}<br>'${String(year).slice(2)}` : ''),
-                }),
-                // Bottom to top over each bar; where two overlap, the earlier year's gives way (`bartextpriority`)
-                ...(labelMode === 'all' && {
-                    text: values.map(v => v ? String(v) : ''),
-                    textangle: -90,
-                    textfont: { color: plotColors.textColor, size: 9 },
-                }),
+                ...labels.traces[idx],
+                textfont: { ...labels.traces[idx].textfont, color: plotColors.textColor },
             }
 
             return trace as Trace
@@ -282,8 +264,8 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             shapes,
             showlegend: true,
             height: HEIGHT,
-            margin: { t: labelMode === 'none' ? 0 : 30, b: bottomMargin, l: 0, r: 0 },
-            ...(labelMode === 'all' && { annotationoverlap: 'hide', bartextpriority: 0 }),
+            margin: { t: labels.room, b: bottomMargin, l: 0, r: 0 },
+            ...labels.layout,
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             hovermode: "x unified",
@@ -325,7 +307,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Lines ("Avg", by the gear): each month's mean over the years shown, or its mean over the 3, 5 or 10 years up to each year, over that year's bar.</p>
-                    <p style={{ margin: '0.5em 0 0' }}>Labels: "highs", each month's worst year, with its count; "all", every bar's count, as many as fit without overlapping (later years first).</p>
+                    <p style={{ margin: '0.5em 0 0' }}>Labels: "highs", each month's worst year, with its count; "all", every bar's count, as many as fit without overlapping: crowded ones shrink, then earlier years give way to later ones.</p>
                 </PlotInfo>
             </div>
             <PlotWrapper
@@ -357,7 +339,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em' }}>
                         Labels
                         <select value={labelMode} onChange={e => setLabelMode(e.target.value as LabelMode)} style={selectStyle}>
-                            {LABEL_MODES.map(m => <option key={m} value={m}>{LABEL_LABELS[m]}</option>)}
+                            {LABEL_MODES.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
                     </label>
                 </span>}
