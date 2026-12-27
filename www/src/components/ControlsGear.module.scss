@@ -24,8 +24,9 @@
 // Header row: gear icon + any extra content (like info icon)
 .controlsHeader {
   display: inline-flex;
+  flex-wrap: wrap;  // extra controls (e.g. the YTD plot's rolling window) wrap on phones, rather than overflow
   align-items: center;
-  gap: 0.5em;
+  gap: 4px 0.5em;
 }
 
 .controls {

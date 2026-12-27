@@ -8,7 +8,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
  */
 
 const MODES = [
-  { param: '12mo', button: 'Last 12mo' },
+  { param: 'year', button: 'Last 12mo' },
   { param: '30d', button: '30-day' },
   { param: 'ytd', button: 'YTD' },
   { param: 'faded', button: 'Faded' },
@@ -36,7 +36,7 @@ const hoveredDate = (plot: Locator) => plot.evaluate(svg => {
 test.describe('YTD plot', () => {
   for (const { param, button } of MODES) {
     test(`?yv=${param}: tooltip shows the date and every year, inside the plot`, async ({ page }) => {
-      await page.goto(param === '12mo' ? '/?s=ytd' : `/?s=ytd&yv=${param}`)
+      await page.goto(param === 'year' ? '/?s=ytd' : `/?s=ytd&yv=${param}`)
       const plot = ytdPlot(page)
       await plot.waitFor({ timeout: 20_000 })
       await expect(modeButton(page, button)).toHaveClass(/active/)
@@ -45,7 +45,7 @@ test.describe('YTD plot', () => {
       const tooltip = page.getByTestId('ytd-hover')
       // Where every year has a point: the right edge in the window views (each window ends today; 2001's starts at
       // its Jan 1, which can be anywhere), 30% across in the calendar ones (this year stops at today).
-      const frac = param === '12mo' || param === '30d' ? 0.97 : 0.3
+      const frac = param === 'year' || param === '30d' ? 0.97 : 0.3
       // Hover until the hover handlers are live.
       await expect.poll(async () => {
         const box = (await plot.locator('rect.pltly-plot-bg').boundingBox())!
@@ -77,6 +77,33 @@ test.describe('YTD plot', () => {
       seen.push(yvParam())
     }
     expect(seen).toEqual(['full', 'ytd', 'faded', '30d', null])
+  })
+
+  // The rolling window: any number of days, weeks or months (up to a year), in `?yv=`; the mode button returns to it.
+  test('rolling window: 2 weeks, then 3 months, kept across modes', async ({ page }) => {
+    await page.goto('/?s=ytd&yv=30d')
+    await ytdPlot(page).waitFor({ timeout: 20_000 })
+    const yvParam = () => new URL(page.url()).searchParams.get('yv')
+    const length = page.getByRole('spinbutton', { name: 'Rolling window length' })
+    const unit = page.getByRole('combobox', { name: 'Rolling window unit' })
+    const state = async () => ({ yv: yvParam(), heading: await page.locator('h2#ytd').textContent() })
+
+    await unit.selectOption('w')
+    await length.fill('2')
+    await expect.poll(state).toEqual({ yv: '2w', heading: 'Deaths per 2 Weeks' })
+    await unit.selectOption('mo')
+    await length.fill('3')
+    await expect.poll(state).toEqual({ yv: '3mo', heading: 'Deaths per 3 Months' })
+    // Past a year: ignored until it's back in range
+    await length.fill('13')
+    await expect.poll(state).toEqual({ yv: '3mo', heading: 'Deaths per 3 Months' })
+    await length.fill('1')
+    await expect.poll(state).toEqual({ yv: '1mo', heading: 'Deaths per Month' })
+
+    await modeButton(page, 'YTD').click()
+    await expect(length).toHaveCount(0)
+    await modeButton(page, '1-month').click()
+    await expect.poll(state).toEqual({ yv: '1mo', heading: 'Deaths per Month' })
   })
 
   // `legend.overflow: 'shrink'`: tighter rows (then a smaller font) fit every year beside the plot, with no scrollbar.

@@ -105,6 +105,25 @@
   align-items: center;
 }
 
+// The rolling window's length and unit, beside the mode buttons
+.rollWindow {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 12px;
+
+  input, select {
+    font-size: 12px;
+    padding: 2px 4px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+  }
+  input {
+    width: 3.5em;
+  }
+}
+
 .buttonBar {
   display: inline-flex;
   border-radius: 4px;

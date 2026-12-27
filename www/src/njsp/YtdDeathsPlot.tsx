@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from "react"
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
@@ -13,12 +13,15 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { COLORSCALES, ColorScaleName, getColorAt } from "@/src/lib/colorscales"
 import { ControlsGear } from "@/src/components/ControlsGear"
-import { ROLLING_DAYS, rollingSeries, trailing365Series } from "./trailing365"
+import {
+    DEFAULT_ROLL, formatRollWindow, parseRollWindow, ROLL_MAX, ROLL_UNIT_NAMES, ROLL_UNITS, RollUnit, rollingSeries, rollWindowAdjective,
+    rollWindowLabel, trailing365Series,
+} from "./trailing365"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, VICTIM_LABEL_SINGULAR, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
-import { enumParam, useUrlState } from "use-prms"
+import { type Param, useUrlState } from "use-prms"
 import { isPhoneWidth } from "@/src/lib/phone"
 import { yearLegend } from "./yearLegend"
 
@@ -124,10 +127,14 @@ function spikes(color: string) {
     }
 }
 
-const VIEW_MODES = ['12mo', '30d', 'ytd', 'faded', 'full'] as const
-type ViewMode = typeof VIEW_MODES[number]
-// `?yv=30d|ytd|faded|full`; the default (last 12 months) is left out of the URL.
-const viewModeParam = enumParam<ViewMode>('12mo', VIEW_MODES)
+// `?yv=`: `ytd`, `faded`, `full`, or a rolling window (`30d`, `2w`, `3mo`: deaths in the days, weeks or months up to
+// each date). The default, `year` (cumulative deaths over each year's last 12 months), is left out of the URL.
+const FIXED_MODES = ['ytd', 'faded', 'full']
+const viewModeParam: Param<string> = {
+    encode: v => v === 'year' ? undefined : v,
+    decode: s => s && (FIXED_MODES.includes(s) || parseRollWindow(s)) ? s : 'year',
+}
+const titleCase = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
 
 export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, regionLabel }: Props) {
     const db = useDb()
@@ -141,9 +148,19 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     // Opens on the last 12 months: complete, comparable windows, which don't go flat for weeks after Jan 1.
     const [viewMode, setViewMode] = useUrlState('yv', viewModeParam)
-    const trailing = viewMode === '12mo'
-    const rolling = viewMode === '30d'
-    const heading = trailing ? 'Last 12 Months' : rolling ? `Deaths per ${ROLLING_DAYS} Days` : 'YTD Deaths'
+    const trailing = viewMode === 'year'
+    const roll = useMemo(() => parseRollWindow(viewMode), [viewMode])
+    const rolling = !!roll
+    // The rolling window to go back to, from another mode
+    const [lastRoll, setLastRoll] = useSessionStorage<string>(`plot-${id}-roll`, formatRollWindow(DEFAULT_ROLL))
+    useEffect(() => { if (roll) setLastRoll(viewMode) }, [roll, viewMode, setLastRoll])
+    const rollButton = roll ?? parseRollWindow(lastRoll) ?? DEFAULT_ROLL
+    // The count as typed: only a valid one goes to the URL, so a cleared box or "3" on the way to "30" doesn't
+    const [nDraft, setNDraft] = useState(String(rollButton.n))
+    useEffect(() => { if (roll) setNDraft(String(roll.n)) }, [roll])
+    const heading = trailing
+        ? 'Last 12 Months'
+        : roll ? `Deaths per ${titleCase(rollWindowLabel(roll, { bare: true }))}` : 'YTD Deaths'
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const [fadeOpacity, setFadeOpacity] = useSessionStorage<number>(`plot-${id}-fade-opacity`, 0.65)
     const [greyOpacity, setGreyOpacity] = useSessionStorage<number>(`plot-${id}-grey-opacity`, 1.0)
@@ -191,11 +208,11 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         // ending on today's date. Unlike YTD (which compares partial Jan-1
         // slices), every line here is a complete, comparable 365-day window.
         // `30d`: the same windows, as deaths in the 30 days up to each date (the density the 12-month curves add up).
-        if (viewMode === '12mo' || viewMode === '30d') {
+        if (trailing || roll) {
             const curYear = new Date().getFullYear()
             // Windows reach into the year before, so build them from every year, then keep the range's
             const inRange = (year: number) => !yearRange || (year >= yearRange[0] && year <= yearRange[1])
-            const { xDates, series } = viewMode === '12mo'
+            const { xDates, series } = trailing
                 ? (({ xDates, series }) => ({
                     xDates,
                     series: series.map(s => ({
@@ -207,7 +224,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 : (({ xDates, series }) => ({
                     xDates,
                     series: series.map(s => ({ year: s.year, values: s.values, hover: null as string[] | null })),
-                }))(rollingSeries(ytdRowsAll, new Date()))
+                }))(rollingSeries(ytdRowsAll, new Date(), roll ?? DEFAULT_ROLL))
             const shown = series.filter(s => inRange(s.year))
 
             const minWin = shown[0]?.year ?? curYear
@@ -551,7 +568,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         }
 
         return { data: traces, layout }
-    }, [ytdRows, ytdRowsAll, yearRange, colorScale, plotColors, legendPosition, viewMode, effectiveFadeOpacity, futureDash])
+    }, [ytdRows, ytdRowsAll, yearRange, colorScale, plotColors, legendPosition, viewMode, trailing, roll, effectiveFadeOpacity, futureDash])
 
     const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -588,18 +605,19 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                 const span = trailing
                     ? ` in the 365 days to ${today}, each year`
-                    : rolling ? ` in the ${ROLLING_DAYS} days up to each date, over the year to ${today}` : ''
+                    : roll ? ` in the ${rollWindowLabel(roll, { bare: true })} up to each date, over the year to ${today}` : ''
                 return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
             })()}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
                     {(trailing || rolling) && <p style={{ margin: '0.5em 0 0' }}>Each line is a year's window, which starts in the year before: dotted over those days, solid from Jan 1 (the dotted vertical line). The State Police data starts in 2001, so 2001's line starts at its Jan 1.</p>}
-                    {rolling && <p style={{ margin: '0.5em 0 0' }}>Each point counts the deaths in the {ROLLING_DAYS} days up to it: how fast deaths were adding up then. "Last 12mo" adds the same days up.</p>}
+                    {roll && <p style={{ margin: '0.5em 0 0' }}>Each point counts the deaths in the {rollWindowLabel(roll, { bare: true })} up to it: how fast deaths were adding up then. "Last 12mo" adds the same days up. Set the window (any number of days, weeks or months, up to a year) beside the mode buttons.</p>}
                 </PlotInfo>
             </div>
             <div ref={wrapRef} style={{ position: 'relative' }}>
                 <PlotWrapper
-                    key={viewMode}
+                    // One plot for every rolling window, so changing its length redraws in place
+                    key={roll ? 'roll' : viewMode}
                     id={id}
                     data={data}
                     layout={layout}
@@ -663,14 +681,47 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 onToggle={setControlsOpen}
                 extra={<>
                     <div className={css.buttonBar}>
-                        {([['12mo', 'Last 12mo'], ['30d', `${ROLLING_DAYS}-day`], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
+                        {([
+                            ['year', 'Last 12mo'],
+                            [roll ? viewMode : formatRollWindow(rollButton), rollWindowAdjective(rollButton)],
+                            ['ytd', 'YTD'],
+                            ['faded', 'Faded'],
+                            ['full', 'Full'],
+                        ] as const).map(([mode, label], i) => (
                             <button
-                                key={mode}
+                                key={i}
                                 className={viewMode === mode ? css.active : ''}
                                 onClick={() => setViewMode(mode)}
                             >{label}</button>
                         ))}
                     </div>
+                    {roll && (
+                        <span className={css.rollWindow}>
+                            <input
+                                type="number"
+                                aria-label="Rolling window length"
+                                min={1}
+                                max={ROLL_MAX[roll.unit]}
+                                value={nDraft}
+                                onChange={e => {
+                                    setNDraft(e.target.value)
+                                    const w = parseRollWindow(`${e.target.value}${roll.unit}`)
+                                    if (w) setViewMode(formatRollWindow(w))
+                                }}
+                                onBlur={() => setNDraft(String(roll.n))}
+                            />
+                            <select
+                                aria-label="Rolling window unit"
+                                value={roll.unit}
+                                onChange={e => {
+                                    const unit = e.target.value as RollUnit
+                                    setViewMode(formatRollWindow({ n: Math.min(roll.n, ROLL_MAX[unit]), unit }))
+                                }}
+                            >
+                                {ROLL_UNITS.map(u => <option key={u} value={u}>{ROLL_UNIT_NAMES[u][roll.n === 1 ? 0 : 1]}</option>)}
+                            </select>
+                        </span>
+                    )}
                 </>}
                 bottomLegend={legendPosition === 'bottom'}
             >

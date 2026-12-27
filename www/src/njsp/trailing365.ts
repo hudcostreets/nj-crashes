@@ -73,39 +73,81 @@ export function trailing365Series(rows: DailyFatalities[], now: Date): TrailingS
     return { xDates, series }
 }
 
-export const ROLLING_DAYS = 30
+/** A rolling window: the `n` days, weeks or calendar months up to each date. */
+export type RollUnit = 'd' | 'w' | 'mo'
+export type RollWindow = { n: number, unit: RollUnit }
+export const ROLL_UNITS: readonly RollUnit[] = ['d', 'w', 'mo']
+export const DEFAULT_ROLL: RollWindow = { n: 30, unit: 'd' }
+/** Up to a year of each unit. */
+export const ROLL_MAX: Record<RollUnit, number> = { d: 365, w: 52, mo: 12 }
+export const ROLL_UNIT_NAMES: Record<RollUnit, [string, string]> = { d: ['day', 'days'], w: ['week', 'weeks'], mo: ['month', 'months'] }
 
-/** For each window-year of `trailing365Series`, deaths in the `days` days up to each date of its window: a
- *  smoothed daily rate, the density its cumulative curve adds up. `null` where those days reach back before the
- *  data starts. */
+/** `30d`, `2w`, `3mo` (as in `?yv=`); `null` for anything else, or a count outside 1 … `ROLL_MAX`. */
+export function parseRollWindow(s: string | undefined): RollWindow | null {
+    const m = s ? /^(\d+)(d|w|mo)$/.exec(s) : null
+    if (!m) return null
+    const n = Number(m[1])
+    const unit = m[2] as RollUnit
+    return n >= 1 && n <= ROLL_MAX[unit] ? { n, unit } : null
+}
+
+export const formatRollWindow = ({ n, unit }: RollWindow) => `${n}${unit}`
+
+/** "30 days", "1 week", "3 months"; `{ bare: true }` drops a count of 1 ("week"). */
+export function rollWindowLabel({ n, unit }: RollWindow, { bare = false }: { bare?: boolean } = {}): string {
+    const [one, many] = ROLL_UNIT_NAMES[unit]
+    return n === 1 ? (bare ? one : `1 ${one}`) : `${n} ${many}`
+}
+
+/** "30-day", "2-week", "3-month" (button labels). */
+export const rollWindowAdjective = ({ n, unit }: RollWindow) => `${n}-${ROLL_UNIT_NAMES[unit][0]}`
+
+const DAY_MS = 86_400_000
+/** Days since the epoch, for a calendar date (UTC, so no DST hour). */
+const dayNum = (y: number, m: number, d: number) => Math.round(Date.UTC(y, m, d) / DAY_MS)
+const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+
+/** The first day (as `dayNum`) of the window ending on `y`-`m`-`d`. Calendar months end on the same day of the
+ *  month, clamped to the month's length: the month up to Mar 31 starts Mar 1, the one up to Apr 1 starts Mar 2. */
+function windowStart(y: number, m: number, d: number, { n, unit }: RollWindow): number {
+    if (unit === 'mo') {
+        const back = new Date(Date.UTC(y, m - n, 1))
+        const by = back.getUTCFullYear(), bm = back.getUTCMonth()
+        return dayNum(by, bm, Math.min(d, daysInMonth(by, bm))) + 1
+    }
+    return dayNum(y, m, d) - (unit === 'w' ? 7 * n : n) + 1
+}
+
+/** For each window-year of `trailing365Series`, deaths in the `window` up to each date of its window: a smoothed
+ *  daily rate, the density its cumulative curve adds up. `null` where the window reaches back before the data
+ *  starts. */
 export function rollingSeries(
     rows: DailyFatalities[],
     now: Date,
-    days: number = ROLLING_DAYS,
+    window: RollWindow = DEFAULT_ROLL,
 ): { xDates: string[], series: { year: number, values: (number | null)[] }[] } {
     const endMonth = now.getMonth()
     const endDate = now.getDate()
     const curYear = now.getFullYear()
-    const fatByDate = new Map<string, number>()
-    for (const r of rows) fatByDate.set(ymd(new Date(r.year, 0, r.day_of_year)), r.fatalities)
     const years = Array.from(new Set(rows.map(r => r.year))).sort((a, b) => a - b)
     const minYear = years.length ? years[0] : curYear
-    const firstDate = `${minYear}-01-01`
+    const first = dayNum(minYear, 0, 1)
+    const last = dayNum(curYear, endMonth, endDate)
+    // `cum[k]`: deaths from the data's first day through the day before `first + k`
+    const daily = new Array<number>(Math.max(0, last - first + 1)).fill(0)
+    for (const r of rows) {
+        const k = dayNum(r.year, 0, r.day_of_year) - first
+        if (k >= 0 && k < daily.length) daily[k] = r.fatalities
+    }
+    const cum = [0]
+    daily.forEach((f, k) => cum.push(cum[k] + f))
     const xDates = windowDates(curYear, endMonth, endDate)
     const series = []
     for (let year = minYear; year <= curYear; year++) {
-        // The window's dates, preceded by the `days - 1` before it, which the first sums need
-        const dates = windowDates(year, endMonth, endDate)
-        const lead: string[] = []
-        for (let k = days - 1; k >= 1; k--) {
-            const d = new Date(dates[0] + 'T00:00:00')
-            d.setDate(d.getDate() - k)
-            lead.push(ymd(d))
-        }
-        const all = [...lead, ...dates]
-        const values = dates.map((_, k) => {
-            const span = all.slice(k, k + days)
-            return span[0] < firstDate ? null : span.reduce((sum, iso) => sum + (fatByDate.get(iso) ?? 0), 0)
+        const values = windowDates(year, endMonth, endDate).map(iso => {
+            const [y, m, d] = iso.split('-').map(Number)
+            const start = windowStart(y, m - 1, d, window)
+            return start < first ? null : cum[dayNum(y, m - 1, d) - first + 1] - cum[start - first]
         })
         series.push({ year, values })
     }
