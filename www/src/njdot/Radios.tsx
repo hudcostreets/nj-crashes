@@ -14,6 +14,7 @@ export function Radios<T extends string>({
     choice,
     cb,
     nowrap = true,
+    disabled: allDisabled = false,
 }: {
     label: string | ReactNode
     name: string
@@ -21,6 +22,8 @@ export function Radios<T extends string>({
     choice: T
     cb: (choice: T) => void
     nowrap?: boolean
+    /** Every option */
+    disabled?: boolean
 }) {
     const labels = options.map((option) => {
         const { label: text, data: value, disabled } =
@@ -34,7 +37,7 @@ export function Radios<T extends string>({
                     name={groupName}
                     value={value}
                     checked={value === choice}
-                    disabled={disabled}
+                    disabled={disabled || allDisabled}
                     onChange={() => cb(value)}
                 />
                 {text ?? value}

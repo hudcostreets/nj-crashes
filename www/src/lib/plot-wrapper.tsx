@@ -10,6 +10,8 @@ export type LegendHandlers = {
     onHoverTrace?: (name: string | null) => void
     /** Called when solo/pin changes (click only, not hover). null = unpinned. */
     onSoloTrace?: (name: string | null) => void
+    /** The pinned trace, when the caller owns it (with `onSoloTrace`); `null`: none. Omit to let pltly own it. */
+    soloTrace?: string | null
     onResetSolo?: () => void
 }
 
@@ -57,6 +59,7 @@ export default function PlotWrapper({
     onActiveTrace,
     onHoverTrace,
     onSoloTrace,
+    soloTrace,
     onResetSolo,
     onHover,
     onUnhover,
@@ -88,6 +91,7 @@ export default function PlotWrapper({
             onActiveTraceChange={onActiveTrace}
             onHoverTraceChange={onHoverTrace}
             onSoloTraceChange={onSoloTrace}
+            soloTrace={soloTrace}
             onHover={onHover}
             onUnhover={onUnhover}
             onResetSolo={onResetSolo}

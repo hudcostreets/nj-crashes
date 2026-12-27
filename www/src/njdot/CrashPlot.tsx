@@ -114,7 +114,9 @@ export default function CrashPlot({
     const [controlsOpen, setControlsOpen] = useSessionStorage('crashplot-controls-open', initialControlsOpen)
 
     const [activeTrace, setActiveTrace] = useState<string | null>(null)
-    useResetSolo(useCallback(() => setActiveTrace(null), []))
+    // The series pinned in the legend (pltly reports it; we own it, to clear it when a filter takes over)
+    const [pinned, setPinned] = useState<string | null>(null)
+    useResetSolo(useCallback(() => { setActiveTrace(null); setPinned(null) }, []))
     const { isDark } = useTheme()
     const SeverityColors = isDark ? SeverityColorsDark : SeverityColorsLight
     const plotColors = usePlotColors()
@@ -216,7 +218,18 @@ export default function CrashPlot({
     const makeMode = measure !== 'people' && (effectiveStackBy === 'make' || makeFilterOn)
 
     // Reset active trace when stacking mode changes
-    useEffect(() => { setActiveTrace(null) }, [stackBy])
+    useEffect(() => { setActiveTrace(null); setPinned(null) }, [stackBy])
+    /** The stacked attribute's value pinned in the legend, if any: its checklist shows only it, and a click there
+     *  turns the pin into that filter. */
+    function pinnedValue<T extends string>(dim: StackBy, values: readonly T[], labels: Record<T, string>): T | null {
+        return pinned && effectiveStackBy === dim ? values.find(v => labels[v] === pinned) ?? null : null
+    }
+    const pin_severity = pinnedValue('severity', Severities, SeverityLabels)
+    const pin_condition = pinnedValue('condition', Conditions, ConditionLabels)
+    const pin_victim_type = pinnedValue('victim_type', VictimTypes, VictimTypeLabels)
+    const pin_damage = pinnedValue('damage', Damages, DamageLabels)
+    const pin_departure = pinnedValue('departure', Departures, DepartureLabels)
+    const pinnedLock = pinned ? `Showing only ${pinned}, pinned in the legend. Click it there to unpin.` : undefined
 
     // Auto-switch stackBy when measure changes and current stackBy is invalid
     // for the new measure: pick a sensible default per measure so the plot
@@ -908,6 +921,9 @@ export default function CrashPlot({
     // we render empty (correct behavior, not a stale carry-over).
     const lastChartRef = useRef<{ traces: Partial<Trace>[], layout: Partial<Layout> }>({ traces: [], layout: {} })
     if (traces.length > 0) lastChartRef.current = { traces, layout }
+    useEffect(() => {
+        if (pinned && traces.length && !traces.some(t => t.name === pinned)) setPinned(null)
+    }, [pinned, traces])
     const isLoading = loading || waitingForCountyData
     const useStale = isLoading && traces.length === 0 && lastChartRef.current.traces.length > 0
     const renderTraces = useStale ? lastChartRef.current.traces : traces
@@ -953,6 +969,8 @@ export default function CrashPlot({
                         data={renderTraces as Trace[]}
                         layout={renderLayout}
                         onActiveTrace={setActiveTrace}
+                        soloTrace={pinned}
+                        onSoloTrace={setPinned}
                         onHover={handleHover}
                         onUnhover={handleUnhover}
                         onClickAnnotation={() => annOpen.setPinned(!annOpen.pinned)}
@@ -984,8 +1002,9 @@ export default function CrashPlot({
                         cb={setMeasure}
                     />
                     <Radios
-                        label="Stack By"
+                        label={pinnedLock ? <Tooltip title={pinnedLock}><span>Stack By 📌</span></Tooltip> : "Stack By"}
                         name="stackBy"
+                        disabled={!!pinned}
                         options={[
                             { label: 'None', data: 'none' as StackBy },
                             // Hide stack options that don't match the current measure rather
@@ -1025,11 +1044,11 @@ export default function CrashPlot({
                             name: s,
                             label: <Tooltip title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
                             data: s,
-                            checked: severities.includes(s),
+                            checked: pin_severity ? s === pin_severity : severities.includes(s),
                             // Only show color swatches when stacking by severity
                             ...(stackBy === 'severity' && { color: SeverityColors[s] }),
                         }))}
-                        cb={setSeverities}
+                        cb={v => { setPinned(null); setSeverities(v) }}
                     />
                     {measure !== 'people' && (
                         <MakeDropdown
@@ -1045,10 +1064,10 @@ export default function CrashPlot({
                                 name: c,
                                 label: <Tooltip title={ConditionDefs[c]}><span>{ConditionLabels[c]}</span></Tooltip>,
                                 data: c,
-                                checked: conditions.includes(c),
+                                checked: pin_condition ? c === pin_condition : conditions.includes(c),
                                 ...(stackBy === 'condition' && { color: ConditionColors[c] }),
                             }))}
-                            cb={setConditions}
+                            cb={v => { setPinned(null); setConditions(v) }}
                         />
                     )}
                     {(measure === 'people' || measure === 'crashes') && (() => {
@@ -1069,11 +1088,11 @@ export default function CrashPlot({
                                 name: vt,
                                 label: <Tooltip title={VictimTypeDefs[vt]}><span>{VictimTypeLabels[vt]}</span></Tooltip>,
                                 data: vt,
-                                checked: effectiveVictimTypes.includes(vt),
+                                checked: pin_victim_type ? vt === pin_victim_type : effectiveVictimTypes.includes(vt),
                                 disabled: locked,
                                 ...(stackBy === 'victim_type' && { color: VictimTypeColors[vt] }),
                             }))}
-                            cb={setVictimTypes}
+                            cb={v => { setPinned(null); setVictimTypes(v) }}
                         />)
                         return locked ? (
                             <Tooltip title={lockedText}>
@@ -1088,11 +1107,11 @@ export default function CrashPlot({
                                 name: d,
                                 label: <Tooltip title={DamageDefs[d]}><span>{DamageLabels[d]}</span></Tooltip>,
                                 data: d,
-                                checked: damages.includes(d),
+                                checked: pin_damage ? d === pin_damage : damages.includes(d),
                                 disabled: makeMode,
                                 ...(stackBy === 'damage' && { color: DamageColors[d] }),
                             }))}
-                            cb={setDamages}
+                            cb={v => { setPinned(null); setDamages(v) }}
                         />
                     )}
                     {measure === 'vehicles' && (
@@ -1102,11 +1121,11 @@ export default function CrashPlot({
                                 name: dep,
                                 label: <Tooltip title={DepartureDefs[dep]}><span>{DepartureLabels[dep]}</span></Tooltip>,
                                 data: dep,
-                                checked: departures.includes(dep),
+                                checked: pin_departure ? dep === pin_departure : departures.includes(dep),
                                 disabled: makeMode,
                                 ...(stackBy === 'departure' && { color: DepartureColors[dep] }),
                             }))}
-                            cb={setDepartures}
+                            cb={v => { setPinned(null); setDepartures(v) }}
                         />
                     )}
                     {/* Hidden only on a county's page; picking one county here keeps this picker, to get back */}
@@ -1130,7 +1149,7 @@ export default function CrashPlot({
                                 type="checkbox"
                                 checked={stackPercent}
                                 onChange={(e) => setStackPercent(e.target.checked)}
-                                disabled={stackBy === 'none'}
+                                disabled={stackBy === 'none' || !!pinned}
                             />
                             Stack %
                         </label>
