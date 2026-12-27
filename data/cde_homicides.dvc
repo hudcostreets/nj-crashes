@@ -3,4 +3,4 @@ meta:
     cmd: njsp fetch_cde_homicides
     fetch:
       schedule: 30 15 * * *
-      last_run: '2026-12-26T16:14:27.349919+00:00'
+      last_run: '2026-12-27T16:13:42.262300+00:00'
