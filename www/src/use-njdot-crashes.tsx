@@ -2,7 +2,7 @@ import { ReactNode, useMemo } from "react";
 import { Result } from "@/src/api";
 import { useApi, apiUrl } from "@/src/api";
 import { Crash, crashDetailHref } from "@/src/crash";
-import { Row } from "@/src/result-table";
+import { Row, ROW_HREF } from "@/src/result-table";
 import { isLeft, isRight, left, map, right } from "fp-ts/Either";
 import { useParquet } from "@/src/lib/useParquet";
 import { crashesBeforeMonth, MonthlyCount, monthlyFile, totalPlan } from "@/src/njdot/crashTotal";
@@ -68,7 +68,8 @@ export function useNjdotCrashesTotal({ cc, mc, before, enabled = true }: Omit<Pr
 
 export const ColLabels = {
     id: "ID",
-    dt: "Date/Time",
+    date: "Date",
+    time: "Time",
     cc: "County",
     mc: "Municipality",
     casualties: "Casualties",
@@ -197,21 +198,25 @@ export function getNjdotCrashRows({ rows, cols, cc2mc2mn, crashOccupants, crashP
     crashPedestrians: CrashesPedestrians | null
     crashVehicles: CrashesVehicles | null
 }): Row[] {
+    let prevDate: string | null = null
     return rows.map(row => {
         const { id } = row
+        const date = strftime('%a %-m/%-d/%y', new Date(row.dt))
+        // A run of crashes on one day shows the date once, on its first row (the page is sorted by time)
+        const repeatsDate = date === prevDate
+        prevDate = date
         const occupants = crashOccupants?.[id]
         const pedestrians = crashPedestrians?.[id]
         const vehicles = crashVehicles?.[id]
         return fromEntries([
             [ 'key', id ],
+            [ ROW_HREF, crashDetailHref(row) ],
             ...cols.map(col => {
                 let txt: ReactNode = ''
-                if (col == 'dt') {
-                    txt = <Tooltip title={`View crash ${row.case}`}>
-                        <Link to={crashDetailHref(row)}>{
-                            strftime('%-m/%-d/%y %-I:%M%p', new Date(row.dt))
-                        }</Link>
-                    </Tooltip>
+                if (col == 'date') {
+                    txt = repeatsDate ? <span title={date} /> : date
+                } else if (col == 'time') {
+                    txt = strftime('%-I:%M%p', new Date(row.dt))
                 } else if (col == 'll') {
                     const { ilat, ilon, olat, olon } = row
                     const [ lat, lon ] = ilat && ilon ? [ ilat, ilon ] : [ olat, olon ]
@@ -257,7 +262,7 @@ export function useNjdotCrashRows({ cc2mc2mn, ...props }: Props & { cc2mc2mn: CC
     const cols = useMemo<Col[]>(() => {
         const ccCol: Col[] = props.cc ? [] : ['cc']
         const mcCol: Col[] = props.mc ? [] : ['mc']
-        return [ 'dt', ...ccCol, ...mcCol, 'casualties', 'road', 'cross_street', 'mp', ]
+        return [ 'date', 'time', ...ccCol, ...mcCol, 'casualties', 'road', 'cross_street', 'mp', ]
     }, [props.cc, props.mc])
     const crashRows = useMemo(
         () => {

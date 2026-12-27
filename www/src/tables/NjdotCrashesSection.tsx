@@ -37,6 +37,7 @@ export function NjdotCrashesSection() {
         <ResultTable
             result={crashRows}
             pagination={pagination}
+            wide
         />
     )
 }

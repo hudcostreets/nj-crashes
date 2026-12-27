@@ -24,9 +24,20 @@
   user-select: none;
 }
 
+// `wide` tables: wider than the page's text column (52em) when the window has room, so a crash's date, place and roads
+// fit on one line. Phones get `.phone-bleed`'s edge-to-edge width instead (`globals.css`).
+$wide: min(calc(100vw - 2em), 80em);
+
 .rowsTable {
   box-shadow: none;
   background: transparent;
+
+  &.wide {
+    @media (min-width: 56em) {
+      width: $wide !important;
+      margin-left: calc((100% - #{$wide}) / 2);
+    }
+  }
 
   :global(.MuiPaper-root) {
     background: transparent;
@@ -68,4 +79,16 @@
     padding-left: 0.2em;
     white-space: nowrap;
   }
+  // Short columns stay on one line; the street names wrap if they must
+  :global(.MuiTableCell-root):is([data-col="Date"], [data-col="County"], [data-col="Municipality"], [data-col="Casualties"], [data-col="MP"]) {
+    white-space: nowrap;
+  }
+  // Names read from the left; numbers, dates and icons stay right-aligned
+  :global(.MuiTableCell-root):is([data-col="County"], [data-col="Municipality"], [data-col="Road"], [data-col="Cross Street"], [data-col="Location"], [data-col="Street"], [data-col="Highway"]) {
+    text-align: left;
+  }
+}
+
+.linkRow {
+  cursor: pointer;
 }
