@@ -77,6 +77,9 @@ const TOP_MAKES = 10
 const MAKES_REST = 'Other makes'
 const MakeGreys: Record<string, string> = { [MAKES_REST]: '#8C8C8C', [MakeUnknown]: '#C8C8C8' }
 
+/** Most series that get their own 12-month average line; above it (makes, counties, towns), only the total does. */
+const MAX_AVG_SERIES = 6
+
 export default function CrashPlot({
     stackBy: initialStackBy = 'severity',
     severities: initialSeverities = [...Severities],
@@ -717,57 +720,58 @@ export default function CrashPlot({
             barTraces[0].text = undefined
         }
 
-        // Add 12month moving average lines for monthly view (when stack is none or severity)
-        if (show12moAvg && timeGranularity === 'month' && (effectiveStackBy === 'none' || effectiveStackBy === 'severity')) {
+        // 12-month rolling averages (monthly view): one line per series when there are few, else just the total. Lines
+        // stack like the bars, each tracing the smoothed top of its band; the hover box shows the series' own average.
+        // With Stack %, the lines are 12-month shares, to match the bars' axis.
+        if (show12moAvg && timeGranularity === 'month') {
             const firstTrace = traces[0]
-            if (firstTrace && firstTrace.x) {
+            // Series a hover solo hides don't count toward the total
+            const barTraces = traces.filter(t => t.type === 'bar' && t.y && t.visible !== 'legendonly')
+            if (firstTrace?.x && barTraces.length) {
                 const x = firstTrace.x as string[]
-
-                // Compute 12mo avg helper
-                const compute12moAvg = (ys: number[]): (number | null)[] => {
-                    const avgY: (number | null)[] = []
-                    for (let i = 0; i < ys.length; i++) {
-                        if (i < 11) {
-                            avgY.push(null)
-                        } else {
-                            const window = ys.slice(i - 11, i + 1)
-                            avgY.push(window.reduce((a, b) => a + b, 0) / 12)
-                        }
-                    }
-                    return avgY
-                }
-
-                // Add 12mo avg line for each bar trace
-                const barTraces = traces.filter(t => t.type === 'bar' && t.y)
+                const sum12 = (ys: number[]): (number | null)[] => ys.map((_, i) =>
+                    i < 11 ? null : ys.slice(i - 11, i + 1).reduce((a, b) => a + (b || 0), 0))
+                const totals: number[] = new Array(x.length).fill(0)
                 for (const trace of barTraces) {
-                    const ys = trace.y as number[]
-                    const baseColor = trace.marker?.color as string || '#888'
-                    const lineColor = lightenColor(baseColor)
-                    traces.push({
-                        x,
-                        y: compute12moAvg(ys),
-                        type: 'scatter',
-                        mode: 'lines',
-                        name: `${trace.name} (12mo)`,
-                        legendgroup: trace.name,
-                        showlegend: false,
-                        line: { color: lineColor, width: 3.5 },
-                        hovertemplate: `${trace.name} (12mo): %{y:,.0f}<extra></extra>`,
+                    (trace.y as number[]).forEach((y, i) => { totals[i] += y || 0 })
+                }
+                const totalSums = sum12(totals)
+                const stacked = effectiveStackBy !== 'none' && barTraces.length > 1
+                const pct = stackPercent && effectiveStackBy !== 'none'
+                // A 12-month sum in the axis' units: monthly average, or share of the 12 months' total
+                const toAxis = (v: number | null, i: number) =>
+                    v === null ? null : pct ? (totalSums[i] ? 100 * v / totalSums[i]! : null) : v / 12
+                const fmt = pct ? '.1f' : ',.0f'
+                const suffix = pct ? '%' : ''
+                if (barTraces.length <= MAX_AVG_SERIES) {
+                    let below: number[] = new Array(x.length).fill(0)
+                    barTraces.forEach((trace, k) => {
+                        const sums = sum12(trace.y as number[])
+                        const tops = sums.map((v, i) => v === null ? null : v + below[i])
+                        below = tops.map(v => v ?? 0)
+                        const isTop = k === barTraces.length - 1
+                        // At 100%, the top series' line would just trace the plot's top edge
+                        if (pct && stacked && isTop) return
+                        const baseColor = trace.marker?.color as string || '#888'
+                        traces.push({
+                            x,
+                            y: (stacked ? tops : sums).map(toAxis),
+                            customdata: sums.map(toAxis),
+                            type: 'scatter',
+                            mode: 'lines',
+                            name: `${trace.name} (12mo)`,
+                            legendgroup: trace.name,
+                            showlegend: false,
+                            // The top series' line is the total's, drawn over it
+                            line: { color: lightenColor(baseColor), width: stacked && isTop ? 2.5 : 3.5 },
+                            hovertemplate: `${trace.name} (12mo): %{customdata:${fmt}}${suffix}<extra></extra>`,
+                        })
                     })
                 }
-
-                // Add total 12mo avg line if multiple traces
-                if (barTraces.length > 1) {
-                    const totals: number[] = new Array(x.length).fill(0)
-                    for (const trace of barTraces) {
-                        const ys = trace.y as number[]
-                        for (let i = 0; i < ys.length; i++) {
-                            totals[i] += ys[i] || 0
-                        }
-                    }
+                if (barTraces.length > 1 && !pct) {
                     traces.push({
                         x,
-                        y: compute12moAvg(totals),
+                        y: totalSums.map(toAxis),
                         type: 'scatter',
                         mode: 'lines',
                         name: 'Total (12mo)',
@@ -1129,13 +1133,13 @@ export default function CrashPlot({
                             />
                             Stack %
                         </label>
-                        <Tooltip title={timeGranularity !== 'month' ? "Only available in monthly view" : stackBy === 'county' ? "Not available when stacking by county" : undefined}>
-                            <label className={css.nowrap}>
+                        <Tooltip title={timeGranularity !== 'month' ? "Monthly view only (Time: By Month)" : `Rolling 12-month average${effectiveStackBy !== 'none' ? `: a line per series when there are up to ${MAX_AVG_SERIES}, plus the total` : ''}${stackPercent && effectiveStackBy !== 'none' ? '. With Stack %, each series\' share of the 12 months' : ''}`}>
+                            <label className={css.nowrap} style={timeGranularity !== 'month' ? { opacity: 0.55 } : undefined}>
                                 <input
                                     type="checkbox"
                                     checked={show12moAvg}
                                     onChange={(e) => setShow12moAvg(e.target.checked)}
-                                    disabled={timeGranularity !== 'month' || (stackBy !== 'none' && stackBy !== 'severity')}
+                                    disabled={timeGranularity !== 'month'}
                                 />
                                 12mo avg
                             </label>
