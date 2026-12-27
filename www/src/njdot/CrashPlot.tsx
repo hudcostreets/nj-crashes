@@ -1,10 +1,10 @@
 import { type ComponentProps, type ReactNode, useEffect, useMemo, useState, useCallback, useRef } from "react"
+import { isPhoneWidth } from "@/src/lib/phone"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
 import type { Layout, Trace } from "pltly/svg"
 import { lightenColor } from "pltly/plotly"
 import { interestPriority } from "pltly/core"
-import { isPhoneWidth } from "@/src/lib/phone"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
@@ -457,8 +457,8 @@ export default function CrashPlot({
                 // legibility problem when annotations get clipped onto the bar top.)
                 text: timeGranularity === 'year' ? textLabels : undefined,
                 textposition: isStacking ? 'inside' : 'outside',
-                // Upright; inside a phone's thin bars, turned along the bar when that fits better
-                textangle: isStacking && isPhoneWidth() ? undefined : 0,
+                // Upright; inside a phone's thin bars, turned to read bottom to top (`barautoangle`) when that fits better
+                textangle: isStacking && isPhoneWidth() ? 'auto' : 0,
                 textfont: { size: 9, color: labelColor },
                 // Store original counts in customdata for hover display
                 ...(originalCounts ? { customdata: originalCounts } : {}),
@@ -870,6 +870,7 @@ export default function CrashPlot({
             // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
             bartextpad: 'scaled',
             uniformtext: { mode: 'hide', minsize: 7 },
+            barautoangle: -90,
             xaxis: {
                 showspikes: false,
                 tickfont: { color: plotColors.textColor },
@@ -1035,7 +1036,6 @@ export default function CrashPlot({
                         // We own visibility entirely from the useMemo above: pltly's own fade and solo are off.
                         disableFade
                         disableSolo
-                        boldWeight="normal"
                     />
                 )}
             </div>
