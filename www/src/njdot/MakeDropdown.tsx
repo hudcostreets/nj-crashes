@@ -25,8 +25,7 @@ export function MakeDropdown({
     onChange: (makes: string[] | null) => void
     label?: ReactNode
 }) {
-    // The counts file (~180 KB) loads once the picker is about to be used (pointer over it, or focus in it), or a
-    // make is already picked
+    // The counts file (~180 KB) loads when the list first opens, or when a make is already picked
     const [wanted, setWanted] = useState(false)
     const { data, error } = useParquet<CubeRow>(wanted || selected !== null ? STATEWIDE : null, ['val', 'k'])
     const counts = useMemo(() => {
@@ -42,7 +41,7 @@ export function MakeDropdown({
     )
     const all = useMemo(() => items.map(i => i.value), [items])
     return (
-        <div className={css.control} onPointerEnter={() => setWanted(true)} onFocus={() => setWanted(true)}>
+        <div className={css.control}>
             <div className={css.controlHeader}>{label}</div>
             <MultiSelect
                 label="Makes"
@@ -52,6 +51,7 @@ export function MakeDropdown({
                 onChange={next => onChange(data && next.length === all.length ? null : next)}
                 summary={() => selected === null ? "All" : undefined}
                 searchable
+                onOpenChange={open => { if (open) setWanted(true) }}
                 header={!data ? <div className={css.makeCount}>{error ? "Couldn't load the makes" : "Loading…"}</div> : undefined}
             />
         </div>

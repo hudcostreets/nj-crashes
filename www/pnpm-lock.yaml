@@ -145,8 +145,8 @@ importers:
         specifier: ^0.10.2
         version: 0.10.2
       tk-multi-select:
-        specifier: github:hudcostreets/tk#7792415&path:/js/packages/tk-multi-select
-        version: https://codeload.github.com/hudcostreets/tk/tar.gz/7792415#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        specifier: github:hudcostreets/tk#84f996f&path:/js/packages/tk-multi-select
+        version: https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       use-kbd:
         specifier: ^0.12.0
         version: 0.12.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -833,17 +833,11 @@ packages:
   '@floating-ui/core@1.6.0':
     resolution: {integrity: sha512-PcF++MykgmTj3CIyOQbKA/hDzOAiqI3mhuoN44WRCopIs1sgoDoU4oty4Jtqaj/y3oDU6fnVSm4QG0a3t5i0+g==}
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
-
   '@floating-ui/core@1.8.1':
     resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
   '@floating-ui/dom@1.6.3':
     resolution: {integrity: sha512-RnDthu3mzPlQ31Ss/BTwQ1zjzIhr3lk1gZB1OC56h/1vEtaXkESrOqL5fQVMfXpwGtRwX+YsZBdyHtJMQnkArw==}
-
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
 
   '@floating-ui/dom@1.8.1':
     resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
@@ -868,9 +862,6 @@ packages:
 
   '@floating-ui/utils@0.2.1':
     resolution: {integrity: sha512-9TANp6GPoMtYzQdt54kfAyMmz1+osLlXdg2ENroU7zzrtflTLrrC/lgrIfaSe+Wu0b89GKccT7vxXA0MoAIO+Q==}
-
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
@@ -2987,8 +2978,8 @@ packages:
     resolution: {integrity: sha512-yau8yJdTt989Mm0Bd/236QnzEiPf2xLLTqUZRUJOo/3CB078LSwzei343DgtJVmfJKJE3TMINY1u42SQsP6mXw==}
     engines: {node: '>=14.0.0'}
 
-  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/7792415#path:/js/packages/tk-multi-select:
-    resolution: {path: /js/packages/tk-multi-select, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/7792415}
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select:
+    resolution: {path: /js/packages/tk-multi-select, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f}
     version: 0.0.0
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -3547,7 +3538,7 @@ snapshots:
   '@deck.gl/widgets@9.3.2(@deck.gl/core@9.3.2)(@luma.gl/core@9.3.3)':
     dependencies:
       '@deck.gl/core': 9.3.2
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@luma.gl/core': 9.3.3
       preact: 10.29.8
     transitivePeerDependencies:
@@ -3799,11 +3790,7 @@ snapshots:
 
   '@floating-ui/core@1.6.0':
     dependencies:
-      '@floating-ui/utils': 0.2.1
-
-  '@floating-ui/core@1.8.0':
-    dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/core@1.8.1':
     dependencies:
@@ -3813,11 +3800,6 @@ snapshots:
     dependencies:
       '@floating-ui/core': 1.6.0
       '@floating-ui/utils': 0.2.1
-
-  '@floating-ui/dom@1.8.0':
-    dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
 
   '@floating-ui/dom@1.8.1':
     dependencies:
@@ -3839,14 +3821,12 @@ snapshots:
   '@floating-ui/react@0.27.20(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
     dependencies:
       '@floating-ui/react-dom': 2.1.10(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
       tabbable: 6.5.3
 
   '@floating-ui/utils@0.2.1': {}
-
-  '@floating-ui/utils@0.2.12': {}
 
   '@floating-ui/utils@0.2.13': {}
 
@@ -6297,7 +6277,7 @@ snapshots:
 
   tinyrainbow@3.1.1: {}
 
-  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/7792415#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       react: 18.2.0
