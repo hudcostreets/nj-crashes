@@ -22,6 +22,14 @@ import { enumParam, useUrlState } from "use-prms"
 import { isPhoneWidth } from "@/src/lib/phone"
 import { yearLegend } from "./yearLegend"
 
+/** Years other than the current one are drawn a little see-through, so the current year stands out. */
+const OTHER_YEARS_OPACITY = 0.7
+/** A year's line color: `hex` for the current year, see-through otherwise; `extra` fades it further (a future part). */
+const yearColor = (hex: string, isCurrent: boolean, extra = 1) => {
+    const opacity = (isCurrent ? 1 : OTHER_YEARS_OPACITY) * extra
+    return opacity >= 1 ? hex : fadeColor(hex, { opacity })
+}
+
 const HEIGHT = 450
 
 export type Props = {
@@ -197,7 +205,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     x: xDates,
                     y: s.cumulative,
                     customdata: s.daily.map(f => f > 0 ? ` +${f}` : ''),
-                    line: { color, width: s.year === curYear ? 4 : 2 },
+                    line: { color: yearColor(color, s.year === curYear), width: s.year === curYear ? 4 : 2 },
                     legendrank: idx,
                     hoverinfo: 'none',
                 } as Trace
@@ -330,7 +338,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     x: clipped.map(r => toRefDate(year, r.day)),
                     y: clipped.map(r => r.cumulative),
                     customdata: clipped.map(r => r.fatalities > 0 ? ` +${r.fatalities}` : ''),
-                    line: { color, width: defaultWidth },
+                    line: { color: yearColor(color, isCurrentYear), width: defaultWidth },
                     legendrank: idx,
                     hoverinfo: 'none',
                 } as Trace)
@@ -347,7 +355,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         x: solidRows.map(r => toRefDate(year, r.day)),
                         y: solidRows.map(r => r.cumulative),
                         customdata: solidRows.map(r => r.fatalities > 0 ? ` +${r.fatalities}` : ''),
-                        line: { color, width: defaultWidth },
+                        line: { color: yearColor(color, isCurrentYear), width: defaultWidth },
                         legendrank: idx,
                         legendgroup: yearLabel,
                         hoverinfo: 'none',
@@ -355,7 +363,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 }
 
                 if (futureRows.length > 0) {
-                    const futureColor = fadeColor(color, { opacity: effectiveFadeOpacity })
+                    const futureColor = yearColor(color, isCurrentYear, effectiveFadeOpacity)
                     traces.push({
                         type: "scatter",
                         mode: "lines",
@@ -382,7 +390,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     x: filledRows.map(r => toRefDate(year, r.day)),
                     y: filledRows.map(r => r.cumulative),
                     customdata: filledRows.map(r => r.fatalities > 0 ? ` +${r.fatalities}` : ''),
-                    line: { color, width: defaultWidth },
+                    line: { color: yearColor(color, isCurrentYear), width: defaultWidth },
                     legendrank: idx,
                     legendgroup: yearLabel,
                     hoverinfo: 'none',
@@ -623,7 +631,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 onToggle={setControlsOpen}
                 extra={<>
                     <div className={css.buttonBar}>
-                        {([['12mo', 'Last 12 mo'], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
+                        {([['12mo', 'Last 12mo'], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
                             <button
                                 key={mode}
                                 className={viewMode === mode ? css.active : ''}
