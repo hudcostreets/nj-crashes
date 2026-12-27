@@ -34,6 +34,18 @@
   --text-error: #ff6666;
 }
 
+/* tk-multi-select (the County picker, …), in the site's theme. Its list is in a portal under <body>, so these go on
+   the root, where `data-theme` is. */
+:root {
+  --tk-ms-button-bg: var(--input-bg);
+  --tk-ms-button-fg: var(--text-primary);
+  --tk-ms-bg: var(--bg-secondary);
+  --tk-ms-fg: var(--text-primary);
+  --tk-ms-border: var(--input-border);
+  --tk-ms-filtered: var(--link-color);
+  --tk-ms-font-size: 14px;
+}
+
 html,
 body {
   padding: 0;

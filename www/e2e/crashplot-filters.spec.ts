@@ -25,3 +25,30 @@ test('Hudson, stacked by make, fatal crashes only: axis and totals are fatal-sca
   expect(totals).toHaveLength(25)
   expect(totals.every(n => Number.isInteger(n) && n > 0 && n <= 50)).toBe(true)
 })
+
+// The County picker (tk-multi-select): counties and the three planning regions, with "only" on every row.
+test('County picker: only Camden, then a region, then everything', async ({ page }) => {
+  await page.goto('/?s=njdot')
+  const plot = chart(page)
+  await plot.waitFor({ timeout: 30_000 })
+  const button = page.locator('.tk-ms-button').filter({ hasText: 'Counties' })
+  const summary = () => button.evaluate(b => b.textContent!.replace(/^Counties: /, '').replace(/▾$/, ''))
+  const row = (name: string) => page.locator('.tk-ms-row').filter({ has: page.getByText(name, { exact: true }) })
+  const yMax = () => texts(plot.locator('g.pltly-yaxis text')).then(ts => ts.at(-1))
+  await expect.poll(summary).toBe('All')
+  await expect.poll(yMax).toBe('300k')
+
+  await button.click()
+  await row('Camden').locator('.tk-ms-only').click()
+  await expect.poll(summary).toBe('Camden')
+  await expect.poll(yMax).toBe('18k')
+  // Camden is one of Delaware Valley's four counties
+  const regionBox = row('Delaware Valley').locator('input[type=checkbox]')
+  expect(await regionBox.evaluate((cb: HTMLInputElement) => [cb.checked, cb.indeterminate])).toEqual([false, true])
+
+  await regionBox.click()
+  await expect.poll(summary).toBe('Delaware Valley')
+  await row('All Counties').locator('input[type=checkbox]').click()
+  await expect.poll(summary).toBe('All')
+  await expect.poll(yMax).toBe('300k')
+})

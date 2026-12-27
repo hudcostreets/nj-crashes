@@ -60,6 +60,7 @@
     "remark-gfm": "^4.0.1",
     "sass": "^1",
     "strftime": "^0.10.2",
+    "tk-multi-select": "github:hudcostreets/tk#7792415&path:/js/packages/tk-multi-select",
     "use-kbd": "^0.12.0",
     "use-prms": "https://github.com/runsascoded/use-prms#e9f360bfc7211bf51e75485f9c241d658a0b9711",
     "use-session-storage-state": "^18.2.0"
