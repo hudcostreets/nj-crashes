@@ -42,10 +42,11 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 const AVG_MODES = ['all', '10', '5', '3', 'off'] as const
 type AvgMode = typeof AVG_MODES[number]
 const AVG_LABELS: Record<AvgMode, string> = { all: 'all years', 10: '10-yr', 5: '5-yr', 3: '3-yr', off: 'off' }
-/** Bar labels: none (the hovered year's still show), or each month's highest year (count and year) */
-const LABEL_MODES = ['none', 'highs'] as const
+/** Bar labels: none (the hovered year's still show), each month's highest year (count and year), or every bar's
+ *  count, as many as fit without overlapping (later years first) */
+const LABEL_MODES = ['none', 'highs', 'all'] as const
 type LabelMode = typeof LABEL_MODES[number]
-const LABEL_LABELS: Record<LabelMode, string> = { none: 'none', highs: 'highs' }
+const LABEL_LABELS: Record<LabelMode, string> = { none: 'none', highs: 'highs', all: 'all' }
 
 export type Props = {
     id?: string
@@ -216,6 +217,12 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 ...(labelMode === 'highs' && {
                     text: values.map((v, i) => highs[i]?.year === year ? `${v}<br>'${String(year).slice(2)}` : ''),
                 }),
+                // Bottom to top over each bar; where two overlap, the earlier year's gives way (`bartextpriority`)
+                ...(labelMode === 'all' && {
+                    text: values.map(v => v ? String(v) : ''),
+                    textangle: -90,
+                    textfont: { color: plotColors.textColor, size: 9 },
+                }),
             }
 
             return trace as Trace
@@ -275,7 +282,8 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             shapes,
             showlegend: true,
             height: HEIGHT,
-            margin: { t: labelMode === 'highs' ? 30 : 0, b: bottomMargin, l: 0, r: 0 },
+            margin: { t: labelMode === 'none' ? 0 : 30, b: bottomMargin, l: 0, r: 0 },
+            ...(labelMode === 'all' && { annotationoverlap: 'hide', bartextpriority: 0 }),
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             hovermode: "x unified",
@@ -317,7 +325,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Lines ("Avg", by the gear): each month's mean over the years shown, or its mean over the 3, 5 or 10 years up to each year, over that year's bar.</p>
-                    <p style={{ margin: '0.5em 0 0' }}>Labels ("highs"): each month's worst year, with its count.</p>
+                    <p style={{ margin: '0.5em 0 0' }}>Labels: "highs", each month's worst year, with its count; "all", every bar's count, as many as fit without overlapping (later years first).</p>
                 </PlotInfo>
             </div>
             <PlotWrapper
