@@ -267,6 +267,13 @@ export const Counties: Record<number, string> = {
     21: 'Warren',
 }
 
+/** NJ's three metropolitan planning regions, which together cover every county once. */
+export const CountyGroups: { name: string, org: string, codes: number[] }[] = [
+    { name: 'North Jersey', org: 'NJTPA', codes: [2, 7, 9, 10, 12, 13, 14, 15, 16, 18, 19, 20, 21] },
+    { name: 'Delaware Valley', org: 'DVRPC', codes: [3, 4, 8, 11] },
+    { name: 'South Jersey', org: 'SJTPO', codes: [1, 5, 6, 17] },
+]
+
 // Helper to get year-month string
 export function toYM(year: number, month: number): string {
     return `${year}-${month.toString().padStart(2, '0')}`

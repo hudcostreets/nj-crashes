@@ -99,6 +99,7 @@
 }
 .countyList label {
     display: block;
+    white-space: nowrap;
     padding: 0.2em 0.4em;
     cursor: pointer;
     color: var(--text-primary);
@@ -111,6 +112,11 @@
     margin-bottom: 0.3em;
     padding-bottom: 0.3em;
     font-weight: bold;
+}
+.groupRows {
+    border-bottom: 1px solid var(--border-secondary);
+    margin-bottom: 0.3em;
+    padding-bottom: 0.3em;
 }
 .muniRow {
     display: flex !important;

@@ -1109,7 +1109,8 @@ export default function CrashPlot({
                             cb={setDepartures}
                         />
                     )}
-                    {!hasMuniFilter && !isSingleCounty && (
+                    {/* Hidden only on a county's page; picking one county here keeps this picker, to get back */}
+                    {!hasMuniFilter && initialCounties.length !== 1 && (
                         <CountyDropdown
                             selected={counties}
                             onChange={setCounties}
