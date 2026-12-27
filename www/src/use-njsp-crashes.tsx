@@ -90,7 +90,8 @@ export function useNjspCrashes({ cc, mc, page, perPage, yearFrom, yearTo, types 
 // Match colors from FatalitiesPerYearPlot (the plot directly above this table)
 const driverColor = '#a94c9a'
 const passengerColor = '#f08030'
-const pedestrianColor = '#d85a6a'
+// Brighter than the charts' pedestrian red (#d85a6a), so pedestrian deaths stand out in the table (an experiment).
+const pedestrianColor = '#ff4d5e'
 const cyclistColor = '#7c5295'
 const unknownColor = '#7F7F7F'
 const injuryFadedUnknown = fadeColor(unknownColor)
