@@ -46,6 +46,12 @@
   --tk-ms-font-size: 14px;
 }
 
+/* use-prms focuses the section it jumps to (on load, or from a heading link), so screen readers land there. No ring:
+   nothing on a heading takes keys. */
+[data-section-target]:focus {
+  outline: none;
+}
+
 html,
 body {
   padding: 0;

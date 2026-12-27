@@ -38,11 +38,14 @@ const HEIGHT = 550
 const BARGAP = 0.2
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-/** The average lines' window: off, or this many years. */
 /** Lines over each month's bars: its mean over the years shown (flat), or its trailing n-year mean at each year */
 const AVG_MODES = ['all', '10', '5', '3', 'off'] as const
 type AvgMode = typeof AVG_MODES[number]
 const AVG_LABELS: Record<AvgMode, string> = { all: 'all years', 10: '10-yr', 5: '5-yr', 3: '3-yr', off: 'off' }
+/** Bar labels: none (the hovered year's still show), or each month's highest year (count and year) */
+const LABEL_MODES = ['none', 'highs'] as const
+type LabelMode = typeof LABEL_MODES[number]
+const LABEL_LABELS: Record<LabelMode, string> = { none: 'none', highs: 'highs' }
 
 export type Props = {
     id?: string
@@ -93,6 +96,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const [avgMode, setAvgMode] = useSessionStorage<AvgMode>(`plot-${id}-avg`, 'all')
+    const [labelMode, setLabelMode] = useSessionStorage<LabelMode>(`plot-${id}-labels`, 'highs')
     const colorScale = COLORSCALES[colorScaleName]
 
     // Load monthly data
@@ -163,6 +167,17 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return selectedTypes.reduce((sum, t) => sum + row[t], 0)
         }
 
+        // Each month's highest count, and the latest year that reached it (ties label once)
+        const highs = MONTH_NAMES.map((_, i) => {
+            let best: { year: number, value: number } | null = null
+            for (const year of years) {
+                const row = yearData.get(year)!.get(i + 1)
+                const value = row ? getValue(row) : 0
+                if (value > 0 && (!best || value >= best.value)) best = { year, value }
+            }
+            return best
+        })
+
         // Build traces (one bar trace per year). Active-trace styling
         // (width/zorder/text labels) is declared via pltly's `activeStyle`
         // prop on the wrapper — pltly applies it via Plotly.restyle so
@@ -192,9 +207,15 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 },
                 legendrank: idx,
                 hovertemplate: `%{y}<extra>'${String(year).slice(2)}</extra>`,
+                cliponaxis: false,
+                textposition: 'outside',
+                textfont: { color: plotColors.textColor, size: 11 },
                 textangle: 0,
                 constraintext: 'none',
-                cliponaxis: false,
+                // Over the month's tallest bar, wider than the bar
+                ...(labelMode === 'highs' && {
+                    text: values.map((v, i) => highs[i]?.year === year ? `${v}<br>'${String(year).slice(2)}` : ''),
+                }),
             }
 
             return trace as Trace
@@ -254,7 +275,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             shapes,
             showlegend: true,
             height: HEIGHT,
-            margin: { t: 0, b: bottomMargin, l: 0, r: 0 },
+            margin: { t: labelMode === 'highs' ? 30 : 0, b: bottomMargin, l: 0, r: 0 },
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             hovermode: "x unified",
@@ -282,7 +303,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         }
 
         return { data: traces, layout }
-    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode])
+    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode, labelMode])
 
 
     if (!data.length) {
@@ -296,6 +317,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <div className={css.subtitle}>{yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'}{regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Lines ("Avg", by the gear): each month's mean over the years shown, or its mean over the 3, 5 or 10 years up to each year, over that year's bar.</p>
+                    <p style={{ margin: '0.5em 0 0' }}>Labels ("highs"): each month's worst year, with its count.</p>
                 </PlotInfo>
             </div>
             <PlotWrapper
@@ -308,19 +330,29 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     zorder: 100,
                     text: (t.y as Array<number | null> | undefined)?.map(v => v && v > 0 ? `<b>${v}</b>` : '') ?? '',
                     textposition: 'outside',
-                    textfont: { color: '#ffffff', size: 14 },
+                    textfont: { color: plotColors.textColor, size: 14 },
+                    textangle: 0,
+                    constraintext: 'none',
                 })}
             />
             <ControlsGear
                 open={controlsOpen}
                 onToggle={setControlsOpen}
-                extra={<label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', fontSize: 13, opacity: avgMode === 'off' ? 0.6 : 1 }}>
-                    <span style={{ display: 'inline-block', width: 18, height: 2, background: avgColors(isDark).line, boxShadow: `0 0 0 1px ${avgColors(isDark).underlay}` }} />
-                    Avg
-                    <select value={avgMode} onChange={e => setAvgMode(e.target.value as AvgMode)} style={selectStyle}>
-                        {AVG_MODES.map(m => <option key={m} value={m}>{AVG_LABELS[m]}</option>)}
-                    </select>
-                </label>}
+                extra={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.8em', fontSize: 13 }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', opacity: avgMode === 'off' ? 0.6 : 1 }}>
+                        <span style={{ display: 'inline-block', width: 18, height: 2, background: avgColors(isDark).line, boxShadow: `0 0 0 1px ${avgColors(isDark).underlay}` }} />
+                        Avg
+                        <select value={avgMode} onChange={e => setAvgMode(e.target.value as AvgMode)} style={selectStyle}>
+                            {AVG_MODES.map(m => <option key={m} value={m}>{AVG_LABELS[m]}</option>)}
+                        </select>
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em' }}>
+                        Labels
+                        <select value={labelMode} onChange={e => setLabelMode(e.target.value as LabelMode)} style={selectStyle}>
+                            {LABEL_MODES.map(m => <option key={m} value={m}>{LABEL_LABELS[m]}</option>)}
+                        </select>
+                    </label>
+                </span>}
                 bottomLegend={legendPosition === 'bottom'}
             >
                 <div>
