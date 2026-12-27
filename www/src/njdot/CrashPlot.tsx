@@ -5,6 +5,7 @@ import { EndYear, StartYear } from "@/src/constants"
 import type { Layout, Trace } from "pltly/svg"
 import { lightenColor } from "pltly/plotly"
 import { interestPriority } from "pltly/core"
+import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useParquet } from "@/src/lib/useParquet"
@@ -237,7 +238,22 @@ export default function CrashPlot({
     const pin_victim_type = pinnedValue('victim_type', VictimTypes, VictimTypeLabels)
     const pin_damage = pinnedValue('damage', Damages, DamageLabels)
     const pin_departure = pinnedValue('departure', Departures, DepartureLabels)
-    const pinnedLock = pinned ? `Showing only ${pinned}, pinned in the legend. Click it there to unpin.` : undefined
+    const pinnedLock = pinned ? `Showing only ${pinned}, pinned in the legend. Click it there to unpin, or stack by something else to keep only ${pinned} as a filter.` : undefined
+    /** The legend pin, as its filter: its checklist or picker set to only it (Fatal pinned → only Fatal checked). Then
+     *  another stack can split it (Fatal crashes by make). The rest of the makes ("Other makes") has no one filter, so
+     *  that pin just goes. */
+    function pinToFilter() {
+        if (!pinned) return
+        if (pin_severity) setSeverities([pin_severity])
+        else if (pin_condition) setConditions([pin_condition])
+        else if (pin_victim_type) setVictimTypes([pin_victim_type])
+        else if (pin_damage) setDamages([pin_damage])
+        else if (pin_departure) setDepartures([pin_departure])
+        else if (effectiveStackBy === 'make' && pinned !== MAKES_REST) setMakes([pinned])
+        else if (effectiveStackBy === 'county') setCounties(counties.filter(c => Counties[c] === pinned))
+        else if (effectiveStackBy === 'municipality' && mc2mn) setSelectedMunis(selectedMunis.filter(m => mc2mn[m] === pinned))
+        setPinned(null)
+    }
 
     // Auto-switch stackBy when measure changes and current stackBy is invalid
     // for the new measure: pick a sensible default per measure so the plot
@@ -409,21 +425,7 @@ export default function CrashPlot({
             return String(Math.round(n))
         }
 
-        // Contrast-aware text color for inside-bar labels: pick black or white
-        // based on the bar fill's perceptual luminance (WCAG-style).
-        const contrastTextFor = (fill: string | undefined): string => {
-            if (!fill) return plotColors.textColor
-            const m = /^#?([0-9a-f]{6})$/i.exec(fill.replace('#', ''))
-            if (!m) return plotColors.textColor
-            const hex = m[1]
-            const r = parseInt(hex.slice(0, 2), 16) / 255
-            const g = parseInt(hex.slice(2, 4), 16) / 255
-            const b = parseInt(hex.slice(4, 6), 16) / 255
-            // Relative luminance (sRGB)
-            const lin = (c: number) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-            const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-            return L > 0.5 ? '#111' : '#fff'
-        }
+        const contrastTextFor = (fill: string | undefined) => contrastText(fill, plotColors.textColor)
 
         // Helper to build a trace from grouped data
         const isPercentMode = stackPercent && effectiveStackBy !== 'none'
@@ -459,7 +461,8 @@ export default function CrashPlot({
                 textposition: isStacking ? 'inside' : 'outside',
                 // Upright; inside a phone's thin bars, turned to read bottom to top (`barautoangle`) when that fits better
                 textangle: isStacking && isPhoneWidth() ? 'auto' : 0,
-                textfont: { size: 9, color: labelColor },
+                // A cap: labels share the size of the tightest one shown (`uniformtext`), so wide bars' labels grow to it
+                textfont: { size: 11, color: labelColor },
                 // Store original counts in customdata for hover display
                 ...(originalCounts ? { customdata: originalCounts } : {}),
                 hovertemplate: isPercentMode
@@ -853,6 +856,34 @@ export default function CrashPlot({
                     priority: priorities[i],
                 })
             })
+            // Stacked by severity, fatal crashes are a sliver at each bar's base (~0.2% of crashes), too thin for their
+            // label. It goes just above the sliver instead, on a tag in Fatal's color; turned on phones to fit the bar.
+            // Below the totals in priority, above the bar labels (`bartextpriority: -1`).
+            const fatalTrace = effectiveStackBy === 'severity' && timeGranularity === 'year' && barTraces.length > 1
+                ? barTraces.find(t => t.name === SeverityLabels.f)
+                : undefined
+            if (fatalTrace) {
+                fatalTrace.text = undefined
+                const xs = fatalTrace.x as number[]
+                const ys = fatalTrace.y as number[]
+                const angle = isPhoneWidth() ? -90 : 0
+                xs.forEach((x, i) => {
+                    if (!ys[i]) return
+                    annotations.push({
+                        x,
+                        y: ys[i],
+                        yanchor: 'bottom',
+                        yshift: 2,
+                        text: formatK(ys[i]),
+                        showarrow: false,
+                        bgcolor: SeverityColors.f,
+                        borderpad: 1,
+                        textangle: angle,
+                        font: { color: contrastTextFor(SeverityColors.f), size: 10 },
+                        priority: -0.5,
+                    })
+                })
+            }
         }
 
         // When filters collapse to one bar trace, drop `barmode: 'stack'`
@@ -1049,6 +1080,9 @@ export default function CrashPlot({
                     inlineWithLegend
                     extra={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
                 >
+                    {/* pltly unpins on a click outside the chart (on mouseup, before the click lands). These controls
+                        handle a pin themselves (a checklist or Stack By turns it into a filter), so they keep it. */}
+                    <div data-pltly-keep-pin style={{ display: 'contents' }}>
                     <Radios
                         label="Measure"
                         name="measure"
@@ -1062,7 +1096,6 @@ export default function CrashPlot({
                     <Radios
                         label={pinnedLock ? <Tooltip title={pinnedLock}><span>Stack By 📌</span></Tooltip> : "Stack By"}
                         name="stackBy"
-                        disabled={!!pinned}
                         options={[
                             { label: 'None', data: 'none' as StackBy },
                             // Hide stack options that don't match the current measure rather
@@ -1084,7 +1117,7 @@ export default function CrashPlot({
                             ...(isSingleCounty && !hasMuniFilter ? [{ label: 'Municipality', data: 'municipality' as StackBy }] : []),
                         ]}
                         choice={stackBy}
-                        cb={setStackBy}
+                        cb={v => { pinToFilter(); setStackBy(v) }}
                     />
                     {/* Short controls share a column, so the panel fits on fewer rows */}
                     <div className={css.controlColumn}>
@@ -1209,6 +1242,7 @@ export default function CrashPlot({
                         />
                     )}
                     {measure !== 'people' && <div className={css.controlColumn}>{pickers}</div>}
+                    </div>
                 </ControlsGear>
             )}
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />

@@ -7,6 +7,7 @@ import { useRegisteredDb, useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet, ProjectedCsv, YtcParquet } from "@/src/paths"
 import { fadeColor, lightenColor } from "pltly/plotly"
 import { interestPriority } from "pltly/core"
+import { contrastText } from "@/src/lib/contrast"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import A from "@/src/lib/a"
@@ -582,9 +583,11 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             const colors = highlightProjected
                 ? rows.map(r => r.year === curYear ? COLORS[type] : fadeColor(COLORS[type], { opacity: 0.3 }))
                 : COLORS[type]
+            // Black or white, whichever reads better on the type's color (black on Passengers' orange)
+            const textColor = contrastText(COLORS[type], '#ffffff')
             const textColors = highlightProjected
-                ? rows.map(r => r.year === curYear ? '#ffffff' : 'rgba(255,255,255,0.15)')
-                : '#ffffff'
+                ? rows.map(r => r.year === curYear ? textColor : fadeColor(textColor, { opacity: 0.15 }))
+                : textColor
             return {
                 type: "bar",
                 name: type,

@@ -52,3 +52,22 @@ test('County picker: only Camden, then a region, then everything', async ({ page
   await expect.poll(summary).toBe('All')
   await expect.poll(yMax).toBe('300k')
 })
+
+// A series pinned in the legend, then another stack: the pin becomes its filter (Fatal crashes, by make). Real clicks
+// matter here: pltly unpins on the mouseup of a click outside the chart, before the click reaches the control.
+test('Pin Fatal, then stack by make: fatal crashes by make', async ({ page }) => {
+  await page.goto('/#njdot')
+  const plot = chart(page)
+  await plot.waitFor({ timeout: 30_000 })
+  const section = page.locator('h2[id="njdot"] ~ *')
+  const severities = () => page.locator('input[type=checkbox][name=f], input[type=checkbox][name=i], input[type=checkbox][name=p]')
+    .evaluateAll(els => els.slice(0, 3).map(e => `${(e as HTMLInputElement).name}:${(e as HTMLInputElement).checked}`))
+
+  await section.locator('.pltly-legend-item').filter({ hasText: /^Fatal$/ }).first().click()
+  await expect(page.locator('h2#njdot')).toHaveText('Fatal Crashes')
+
+  await page.getByRole('radio', { name: 'Make', exact: true }).check()
+  await expect(page.locator('h2#njdot')).toHaveText('Fatal Crashes')
+  expect(await severities()).toEqual(['f:true', 'i:false', 'p:false'])
+  await expect.poll(() => texts(section.locator('.pltly-legend-item')).then(ts => ts.includes('Ford'))).toBe(true)
+})
