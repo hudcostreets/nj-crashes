@@ -838,7 +838,9 @@ export default function CrashPlot({
             barmode: effectiveStackBy !== 'none' && !isSingleBarTrace ? 'stack' : undefined,
             barnorm: stackPercent && effectiveStackBy !== 'none' ? 'percent' : undefined,
             height,
-            margin: { t: 20, b: 40, l: 0, r: 12 },
+            // `l`: room for the widest y labels ("600k", "100%"). `automargin` only grows past it, so hovering a legend
+            // item, which solos it and shortens the labels, doesn't narrow the margin and slide the plot and legend.
+            margin: { t: 20, b: 40, l: 50, r: 12 },
             annotationoverlap: 'hide',
             // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
             bartextpad: 'scaled',
