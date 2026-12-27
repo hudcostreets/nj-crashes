@@ -33,7 +33,11 @@
 
 .selected {
     background: color-mix(in srgb, var(--link-color) 15%, transparent) !important;
-    border-left: 3px solid var(--link-color);
+
+    // An inset shadow, not a border: a border widens the row, which shifts the table.
+    > td:first-child {
+        box-shadow: inset 3px 0 0 var(--link-color);
+    }
 
     &:hover {
         background: color-mix(in srgb, var(--link-color) 22%, transparent) !important;
