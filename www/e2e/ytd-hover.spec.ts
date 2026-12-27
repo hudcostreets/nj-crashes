@@ -8,7 +8,8 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
  */
 
 const MODES = [
-  { param: '12mo', button: 'Last 12 mo' },
+  { param: '12mo', button: 'Last 12mo' },
+  { param: '30d', button: '30-day' },
   { param: 'ytd', button: 'YTD' },
   { param: 'faded', button: 'Faded' },
   { param: 'full', button: 'Full' },
@@ -42,15 +43,17 @@ test.describe('YTD plot', () => {
 
       await expect.poll(() => legendItems(plot).count(), { timeout: 20_000 }).toBeGreaterThan(20)
       const tooltip = page.getByTestId('ytd-hover')
+      // Where every year has a point: the right edge in the window views (each window ends today; 2001's starts at
+      // its Jan 1, which can be anywhere), 30% across in the calendar ones (this year stops at today).
+      const frac = param === '12mo' || param === '30d' ? 0.97 : 0.3
       // Hover until the hover handlers are live.
       await expect.poll(async () => {
         const box = (await plot.locator('rect.pltly-plot-bg').boundingBox())!
-        await page.mouse.move(box.x + box.width * 0.3 - 5, box.y + box.height / 2)
-        await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
+        await page.mouse.move(box.x + box.width * frac - 5, box.y + box.height / 2)
+        await page.mouse.move(box.x + box.width * frac, box.y + box.height / 2)
         return tooltip.isVisible()
       }, { timeout: 15_000 }).toBe(true)
 
-      // Every year has a point 30% of the way across, in every mode.
       const lines = (await tooltip.innerText()).split('\n')
       const years = await legendItems(plot).allTextContents()
       expect(years.length).toBeGreaterThan(20)
@@ -68,12 +71,12 @@ test.describe('YTD plot', () => {
     await ytdPlot(page).waitFor({ timeout: 20_000 })
     const yvParam = () => new URL(page.url()).searchParams.get('yv')
     const seen: (string | null)[] = []
-    for (const label of ['Full', 'YTD', 'Faded', 'Last 12 mo']) {
+    for (const label of ['Full', 'YTD', 'Faded', '30-day', 'Last 12mo']) {
       await modeButton(page, label).click()
       await expect(modeButton(page, label)).toHaveClass(/active/)
       seen.push(yvParam())
     }
-    expect(seen).toEqual(['full', 'ytd', 'faded', null])
+    expect(seen).toEqual(['full', 'ytd', 'faded', '30d', null])
   })
 
   // `legend.overflow: 'shrink'`: tighter rows (then a smaller font) fit every year beside the plot, with no scrollbar.

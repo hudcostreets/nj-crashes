@@ -320,7 +320,7 @@ test.describe('Homicides y-range', () => {
 })
 
 test.describe('Tooltip order', () => {
-  test('Car Crash Deaths unified hover shows the total, then top-of-stack first', async ({ page }) => {
+  test('Car Crash Deaths unified hover shows the total in its title, then top-of-stack first', async ({ page }) => {
     await page.goto('/#per-year')
     await waitForPlots(page, { count: 5 })
     const plot = chart(page, 'per-year')
@@ -329,8 +329,9 @@ test.describe('Tooltip order', () => {
     await page.mouse.move(bg.x + bg.width * 0.55, bg.y + bg.height * 0.8)
     const rows = plot.locator('.pltly-hover-unified .pltly-hover-item text')
     await expect(rows.first()).toBeVisible()
+    await expect(plot.locator('.pltly-hover-unified text.title')).toHaveText(/^\d{4} · \d+ total$/)
     // Stacked bottom to top: Cyclists, Drivers, Pedestrians, Passengers.
-    expect((await rows.allTextContents()).map(r => r.split(' : ')[0])).toEqual(['Total', 'Passengers', 'Pedestrians', 'Drivers', 'Cyclists'])
+    expect((await rows.allTextContents()).map(r => r.split(' : ')[0])).toEqual(['Passengers', 'Pedestrians', 'Drivers', 'Cyclists'])
   })
 
   test('CrashPlot unified hover lists traces bottom-of-stack first, as the legend does', async ({ page }) => {

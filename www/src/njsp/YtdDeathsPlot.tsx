@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, Trace } from "pltly/svg"
+import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
@@ -13,7 +13,7 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { COLORSCALES, ColorScaleName, getColorAt } from "@/src/lib/colorscales"
 import { ControlsGear } from "@/src/components/ControlsGear"
-import { trailing365Series } from "./trailing365"
+import { ROLLING_DAYS, rollingSeries, trailing365Series } from "./trailing365"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, VICTIM_LABEL_SINGULAR, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
@@ -124,9 +124,9 @@ function spikes(color: string) {
     }
 }
 
-const VIEW_MODES = ['12mo', 'ytd', 'faded', 'full'] as const
+const VIEW_MODES = ['12mo', '30d', 'ytd', 'faded', 'full'] as const
 type ViewMode = typeof VIEW_MODES[number]
-// `?yv=ytd|faded|full`; the default (last 12 months) is left out of the URL.
+// `?yv=30d|ytd|faded|full`; the default (last 12 months) is left out of the URL.
 const viewModeParam = enumParam<ViewMode>('12mo', VIEW_MODES)
 
 export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, regionLabel }: Props) {
@@ -142,7 +142,8 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
     // Opens on the last 12 months: complete, comparable windows, which don't go flat for weeks after Jan 1.
     const [viewMode, setViewMode] = useUrlState('yv', viewModeParam)
     const trailing = viewMode === '12mo'
-    const heading = trailing ? 'Last 12 Months' : 'YTD Deaths'
+    const rolling = viewMode === '30d'
+    const heading = trailing ? 'Last 12 Months' : rolling ? `Deaths per ${ROLLING_DAYS} Days` : 'YTD Deaths'
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
     const [fadeOpacity, setFadeOpacity] = useSessionStorage<number>(`plot-${id}-fade-opacity`, 0.65)
     const [greyOpacity, setGreyOpacity] = useSessionStorage<number>(`plot-${id}-grey-opacity`, 1.0)
@@ -189,27 +190,56 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         // Trailing-365 mode: per year, cumulative deaths over the 365 days
         // ending on today's date. Unlike YTD (which compares partial Jan-1
         // slices), every line here is a complete, comparable 365-day window.
-        if (viewMode === '12mo') {
+        // `30d`: the same windows, as deaths in the 30 days up to each date (the density the 12-month curves add up).
+        if (viewMode === '12mo' || viewMode === '30d') {
             const curYear = new Date().getFullYear()
-            const { xDates, series } = trailing365Series(ytdRows, new Date())
+            // Windows reach into the year before, so build them from every year, then keep the range's
+            const inRange = (year: number) => !yearRange || (year >= yearRange[0] && year <= yearRange[1])
+            const { xDates, series } = viewMode === '12mo'
+                ? (({ xDates, series }) => ({
+                    xDates,
+                    series: series.map(s => ({
+                        year: s.year,
+                        values: s.cumulative,
+                        hover: s.daily.map(f => f > 0 ? ` +${f}` : ''),
+                    })),
+                }))(trailing365Series(ytdRowsAll, new Date()))
+                : (({ xDates, series }) => ({
+                    xDates,
+                    series: series.map(s => ({ year: s.year, values: s.values, hover: null as string[] | null })),
+                }))(rollingSeries(ytdRowsAll, new Date()))
+            const shown = series.filter(s => inRange(s.year))
 
-            const minWin = series[0]?.year ?? curYear
-            const maxWin = (series[series.length - 1]?.year ?? curYear) + 1
-            const traces: Trace[] = series.map((s, idx) => {
+            const minWin = shown[0]?.year ?? curYear
+            const maxWin = (shown[shown.length - 1]?.year ?? curYear) + 1
+            const traces: Trace[] = shown.map((s, idx) => {
                 const color = getColorAt(colorScale, (s.year - minWin) / (maxWin - minWin))
                 const yearLabel = `'${String(s.year).slice(2)}`
+                // The first data year's window starts at its Jan 1 (no data before): drawn from there, dotted
+                const start = Math.max(0, s.values.findIndex(v => v !== null))
+                const partial = start > 0
                 return {
                     type: "scatter",
                     mode: "lines",
                     name: yearLabel,
-                    x: xDates,
-                    y: s.cumulative,
-                    customdata: s.daily.map(f => f > 0 ? ` +${f}` : ''),
-                    line: { color: yearColor(color, s.year === curYear), width: s.year === curYear ? 4 : 2 },
+                    x: xDates.slice(start),
+                    y: s.values.slice(start),
+                    ...(s.hover ? { customdata: s.hover.slice(start) } : {}),
+                    line: {
+                        color: yearColor(color, s.year === curYear),
+                        width: s.year === curYear ? 4 : 2,
+                        ...(partial ? { dash: 'dot' } : {}),
+                    },
                     legendrank: idx,
                     hoverinfo: 'none',
                 } as Trace
             })
+            // Where the windows cross into their own year
+            const jan1 = xDates.findIndex(iso => iso.endsWith('-01-01'))
+            const jan1Shapes: Partial<ShapeLayout>[] = jan1 > 0 ? [{
+                type: 'line', xref: 'x', yref: 'paper', x0: xDates[jan1], x1: xDates[jan1], y0: 0, y1: 1,
+                line: { color: plotColors.textColor, width: 1, dash: 'dot' }, layer: 'below', opacity: 0.6,
+            }] : []
 
             // Month-boundary ticks across the window.
             const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -223,6 +253,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
             }
 
             const trailingLayout: Partial<Layout> = {
+                shapes: jan1Shapes,
                 showlegend: true,
                 height: HEIGHT,
                 margin: { t: 0, b: legendPosition === 'bottom' ? 80 : 40, l: 0, r: 5 },
@@ -520,7 +551,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
         }
 
         return { data: traces, layout }
-    }, [ytdRows, colorScale, plotColors, legendPosition, viewMode, effectiveFadeOpacity, futureDash])
+    }, [ytdRows, ytdRowsAll, yearRange, colorScale, plotColors, legendPosition, viewMode, effectiveFadeOpacity, futureDash])
 
     const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -552,17 +583,18 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 const typeText = typesActive
                     ? VICTIM_TYPES.filter(t => selectedTypes.includes(t)).map(t => VICTIM_LABEL_SINGULAR[t]).join("/") + " fatalities"
                     : "Fatalities"
-                // A 365-day window needs the year before it, so the first is 2002's.
-                const yearText = yearRange ? `${yearRange[0]}–${yearRange[1]}` : trailing ? '2002–present' : '2001–present'
+                const yearText = yearRange ? `${yearRange[0]}–${yearRange[1]}` : '2001–present'
                 const geo = regionLabel ? ` · ${regionLabel}` : county ? ` · ${county} County` : ''
+                const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                 const span = trailing
-                    ? ` in the 365 days to ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, each year`
-                    : ''
+                    ? ` in the 365 days to ${today}, each year`
+                    : rolling ? ` in the ${ROLLING_DAYS} days up to each date, over the year to ${today}` : ''
                 return `${typeText.charAt(0).toUpperCase()}${typeText.slice(1)}${span}, ${yearText}${geo}`
             })()}{' '}
                 <PlotInfo source="njsp">
                     <p style={{ margin: 0 }}>Some data arrives weeks or months after the fact, so current year numbers are especially subject to change.</p>
-                    {trailing && <p style={{ margin: '0.5em 0 0' }}>Each line is a 365-day window, so 2001's would need 2000's crashes, which the State Police data doesn't have.</p>}
+                    {(trailing || rolling) && <p style={{ margin: '0.5em 0 0' }}>Each line is a year's window, which starts in the year before (dotted line: Jan 1). The State Police data starts in 2001, so 2001's line starts at its Jan 1, dotted.</p>}
+                    {rolling && <p style={{ margin: '0.5em 0 0' }}>Each point counts the deaths in the {ROLLING_DAYS} days up to it: how fast deaths were adding up then. "Last 12mo" adds the same days up.</p>}
                 </PlotInfo>
             </div>
             <div ref={wrapRef} style={{ position: 'relative' }}>
@@ -631,7 +663,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                 onToggle={setControlsOpen}
                 extra={<>
                     <div className={css.buttonBar}>
-                        {([['12mo', 'Last 12mo'], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
+                        {([['12mo', 'Last 12mo'], ['30d', `${ROLLING_DAYS}-day`], ['ytd', 'YTD'], ['faded', 'Faded'], ['full', 'Full']] as const).map(([mode, label]) => (
                             <button
                                 key={mode}
                                 className={viewMode === mode ? css.active : ''}
