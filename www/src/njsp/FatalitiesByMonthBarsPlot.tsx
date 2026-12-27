@@ -204,7 +204,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                 legendrank: idx,
                 hovertemplate: `%{y}<extra>'${String(year).slice(2)}</extra>`,
                 ...labels.traces[idx],
-                textfont: { ...labels.traces[idx].textfont, color: plotColors.textColor },
+                textfont: { ...labels.traces[idx].textfont, color: plotColors.textColor, shadow: 'auto' },
             }
 
             return trace as Trace
