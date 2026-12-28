@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { deadliestYears, type YearCount } from './deadliestYears'
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { AnnotationLayout, Layout, Trace } from "pltly/svg"
+import type { AnnotationLayout, Layout, StackTotalsLayout, Trace } from "pltly/svg"
 import { useDb, useQuery, useQueryState } from "@/src/lib/DuckDbContext"
 import { useRegisteredDb, useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet, ProjectedCsv, YtcParquet } from "@/src/paths"
 import { fadeColor, lightenColor } from "pltly/plotly"
-import { interestPriority } from "pltly/core"
 import { contrastText } from "@/src/lib/contrast"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -709,40 +708,31 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             const v = scale(total, year)
             return effectivePerCapita ? v.toPrecision(2) : String(Math.round(v))
         }
+        // Each year's total over its bar (pltly's `stacktotals`: the sum of its drawn segments, the projected remainder's
+        // included), while no type is solo'd. A bar of one type drops its own label, which would read the same. Where
+        // totals would overlap, the interesting ones stay (`annotationoverlap: 'hide'`): the current year, the max and
+        // min, the first, then peaks and troughs. Per-year arrays follow `rows`, the order the bars' years appear in.
+        let stacktotals: StackTotalsLayout = { visible: false }
         if (!activeType) {
-            // Show all year totals when all types visible (sum only enabled types).
-            const totalAnnotations: Partial<AnnotationLayout>[] = []
-            const totals: number[] = []
-            rows.forEach(row => {
+            let projected = 0
+            if (showProjected) for (const type of enabledTypes) projected += projectedRemainder[typesMap[type]] || 0
+            const curTotal = (row: typeof rows[number]) => {
                 let actual = 0
                 for (const type of enabledTypes) actual += row[typesMap[type]] as number
-                // Add projected remainder for current year
-                let projected = 0
-                if (showProjected && row.year === curYear) {
-                    for (const type of enabledTypes) {
-                        const col = typesMap[type]
-                        projected += projectedRemainder[col] || 0
-                    }
-                }
-                const total = actual + projected
-                // Skip if nothing to show
-                if (total === 0) return
-                const isFaded = highlightProjected && row.year !== curYear
-                const totalText = fmtTotal(row.year, total)
-                totals.push(scale(total, row.year))
-                totalAnnotations.push({
-                    x: row.year,
-                    y: scale(total, row.year),
-                    text: projected > 0 ? `${totalText}*` : totalText,
-                    showarrow: false,
-                    yshift: 14,
-                    font: { color: isFaded ? 'rgba(255,255,255,0.15)' : plotColors.textColor, size: annotationFontSize },
-                })
-            })
-            // Where totals would overlap, the interesting ones stay (`annotationoverlap: 'hide'`): the
-            // current year, the max and min, the first, then peaks and troughs.
-            const priorities = interestPriority(totals)
-            totalAnnotations.forEach((a, i) => annotations.push({ ...a, priority: priorities[i] }))
+                return actual + projected
+            }
+            stacktotals = {
+                texttemplate: effectivePerCapita ? '%{total:.2r}' : '%{total:,.0f}',
+                // The current year's, with its projected remainder, is starred
+                text: rows.map(r => r.year === curYear && projected > 0 ? `${fmtTotal(r.year, curTotal(r))}*` : null),
+                font: {
+                    size: annotationFontSize,
+                    color: highlightProjected
+                        ? rows.map(r => r.year === curYear ? plotColors.textColor : 'rgba(255,255,255,0.15)')
+                        : plotColors.textColor,
+                },
+                pad: 4,
+            }
         } else if (activeType && showProjected && lastYear === curYear) {
             // In solo mode, show current year projected total for the active type only
             const col = typesMap[activeType]
@@ -789,6 +779,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             ...(showPop ? { yaxis2: popAxis } : {}),
             margin: { t: 10, r: showPop ? 60 : 0, b: 30, l: 0 },
             annotations: [...annotations, ...popLabel],
+            stacktotals,
             annotationoverlap: 'hide',
             // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
             bartextpriority: -1,

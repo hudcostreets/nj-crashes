@@ -2,9 +2,8 @@ import { type ComponentProps, type ReactNode, useEffect, useMemo, useState, useC
 import { isPhoneWidth } from "@/src/lib/phone"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
-import type { Layout, Trace } from "pltly/svg"
+import type { Layout, StackTotalsLayout, Trace } from "pltly/svg"
 import { lightenColor } from "pltly/plotly"
-import { interestPriority } from "pltly/core"
 import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -818,53 +817,32 @@ export default function CrashPlot({
 
         // Inject page-annotation shapes/icons (e.g. shade years with known data gaps)
         const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
-        // Compute totals for annotations (only when few enough bars to label, not in percentage mode)
         const annotations: Layout['annotations'] = [...annTextEls]
-        // Count unique x values to determine if we should annotate
+        // Totals only when there are few enough bars to label, and not 100%-stacked. One trace shown (filtered to one
+        // value, or one solo'd, others `visible: 'legendonly'`; `barTraces` is the drawn set) counts as stacked.
         const uniqueXValues = new Set(traces.flatMap(t => t.x as (string | number)[] || []))
-        // Outer annotations show stacked-bar TOTALS or single-trace bar
-        // values. The "single trace" case includes both filter-collapsed
-        // (only one stack-by value checked) AND hover-solo'd (one trace
-        // visible, others `visible: 'legendonly'`) — `barTraces` is the
-        // visible set, so the same path covers both.
         const shouldAnnotate = !stackPercent && uniqueXValues.size <= 30 && (effectiveStackBy !== 'none' || barTraces.length === 1)
+        // Each stack's total over it (pltly's `stacktotals`: the sum of its drawn segments, so a solo'd or hidden trace's
+        // don't count). A stack with one segment drops that bar's label, which would read the same: with one trace
+        // shown (filtered or solo'd), every bar's label moves above it. Where totals would overlap, the interesting
+        // ones stay (`annotationoverlap: 'hide'`): the latest, the max and min, the first, then peaks and troughs.
+        let stacktotals: StackTotalsLayout = { visible: false }
         if (shouldAnnotate) {
-            // Sum across VISIBLE traces only (hidden / solo'd-out traces
-            // shouldn't contribute to the displayed total).
             const periodTotals = new Map<string | number, number>()
-            for (const trace of traces) {
-                if (!trace.x || !trace.y || trace.visible === 'legendonly') continue
+            for (const trace of barTraces) {
                 const xs = trace.x as (string | number)[]
                 const ys = trace.y as number[]
-                for (let i = 0; i < xs.length; i++) {
-                    const x = xs[i]
-                    const y = ys[i] || 0
-                    periodTotals.set(x, (periodTotals.get(x) || 0) + y)
-                }
+                xs.forEach((x, i) => periodTotals.set(x, (periodTotals.get(x) || 0) + (ys[i] || 0)))
             }
-            // Single-trace labels: `yanchor: 'bottom'` puts the annotation's
-            // bottom edge at the bar top, then `yshift` adds breathing room
-            // above. Stacked totals use auto anchor (defaults to middle) +
-            // smaller font + smaller shift to keep busy plots readable.
+            // `formatK`'s text ("12k", "1.2k", "123"), by stack: positions in the order they first appear over the bar
+            // traces, hidden ones' included (`stacktotals`' order)
+            const stackXs = [...new Set(traces.filter(t => t.type === 'bar').flatMap(t => (t.x ?? []) as (string | number)[]))]
             const isSingleTrace = barTraces.length === 1
-            const yshift = isSingleTrace ? 6 : 10
-            const fontSize = isSingleTrace ? 13 : 10
-            const totals = [...periodTotals]
-            // Where totals would overlap, the interesting ones stay (`annotationoverlap: 'hide'`): the latest,
-            // the max and min, the first, then peaks and troughs.
-            const priorities = interestPriority(totals.map(([, total]) => total))
-            totals.forEach(([x, total], i) => {
-                annotations.push({
-                    x,
-                    y: total,
-                    text: formatK(total),
-                    showarrow: false,
-                    yshift,
-                    ...(isSingleTrace ? { yanchor: 'bottom' as const } : {}),
-                    font: { color: plotColors.textColor, size: fontSize },
-                    priority: priorities[i],
-                })
-            })
+            stacktotals = {
+                text: stackXs.map(x => periodTotals.get(x) ? formatK(periodTotals.get(x)!) : null),
+                font: { color: plotColors.textColor, size: isSingleTrace ? 13 : 10 },
+                pad: isSingleTrace ? 6 : 3,
+            }
             // Stacked by severity, fatal crashes are a sliver at each bar's base (~0.2% of crashes), too thin for their
             // label. It goes just above the sliver instead, on a tag in Fatal's color; turned on phones to fit the bar.
             // Below the totals in priority, above the bar labels (`bartextpriority: -1`).
@@ -896,17 +874,16 @@ export default function CrashPlot({
             }
         }
 
-        // When filters collapse to one bar trace, drop `barmode: 'stack'`
-        // so Plotly honors `textposition: 'outside'` (stacked-bar mode
-        // forces inside placement, regardless of the trace-level setting).
-        const isSingleBarTrace = traces.filter(t => t.type === 'bar').length === 1
         const layout: Partial<Layout> = {
-            barmode: effectiveStackBy !== 'none' && !isSingleBarTrace ? 'stack' : undefined,
+            // Stacked even with one bar trace, for `stacktotals`: each bar is its stack's only segment, so its label goes
+            // above it as the total
+            barmode: 'stack',
             barnorm: stackPercent && effectiveStackBy !== 'none' ? 'percent' : undefined,
             height,
             // `l`: room for the widest y labels ("600k", "100%"). `automargin` only grows past it, so hovering a legend
             // item, which solos it and shortens the labels, doesn't narrow the margin and slide the plot and legend.
             margin: { t: 20, b: 40, l: 50, r: 12 },
+            stacktotals,
             annotationoverlap: 'hide',
             // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
             bartextpriority: -1,

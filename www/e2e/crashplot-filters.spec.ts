@@ -23,7 +23,7 @@ test('Hudson vehicles, stacked by make, in fatal crashes only: axis and totals a
   await expect.poll(() => texts(yTicks)).toEqual(['0', '10', '20', '30', '40', '50'])
   await expect(page.locator('h2#njdot')).toHaveText('Vehicles in Fatal Crashes')
   // One total per year, 2001–2025, each the vehicles in that year's fatal crashes (up to ~55, not ~50k)
-  const totals = (await texts(plot.locator('.pltly-annotation-text'))).map(Number)
+  const totals = (await texts(plot.locator('.pltly-stacktotal'))).map(Number)
   expect(totals).toHaveLength(25)
   expect(totals.every(n => Number.isInteger(n) && n > 0 && n <= 60)).toBe(true)
 })
