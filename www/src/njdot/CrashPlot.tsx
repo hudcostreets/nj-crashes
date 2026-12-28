@@ -470,7 +470,7 @@ export default function CrashPlot({
                 textposition: isStacking ? 'inside' : 'outside',
                 // Upright; inside a phone's thin bars, turned to read bottom to top (`barautoangle`) when that fits better
                 textangle: isStacking && isPhoneWidth() ? 'auto' : 0,
-                // A cap: labels share the size of the tightest one shown (`uniformtext`), so wide bars' labels grow to it
+                // A cap: a series' labels share the size of its tightest one shown (`uniformtext`), so wide bars' grow to it
                 textfont: { size: 13, color: labelColor },
                 // Store original counts in customdata for hover display
                 ...(originalCounts ? { customdata: originalCounts } : {}),
@@ -910,12 +910,11 @@ export default function CrashPlot({
             annotationoverlap: 'hide',
             // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
             bartextpriority: -1,
-            // Thin bars' labels fill most of their width. Labels share the size of the tightest one, and ones that would
-            // fall below 7px drop out. By severity, each label takes its own size instead, so Injury's short labels
-            // ("82k") aren't shrunk to fit Other's longer ones ("230k"); its labelled segments are all tall, so none gets
-            // unreadably small. (pltly has no per-series scope for `uniformtext` yet.)
+            // Thin bars' labels fill most of their width. Each series' labels share the size of its tightest one, so
+            // Injury's short labels ("82k") don't shrink to fit Other's longer ones ("230k"); ones that would fall below
+            // 7px drop out.
             bartextpad: 'scaled',
-            ...effectiveStackBy === 'severity' ? {} : { uniformtext: { mode: 'hide' as const, minsize: 7 } },
+            uniformtext: { mode: 'hide', minsize: 7, scope: 'trace' },
             barautoangle: -90,
             xaxis: {
                 showspikes: false,
