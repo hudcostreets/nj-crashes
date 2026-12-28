@@ -244,7 +244,8 @@ export function getNjdotCrashRows({ rows, cols, cc2mc2mn, crashOccupants, crashP
                         txt = mp.toFixed(2)
                         if (ilat && ilon) {
                             const href = gmapsUrl({ lat: ilat, lon: ilon })
-                            txt = <Tooltip title={<MapInset lat={ilat} lon={ilon} />} placement="left">
+                            // `interactive`: the pointer can move into the map, to zoom and pan it
+                            txt = <Tooltip title={<MapInset lat={ilat} lon={ilon} />} placement="left" interactive>
                                 <span><A href={href}>{txt}</A></span>
                             </Tooltip>
                         }

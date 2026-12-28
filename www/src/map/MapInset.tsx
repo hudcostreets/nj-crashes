@@ -1,13 +1,13 @@
+import { useMemo } from "react"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { Map as MapGl, Marker } from "react-map-gl/maplibre"
 import { useTheme } from "@/src/contexts/ThemeContext"
-import { STADIA_TILES, stadiaSlug } from "./stadia"
+import { stadiaRasterStyle } from "./stadia"
 import css from "./MapInset.module.scss"
 
-const { cos, floor, log, PI, tan } = Math
-const TILE = 256
-
-/** A small static map centered on a point: the main map's raster tiles, laid out by hand (no map library), with a pin.
- *  For tooltips; the tiles load when it mounts. */
-export function MapInset({ lat, lon, zoom = 16, width = 240, height = 160 }: {
+/** A small map centered on a point, with a pin; wheel or pinch to zoom, drag to pan. For tooltips: it starts MapLibre
+ *  (already loaded for the page's main map) when it mounts, and the tiles load then. */
+export function MapInset({ lat, lon, zoom = 16, width = 260, height = 180 }: {
     lat: number
     lon: number
     zoom?: number
@@ -15,33 +15,21 @@ export function MapInset({ lat, lon, zoom = 16, width = 240, height = 160 }: {
     height?: number
 }) {
     const { actualTheme } = useTheme()
-    const slug = stadiaSlug(actualTheme)
-    // Web-Mercator pixel coordinates of the point at `zoom`
-    const scale = TILE * 2 ** zoom
-    const phi = lat * PI / 180
-    const x = (lon + 180) / 360 * scale
-    const y = (1 - log(tan(phi) + 1 / cos(phi)) / PI) / 2 * scale
-    const left = x - width / 2
-    const top = y - height / 2
-    const tiles = []
-    for (let tx = floor(left / TILE); tx * TILE < left + width; tx++) {
-        for (let ty = floor(top / TILE); ty * TILE < top + height; ty++) {
-            tiles.push(
-                <img
-                    key={`${tx}/${ty}`}
-                    src={`${STADIA_TILES}/${slug}/${zoom}/${tx}/${ty}@2x.png`}
-                    width={TILE}
-                    height={TILE}
-                    alt=""
-                    style={{ left: tx * TILE - left, top: ty * TILE - top }}
-                />
-            )
-        }
-    }
+    const mapStyle = useMemo(() => stadiaRasterStyle(actualTheme), [actualTheme])
     return (
         <div className={css.inset} style={{ width, height }} data-testid="map-inset">
-            {tiles}
-            <span className={css.pin} />
+            <MapGl
+                initialViewState={{ latitude: lat, longitude: lon, zoom }}
+                mapStyle={mapStyle}
+                style={{ width, height }}
+                attributionControl={false}
+                dragRotate={false}
+                touchPitch={false}
+            >
+                <Marker latitude={lat} longitude={lon} anchor="center">
+                    <span className={css.pin} />
+                </Marker>
+            </MapGl>
             <span className={css.attribution}>© Stadia Maps © OpenMapTiles © OpenStreetMap</span>
         </div>
     )
