@@ -1,13 +1,13 @@
 outs:
-- md5: 12d2f98cfe0f8a0129b4d31001062a88
-  size: 14338027
+- md5: 542beef2575719646b6a006a60e01e47
+  size: 14339312
   hash: md5
   path: aashto_supplemented_occupants.parquet
 meta:
   computation:
     cmd: njdot aashto persons -y 2023,2024,2025
     git_deps:
-      /njdot/aashto/to_njdot_persons.py: 21b6405b82bcf6c362c6f73052168a11f5896d48
+      /njdot/aashto/to_njdot_persons.py: 30b22ab99d9d34757dd37e2aac3959cc5244f939
       /njdot/aashto/to_njdot_schema.py: 149f5a0aa264931b16d7773a19f67f7954dddb2c
     deps:
       /www/public/njdot/cc2mc2mn.json: 21626cd6b5ed02264335837141b86984
