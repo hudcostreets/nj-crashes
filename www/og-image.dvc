@@ -3,8 +3,8 @@ meta:
     cmd: ./og-image.sh
     side_effect: true
     deps:
-      /njsp/data/crash-log.parquet: 1674d7043e49d89cf72d60b099828807
+      /njsp/data/crash-log.parquet: f11425099e8e4a8f8d1650242edd50e7
     git_deps:
-      og-image.sh: fb42e004b20a0f0e13d3adf61165ca30dc61b4e9
-      e2e/og-screenshot.spec.ts: 22b45497b0b2bba89d7e14655dc2bc9ec07bc478
+      og-image.sh: cc5a94e82410e153289e61a10862c85ffac15dd6
+      e2e/og-screenshot.spec.ts: ba42cb1c39adefcef2f03780169fedb712875532
       src/routes/OgImage.tsx: 8d2e9097d3d16b15c71b8ee3beea1bf9b062907f
