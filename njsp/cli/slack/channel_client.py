@@ -364,9 +364,11 @@ class ChannelClient:
                     'event_payload': {'ACCID': str(accid)},
                 }
 
+        # The messages are already Slack mrkdwn: sent as written, not converted from Markdown
         thrds_client = ThrdsSlack(
             token=self.client.token,
             channel=self.channel,
+            raw=True,
         )
         result = thrds_client.sync(
             ThrdsThread(messages=messages),
