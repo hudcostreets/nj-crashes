@@ -1,24 +1,21 @@
 import { test, expect } from '@playwright/test'
 
 /**
- * crash-detail-pages spec, step 5: NJDOT crash-table date cells link to the
- * per-crash detail page (`/crash/:year/:cc/:mc/:case`). Before this, the
- * detail route existed but was unreachable from the UI.
+ * crash-detail-pages spec, step 5: NJDOT crash-table rows open the per-crash detail page
+ * (`/crash/:year/:cc/:mc/:case`). Before this, the detail route existed but was unreachable from the UI.
  */
 test.describe('Crash detail navigation', () => {
-  test('NJDOT crash-table date links open the crash detail page', async ({ page }) => {
+  test('clicking an NJDOT crash-table row opens the crash detail page', async ({ page }) => {
     await page.goto('/c/hudson/jersey-city')
 
-    // Date cells in the NJDOT crash table render as links to /crash/...
-    const firstLink = page.locator('a[href^="/crash/"]').first()
-    await firstLink.waitFor({ timeout: 20_000 })
-
-    const href = await firstLink.getAttribute('href')
-    expect(href).toMatch(/^\/crash\/\d{4}\/\d+\/\d+\/.+$/)
-
-    await firstLink.click()
+    // NJDOT rows (the table with an MP column) open their crash on click; click the Time cell, which holds no link
+    const timeCell = page.locator('table tbody tr td[data-col="Time"]')
+      .filter({ has: page.locator('xpath=..//td[@data-col="MP"]') })
+      .first()
+    await timeCell.waitFor({ timeout: 20_000 })
+    await timeCell.click()
     await page.waitForURL('**/crash/**')
-    expect(new URL(page.url()).pathname).toBe(href)
+    expect(new URL(page.url()).pathname).toMatch(/^\/crash\/\d{4}\/\d+\/\d+\/.+$/)
 
     // Detail page heading: "<Severity> crash · <Mon D, YYYY>".
     await expect(page.locator('h1')).toHaveText(
