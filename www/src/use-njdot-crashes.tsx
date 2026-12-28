@@ -17,6 +17,8 @@ import { CrashesVehicles, useCrashVehicles, Vehicle } from "@/src/crash-vehicles
 import A from "@/src/lib/a"
 import { Link } from "react-router-dom"
 import { Tooltip } from "@/src/tooltip"
+import { clockTime } from "@/src/lib/time"
+import { MapInset } from "@/src/map/MapInset"
 import moment from "moment-timezone";
 import CityLink from "@/src/city-link";
 import CountyLink from "@/src/county-link";
@@ -216,7 +218,7 @@ export function getNjdotCrashRows({ rows, cols, cc2mc2mn, crashOccupants, crashP
                 if (col == 'date') {
                     txt = repeatsDate ? <span title={date} /> : date
                 } else if (col == 'time') {
-                    txt = strftime('%-I:%M%p', new Date(row.dt))
+                    txt = clockTime(new Date(row.dt))
                 } else if (col == 'll') {
                     const { ilat, ilon, olat, olon } = row
                     const [ lat, lon ] = ilat && ilon ? [ ilat, ilon ] : [ olat, olon ]
@@ -242,7 +244,9 @@ export function getNjdotCrashRows({ rows, cols, cc2mc2mn, crashOccupants, crashP
                         txt = mp.toFixed(2)
                         if (ilat && ilon) {
                             const href = gmapsUrl({ lat: ilat, lon: ilon })
-                            txt = <A href={href}>{txt}</A>
+                            txt = <Tooltip title={<MapInset lat={ilat} lon={ilon} />} placement="left">
+                                <span><A href={href}>{txt}</A></span>
+                            </Tooltip>
                         }
                     }
                 } else {

@@ -9,7 +9,8 @@ import { fold } from "fp-ts/Either"
 export function NjdotCrashesSection() {
     const { cc, mc, cc2mc2mn } = useGeoFilter()
     const { before, setBefore, perPage, setPerPage, start, end } = useDatePaginationControls(
-        { id: "njdot-crashes" },
+        // The last section on the page, so there's room for more rows
+        { id: "njdot-crashes", perPage: 20 },
         { end: DOTEnd },
     )
 

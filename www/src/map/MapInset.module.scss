@@ -1,0 +1,31 @@
+.inset {
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
+    img {
+        position: absolute;
+        max-width: none;
+    }
+}
+.pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: #e53935;
+    border: 2px solid white;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+.attribution {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 3px;
+    font-size: 8px;
+    line-height: 1.4;
+    color: #333;
+    background: rgba(255, 255, 255, 0.7);
+}

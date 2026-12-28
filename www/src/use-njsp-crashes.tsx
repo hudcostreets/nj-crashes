@@ -11,6 +11,7 @@ import css from "@/src/use-crashes.module.scss";
 import { Cyclist, Driver, Passenger, Pedestrian, Person } from "@/src/icons";
 import { fadeColor } from "pltly/plotly";
 import { Tooltip } from "@/src/tooltip";
+import { clockTime } from "@/src/lib/time";
 import CityLink from "@/src/city-link";
 import CountyLink from "@/src/county-link";
 import { curYear } from "@/src/constants";
@@ -133,12 +134,12 @@ export function getNjspCrashRows({ rows, cols, cc2mc2mn, }: {
                     </Tooltip>
                 } else if (col == 'time') {
                     const date = new Date(row.dt)
-                    txt = strftime('%-I:%M%p', date)
+                    txt = clockTime(date)
                 } else if (col == 'dt') {
                     const date = new Date(row.dt)
-                    const fmt = date.getFullYear() == curYear ? '%a %b %-d %-I:%M%p' : `%-m/%-d/%y %-I:%M%p`
+                    const fmt = date.getFullYear() == curYear ? '%a %b %-d' : '%-m/%-d/%y'
                     txt = <Tooltip title={`NJSP ACCID: ${id}`}>
-                        <span>{strftime(fmt, date)}</span>
+                        <span>{strftime(fmt, date)} {clockTime(date)}</span>
                     </Tooltip>
                 } else if (col == 'casualties') {
                     txt = <CrashIcons {...row} />
