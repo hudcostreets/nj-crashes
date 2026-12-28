@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from njdot.agg import VD_COLS, VEP_COLS, VTC_COLS, load_crashes
-from njdot.cube import build_long, diff, finish, make_rows
+from njdot.cube import build_long, day_diff, day_rows, diff, finish, make_rows
 from njdot.makes import normalize_make
 
 ZERO = {c: 0 for c in ['n', 'tk', 'ti', 'pk', 'pi', 'tv'] + VTC_COLS + VD_COLS + VEP_COLS}
@@ -26,7 +26,7 @@ CRASHES = pd.DataFrame([
     crash(None, 'C1', 2024, 3, 19, 2, 'i', ti=2, tv=2, dm=1, om=1, vdu=2, vepu=2),
     crash(3, 'D1', 2020, 1, 19, None, 'p', tv=1, dn=1, vdu=1, vepd=1),
     crash(None, 'E1', 2024, 4, 19, 2, 'p', tv=3, dn=3, vdn=1, vdm=1, vdu=1, vepd=3),
-])
+]).assign(dt=pd.to_datetime(['2020-01-05 17:30', '2020-01-05 08:10', '2024-03-10 23:59', '2020-01-20 17:05', '2024-04-01 00:15']))
 VEHICLES = pd.DataFrame({'crash_id': [0, 0, 1], 'make': ['TOY CAM', 'HONDA', 'XYZ']})
 # `njdot aashto vehicles`: keyed by `(year, cc, mc, case)`, `cc` / `mc` as floats. E's three (one with AASHTO's "None"
 # placeholder, one cut to 7 letters); a 2023 "C1" (not C: another year); "X9" (no such crash).
@@ -156,6 +156,35 @@ def test_check(tmp_path):
     wide.loc[0, 'n_p'] = 0
     wide.loc[2, 'vdu'] = 3
     assert diff(state, wide, keys) == ['vdu: 1 rows (long 4, wide 5)', 'n_p: 1 rows (long 1, wide 0)']
+
+
+def test_day_rows(tmp_path):
+    day = day_rows(CRASHES)
+    assert sorted(day['dim'].unique()) == ['all', 'role', 'total', 'victim']
+    # (val, y, m, d, h, s, n, k): D (no municipality) still counts statewide.
+    assert rows(day, 'all') == [
+        ('', 2020, 1, 5, 8, 'p', 1, 1), ('', 2020, 1, 5, 17, 'f', 1, 1), ('', 2020, 1, 20, 17, 'p', 1, 1),
+        ('', 2024, 3, 10, 23, 'i', 1, 1), ('', 2024, 4, 1, 0, 'p', 1, 1),
+    ]
+    assert rows(day, 'role') == [
+        ('d', 2020, 1, 5, 8, 'p', 1, 1), ('d', 2020, 1, 5, 17, 'f', 1, 2), ('d', 2020, 1, 20, 17, 'p', 1, 1),
+        ('d', 2024, 3, 10, 23, 'i', 1, 1), ('d', 2024, 4, 1, 0, 'p', 1, 3),
+        ('o', 2024, 3, 10, 23, 'i', 1, 1),
+        ('p', 2020, 1, 5, 17, 'f', 1, 1),
+    ]
+    assert rows(day, 'victim') == [
+        ('dm', 2024, 3, 10, 23, 'i', 1, 1),
+        ('dn', 2020, 1, 5, 8, 'p', 1, 1), ('dn', 2020, 1, 5, 17, 'f', 1, 2), ('dn', 2020, 1, 20, 17, 'p', 1, 1),
+        ('dn', 2024, 4, 1, 0, 'p', 1, 3),
+        ('om', 2024, 3, 10, 23, 'i', 1, 1),
+        ('pf', 2020, 1, 5, 17, 'f', 1, 1),
+    ]
+
+    state = finish(build_long(CRASHES, *write_vehicles(tmp_path)), [])
+    assert day_diff(day, state) == []
+    day.loc[(day['dim'] == 'all') & (day['h'] == 8), 'n'] = 2
+    day.loc[(day['dim'] == 'victim') & (day['val'] == 'pf'), 'k'] = 0
+    assert day_diff(day, state) == ['all: 1 rows', 'victim: 1 rows']
 
 
 @pytest.mark.parametrize('id_as_index', [True, False])
