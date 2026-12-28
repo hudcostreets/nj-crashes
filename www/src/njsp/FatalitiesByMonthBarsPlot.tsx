@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import type { Layout, ShapeLayout, Trace } from "pltly/svg"
+import { trailingGroupMeans, type GroupMeansLayout, type Layout, type Trace } from "pltly/svg"
 import { labelCoverageOptions, type LabelCoverage } from "pltly/core"
 import { barLabels } from "pltly/plotly"
 import { useTheme } from "pltly/react/svg"
@@ -15,13 +15,12 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { COLORSCALES, ColorScaleName, getColorAt } from "@/src/lib/colorscales"
 import { ControlsGear } from "@/src/components/ControlsGear"
-import { usePageFilters } from "@/src/PageFiltersContext"
+import { usePageFilters, YEAR_RANGE_DEFAULT } from "@/src/PageFiltersContext"
 import { VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import css from "./plot.module.scss"
 import { SectionLink } from "use-prms/sections"
 import { isPhoneWidth } from "@/src/lib/phone"
 import { yearLegend } from "./yearLegend"
-import { monthAvgShapes, monthMeans, monthMeanShapes, trailingMonthAvgs } from "./monthAvgLines"
 
 /** The average lines: light over a dark edge on the dark theme, dark over a light one on the light theme */
 const avgColors = (isDark: boolean) => isDark
@@ -39,6 +38,8 @@ const selectStyle = {
 
 const HEIGHT = 550
 const BARGAP = 0.2
+/** `lo`…`hi`, inclusive; empty when `hi < lo`. */
+const range = (lo: number, hi: number) => Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i)
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** Lines over each month's bars: its mean over the years shown (flat), or its trailing n-year mean at each year */
@@ -155,11 +156,13 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             yearData.get(row.year)!.set(row.month, row)
         }
 
-        // Sort years ascending
-        const years = Array.from(yearData.keys()).sort((a, b) => a - b)
-        if (!years.length) {
+        // Every year in range, through this one: a year with no rows had no deaths (the State Police data covers every
+        // town). Trailing means' windows count traces, so they span calendar years.
+        if (!yearData.size) {
             return { data: [], layout: {} as Partial<Layout> }
         }
+        const [y0, y1] = yearRange ?? YEAR_RANGE_DEFAULT
+        const years = range(y0, Math.min(y1, currentYear))
 
         const minYear = Math.min(...years)
         const maxYear = Math.max(...years) + 1
@@ -176,7 +179,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         // hovering doesn't trigger a Plotly.react redraw of all 25 traces.
         const yearValues = years.map(year => MONTH_NAMES.map((_, i) => {
             const month = i + 1
-            const row = yearData.get(year)!.get(month)
+            const row = yearData.get(year)?.get(month)
             if (row) return getValue(row)
             if (year === currentYear && month >= currentMonth) return null
             return 0
@@ -211,47 +214,43 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return trace as Trace
         })
 
-        // Each month's mean over the years shown, flat across its bars; or its trailing n-year mean over each year's
-        // bar, where years before the first drawn one count (a year range filter doesn't shorten the lines). A year
-        // with no rows had no deaths.
-        let shapes: Partial<ShapeLayout>[] = []
+        // pltly's `groupmeans`: each month's mean over the years shown, flat across its bars, in the hover box's title;
+        // or each year's trailing n-year mean, a point over its bar, joined across the years. The n - 1 years before
+        // the first shown count, as hidden traces, so a year range filter doesn't shorten the lines.
+        let groupmeans: GroupMeansLayout | undefined
+        let data: Trace[] = traces
         if (avgMode !== 'off') {
-            const values = new Map<number, (number | null)[]>()
-            const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
-            for (let year = firstYear; year <= currentYear; year++) {
-                values.set(year, MONTH_NAMES.map((_, i) => isMonthComplete(year, i + 1) ? 0 : null))
-            }
-            for (const row of monthlyRowsAll) {
-                if (isMonthComplete(row.year, row.month)) values.get(row.year)![row.month - 1] = getValue(row)
-            }
-            const opts = { bargap: BARGAP, color: avgColors(isDark).line, underlay: { color: avgColors(isDark).underlay, width: 4 } }
+            const { line, underlay } = avgColors(isDark)
+            const lines = { line: { color: line, width: 2, opacity: 1 }, underlay: { color: underlay, width: 4, opacity: 1 } }
             if (avgMode === 'all') {
-                const means = monthMeans(values, years)
-                shapes = monthMeanShapes(means, opts)
-                // The month's mean, in the hover box's title (an invisible trace; see `hoverplacement`)
-                traces.push({
-                    type: "scatter",
-                    mode: "markers",
-                    name: "Average",
-                    showlegend: false,
-                    x: MONTH_NAMES,
-                    y: means,
-                    marker: { size: 0 },
-                    hoverplacement: 'title',
-                    hovertemplate: `avg %{y:.1f}<extra></extra>`,
-                } as Trace)
+                groupmeans = { ...lines, hovertemplate: 'avg %{groupmean:.1f}' }
             } else {
                 const window = Number(avgMode)
-                const avgs = trailingMonthAvgs(values, years, window)
-                shapes = monthAvgShapes(avgs, years, opts)
-                // Each year's row in the hover box: its value, then its trailing average
-                traces.forEach((trace, idx) => {
-                    const year = years[idx]
-                    ;(trace as any).customdata = avgs.map(({ points }) => {
-                        const avg = points.find(pt => pt.year === year)?.avg
-                        return avg === undefined ? '' : ` (${window}-yr avg ${avg.toFixed(1)})`
-                    })
-                    ;(trace as any).hovertemplate = `%{y}%{customdata}<extra>'${String(year).slice(2)}</extra>`
+                const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
+                const before = range(Math.max(firstYear, years[0] - window + 1), years[0] - 1)
+                const priorValues = new Map<number, (number | null)[]>(before.map(year => [
+                    year, MONTH_NAMES.map((_, i) => isMonthComplete(year, i + 1) ? 0 : null),
+                ]))
+                for (const row of monthlyRowsAll) {
+                    const vs = priorValues.get(row.year)
+                    if (vs && isMonthComplete(row.year, row.month)) vs[row.month - 1] = getValue(row)
+                }
+                const prior: Trace[] = before.map(year => ({
+                    type: "bar",
+                    name: `'${String(year).slice(2)}`,
+                    x: MONTH_NAMES,
+                    y: priorValues.get(year)!,
+                    visible: 'legendonly',
+                    showlegend: false,
+                } as Trace))
+                data = [...prior, ...traces]
+                groupmeans = { ...lines, window }
+                // Each year's row in the hover box: its value, then its trailing mean (where it has one)
+                const means = trailingGroupMeans(data, window)
+                means.slice(prior.length).forEach(({ means: ms }, idx) => {
+                    const trace = traces[idx] as any
+                    trace.customdata = ms.map(m => m === null ? '' : ` (${window}-yr avg ${m.toFixed(1)})`)
+                    trace.hovertemplate = `%{y}%{customdata}<extra>${trace.name}</extra>`
                 })
             }
         }
@@ -262,7 +261,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
         const layout: Partial<Layout> = {
             barmode: "group",
             bargap: BARGAP,
-            shapes,
+            ...groupmeans && { groupmeans },
             showlegend: true,
             height: HEIGHT,
             margin: { t: labels.room, b: bottomMargin, l: 0, r: 0 },
@@ -293,8 +292,8 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             dragmode: false,
         }
 
-        return { data: traces, layout }
-    }, [monthlyRows, monthlyRowsAll, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode, labelMode])
+        return { data, layout }
+    }, [monthlyRows, monthlyRowsAll, yearRange, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode, labelMode])
 
 
     if (!data.length) {
