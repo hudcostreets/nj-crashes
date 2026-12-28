@@ -8,6 +8,7 @@ import { YtdParquet } from "@/src/paths"
 import { fadeColor } from "pltly/plotly"
 import { useCustomHover } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
+import { PlotData } from "@/src/lib/PlotData"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -135,6 +136,10 @@ const viewModeParam: Param<string> = {
     decode: s => s && (FIXED_MODES.includes(s) || parseRollWindow(s)) ? s : 'year',
 }
 const titleCase = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
+// The table's dates: the x axis' days, without the shared year the traces are drawn on ("2026-12-28" → "Dec 28")
+const monthDay = (x: string | number | null) => typeof x === 'string'
+    ? new Date(`${x.slice(0, 10)}T00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : x
 
 export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, regionLabel }: Props) {
     const db = useDb()
@@ -795,6 +800,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     <span style={{ fontSize: 11, minWidth: '2.5em' }}>{Math.round(greyOpacity * 100)}%</span>
                 </div>
             </ControlsGear>
+            <PlotData traces={data} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
         </div>
     )
 }

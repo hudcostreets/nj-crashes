@@ -1,0 +1,53 @@
+.plotData {
+    margin: 0.25em 0 0.5em;
+    font-size: 0.85em;
+}
+
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5em;
+    button {
+        background: none;
+        border: 1px solid var(--border-primary);
+        border-radius: 4px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        font-size: inherit;
+        padding: 0.1em 0.6em;
+        &:hover {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+    }
+}
+
+.scroll {
+    max-height: 320px;
+    overflow: auto;
+    margin-top: 0.4em;
+    border: 1px solid var(--border-primary);
+    border-radius: 4px;
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+    }
+    th, td {
+        padding: 0.15em 0.6em;
+        text-align: right;
+        white-space: nowrap;
+    }
+    th:first-child, td:first-child {
+        text-align: left;
+    }
+    thead th {
+        position: sticky;
+        top: 0;
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-primary);
+    }
+    tbody tr:nth-child(even) {
+        background: var(--bg-secondary);
+    }
+}

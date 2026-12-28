@@ -10,6 +10,7 @@ import { interestPriority } from "pltly/core"
 import { contrastText } from "@/src/lib/contrast"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
+import { PlotData } from "@/src/lib/PlotData"
 import A from "@/src/lib/a"
 import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
@@ -998,6 +999,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 return <div className={css.rowGroups}>{items}{controls}</div>
                 })()}
             />
+            <PlotData traces={data} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} total />
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>
                     {asOfShort && (

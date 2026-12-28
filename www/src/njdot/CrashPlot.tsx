@@ -8,6 +8,7 @@ import { interestPriority } from "pltly/core"
 import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
+import { PlotData } from "@/src/lib/PlotData"
 import { useParquet } from "@/src/lib/useParquet"
 import { useGeoFilter } from "@/src/GeoFilterContext"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -1256,6 +1257,14 @@ export default function CrashPlot({
                     {measure !== 'people' && <div className={css.controlColumn}>{pickers}</div>}
                     </div>
                 </ControlsGear>
+            )}
+            {!emptySelection && (
+                <PlotData
+                    traces={renderTraces as Trace[]}
+                    name={[description.title, ...description.filters].join(' ')}
+                    xLabel={timeGranularity === 'month' ? 'Month' : 'Year'}
+                    total={effectiveStackBy !== 'none'}
+                />
             )}
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
             <div className={css.plotInfo}>

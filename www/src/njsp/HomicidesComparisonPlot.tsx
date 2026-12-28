@@ -7,6 +7,8 @@ import { CrashHomicideParquet, MonthlyParquet, YtcParquet } from "@/src/paths"
 import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
+import { PlotData } from "@/src/lib/PlotData"
+import type { PlotTable } from "@/src/lib/plotTable"
 import { PlotInfo, DataSource } from "@/src/icons"
 import A from "@/src/lib/a"
 import { FbiCde, NjspUcr } from "@/src/urls"
@@ -380,9 +382,9 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const axisAlignment = useAlignedDualAxes({ values1: deathValues, values2: ratioAxisValues })
 
     // Build plot data
-    const { data, layout, highlightRow, avgRatio } = useMemo(() => {
+    const { data, layout, highlightRow, avgRatio, table } = useMemo(() => {
         if (!rows.length) {
-            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null }
+            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null, table: null as PlotTable | null }
         }
 
         const years = rows.map(r => r.year)
@@ -573,7 +575,17 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             layout.annotations = [...(layout.annotations || []), ...annTextEls]
         }
 
-        return { data: traces, layout, highlightRow, avgRatio }
+        // The numbers plotted: homicides with their estimated part as its own column, and the ratio
+        const table: PlotTable = {
+            columns: ['Year', 'Car crash deaths', 'Homicides', 'Homicides estimated', 'Ratio'],
+            rows: rows.map((r, i) => [
+                r.year, trafficDeaths[i],
+                noReports[i] ? null : round(homicides[i] * 100) / 100,
+                noReports[i] ? null : round(filled[i] * 100) / 100,
+                ratios[i] == null ? null : round(ratios[i]! * 100) / 100,
+            ]),
+        }
+        return { data: traces, layout, highlightRow, avgRatio, table }
     }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
 
 
@@ -681,6 +693,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     })()}
                 </p>
             )}
+            {table && <PlotData table={table} name={`${titleText} ${region}`} />}
         </div>
     )
 }
