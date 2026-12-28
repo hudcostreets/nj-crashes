@@ -800,7 +800,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     <span style={{ fontSize: 11, minWidth: '2.5em' }}>{Math.round(greyOpacity * 100)}%</span>
                 </div>
             </ControlsGear>
-            <PlotDataTable data={data} layout={layout} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
+            <PlotDataTable csv="rounded" data={data} layout={layout} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
         </div>
     )
 }

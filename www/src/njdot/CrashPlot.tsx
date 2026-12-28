@@ -1235,7 +1235,7 @@ export default function CrashPlot({
                 </ControlsGear>
             )}
             {!emptySelection && (
-                <PlotDataTable
+                <PlotDataTable csv="rounded"
                     data={renderTraces as Trace[]}
                     layout={renderLayout}
                     name={[description.title, ...description.filters].join(' ')}

@@ -492,9 +492,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             const layout: Partial<Layout> = {
                 barmode: "stack",
                 showlegend: false,
-                // The unified hover lists the stack top first. Stated, because with the bars' legendgroups the default is
-                // `grouped+reversed`, which reverses within each (one-trace) group: bottom first
-                legend: { traceorder: 'reversed' },
                 height,
                 margin: { t: 10, b: 30, l: 0, r: showPop ? 60 : 0 },
                 paper_bgcolor: plotColors.paperBg,
@@ -765,9 +762,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         const layout: Partial<Layout> = {
             barmode: "stack",
             showlegend: false,
-            // The unified hover lists the stack top first. Stated, because with the bars' legendgroups the default is
-            // `grouped+reversed`, which reverses within each (one-trace) group: bottom first
-            legend: { traceorder: 'reversed' },
             xaxis: {
                 fixedrange: true,
                 tickfont: { color: plotColors.textColor },
@@ -999,7 +993,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 return <div className={css.rowGroups}>{items}{controls}</div>
                 })()}
             />
-            <PlotDataTable data={data} layout={layout} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} formatX={isMonthly ? yearMonth : undefined} />
+            <PlotDataTable csv="rounded" data={data} layout={layout} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} formatX={isMonthly ? yearMonth : undefined} />
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>
                     {asOfShort && (

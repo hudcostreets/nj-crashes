@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
-import { trailingGroupMeans, type GroupMeansLayout, type Layout, type Trace } from "pltly/svg"
-import { labelCoverageOptions, type LabelCoverage } from "pltly/core"
-import { barLabels } from "pltly/plotly"
+import { type GroupMeansLayout, type Layout, type Trace } from "pltly/svg"
+import { labelCoverageOptions, MEAN_MODES, meanWindow, type LabelCoverage, type MeanMode } from "pltly/core"
+import { barLabels, withMeans } from "pltly/plotly"
 import { useTheme } from "pltly/react/svg"
 import { useDb, useQueryState } from "@/src/lib/DuckDbContext"
 import { EmptyRegion } from "./EmptyRegion"
@@ -42,10 +42,9 @@ const BARGAP = 0.2
 const range = (lo: number, hi: number) => Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i)
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-/** Lines over each month's bars: its mean over the years shown (flat), or its trailing n-year mean at each year */
-const AVG_MODES = ['all', '10', '5', '3', 'off'] as const
-type AvgMode = typeof AVG_MODES[number]
-const AVG_LABELS: Record<AvgMode, string> = { all: 'all years', 10: '10-yr', 5: '5-yr', 3: '3-yr', off: 'off' }
+/** Lines over each month's bars (pltly's `MEAN_MODES`): its mean over the years shown (flat), its trailing n-year mean
+ *  at each year, or none */
+const avgLabel = (m: MeanMode) => m === 'all' ? 'all years' : m === 'off' ? 'off' : `${m}-yr`
 /** Bar labels: none (the hovered year's still show), each month's highest year (count and year), or every bar's
  *  count, as many as fit without overlapping (later years first): pltly's `barLabels` */
 const LABEL_MODES = labelCoverageOptions('group').map(o => o.coverage)
@@ -99,7 +98,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
     const [colorScaleName, setColorScaleName] = useSessionStorage<ColorScaleName>(`plot-${id}-colorscale`, 'inferno')
     const [legendPosition, setLegendPosition] = useSessionStorage<'bottom' | 'right'>(`plot-${id}-legend-position`, isPhoneWidth() ? 'bottom' : 'right')
     const [controlsOpen, setControlsOpen] = useSessionStorage<boolean>(`plot-${id}-controls-open`, false)
-    const [avgMode, setAvgMode] = useSessionStorage<AvgMode>(`plot-${id}-avg`, 'all')
+    const [avgMode, setAvgMode] = useSessionStorage<MeanMode>(`plot-${id}-avg`, 'all')
     const [labelMode, setLabelMode] = useSessionStorage<LabelMode>(`plot-${id}-labels`, 'highs')
     const colorScale = COLORSCALES[colorScaleName]
 
@@ -214,46 +213,31 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             return trace as Trace
         })
 
-        // pltly's `groupmeans`: each month's mean over the years shown, flat across its bars, in the hover box's title;
-        // or each year's trailing n-year mean, a point over its bar, joined across the years. The n - 1 years before
-        // the first shown count, as hidden traces, so a year range filter doesn't shorten the lines.
-        let groupmeans: GroupMeansLayout | undefined
-        let data: Trace[] = traces
-        if (avgMode !== 'off') {
-            const { line, underlay } = avgColors(isDark)
-            const lines = { line: { color: line, width: 2, opacity: 1 }, underlay: { color: underlay, width: 4, opacity: 1 } }
-            if (avgMode === 'all') {
-                groupmeans = { ...lines, hovertemplate: 'avg %{groupmean:.1f}' }
-            } else {
-                const window = Number(avgMode)
-                const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
-                const before = range(Math.max(firstYear, years[0] - window + 1), years[0] - 1)
-                const priorValues = new Map<number, (number | null)[]>(before.map(year => [
-                    year, MONTH_NAMES.map((_, i) => isMonthComplete(year, i + 1) ? 0 : null),
-                ]))
-                for (const row of monthlyRowsAll) {
-                    const vs = priorValues.get(row.year)
-                    if (vs && isMonthComplete(row.year, row.month)) vs[row.month - 1] = getValue(row)
-                }
-                const prior: Trace[] = before.map(year => ({
-                    type: "bar",
-                    name: `'${String(year).slice(2)}`,
-                    x: MONTH_NAMES,
-                    y: priorValues.get(year)!,
-                    visible: 'legendonly',
-                    showlegend: false,
-                } as Trace))
-                data = [...prior, ...traces]
-                groupmeans = { ...lines, window }
-                // Each year's row in the hover box: its value, then its trailing mean (where it has one)
-                const means = trailingGroupMeans(data, window)
-                means.slice(prior.length).forEach(({ means: ms }, idx) => {
-                    const trace = traces[idx] as any
-                    trace.customdata = ms.map(m => m === null ? '' : ` (${window}-yr avg ${m.toFixed(1)})`)
-                    trace.hovertemplate = `%{y}%{customdata}<extra>${trace.name}</extra>`
-                })
-            }
+        // pltly's `withMeans` → `groupmeans`: each month's mean over the years shown, flat across its bars, in the hover
+        // box's title; or each year's trailing n-year mean, a point over its bar, joined across the years, and in each
+        // year's hover row. The n - 1 years before the first shown count (`prior`), so a year range filter doesn't
+        // shorten the lines.
+        const window = meanWindow(avgMode)
+        const firstYear = Math.min(...monthlyRowsAll.map(r => r.year))
+        const before = window ? range(Math.max(firstYear, years[0] - window + 1), years[0] - 1) : []
+        const priorValues = new Map<number, (number | null)[]>(before.map(year => [
+            year, MONTH_NAMES.map((_, i) => isMonthComplete(year, i + 1) ? 0 : null),
+        ]))
+        for (const row of monthlyRowsAll) {
+            const vs = priorValues.get(row.year)
+            if (vs && isMonthComplete(row.year, row.month)) vs[row.month - 1] = getValue(row)
         }
+        const { line, underlay } = avgColors(isDark)
+        const means = withMeans(traces, {
+            mode: avgMode,
+            plot: 'group',
+            prior: before.map(year => priorValues.get(year)!),
+            format: '.1f',
+            line: { color: line, width: 2, opacity: 1 },
+            underlay: { color: underlay, width: 4, opacity: 1 },
+        })
+        const data = means.data as Trace[]
+        const groupmeans = means.layout.groupmeans as GroupMeansLayout | undefined
 
         // Increase bottom margin when legend is at bottom
         const bottomMargin = legendPosition === 'bottom' ? 80 : 40
@@ -332,8 +316,8 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', opacity: avgMode === 'off' ? 0.6 : 1 }}>
                         <span style={{ display: 'inline-block', width: 18, height: 2, background: avgColors(isDark).line, boxShadow: `0 0 0 1px ${avgColors(isDark).underlay}` }} />
                         Avg
-                        <select value={avgMode} onChange={e => setAvgMode(e.target.value as AvgMode)} style={selectStyle}>
-                            {AVG_MODES.map(m => <option key={m} value={m}>{AVG_LABELS[m]}</option>)}
+                        <select value={avgMode} onChange={e => setAvgMode(e.target.value as MeanMode)} style={selectStyle}>
+                            {MEAN_MODES.map(m => <option key={m} value={m}>{avgLabel(m)}</option>)}
                         </select>
                     </label>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em' }}>
@@ -385,7 +369,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     </select>
                 </div>
             </ControlsGear>
-            <PlotDataTable
+            <PlotDataTable csv="rounded"
                 data={data}
                 layout={layout}
                 name={`${typeTitlePhrase ? `${typeTitlePhrase} fatalities` : 'Fatalities'} by month ${regionLabel ?? county ?? 'NJ'}`}
