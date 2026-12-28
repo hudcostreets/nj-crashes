@@ -30,7 +30,7 @@ test('Hudson vehicles, stacked by make, in fatal crashes only: axis and totals a
 
 // The County picker (tk-multi-select): counties and the three planning regions, with "only" on every row.
 // Crashes have no Make stack: a crash's vehicles can be of several makes
-test('Measure = Crashes offers no Make stack or filter; Vehicles does', async ({ page }) => {
+test('Count = Crashes offers no Make stack or filter; Vehicles does', async ({ page }) => {
   await page.goto('/#njdot')
   await chart(page).waitFor({ timeout: 30_000 })
   const stacks = () => page.locator('input[type=radio][name=stackBy]').evaluateAll(els => els.map(e => (e as HTMLInputElement).value))

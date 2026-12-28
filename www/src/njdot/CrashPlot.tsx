@@ -1090,7 +1090,7 @@ export default function CrashPlot({
                         handle a pin themselves (a checklist or Stack By turns it into a filter), so they keep it. */}
                     <div data-pltly-keep-pin style={{ display: 'contents' }}>
                     <Radios
-                        label="Measure"
+                        label="Count"
                         name="measure"
                         options={MeasureKinds.map(m => ({
                             label: MeasureKindLabels[m],
