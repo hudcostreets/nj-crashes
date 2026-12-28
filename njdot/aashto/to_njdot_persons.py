@@ -21,20 +21,25 @@ Mapping decisions:
   - Age: '0' / None → <NA> (AASHTO uses 0 for unknown; DOTr uses
     blank). Other invalid ages (e.g. >110) also → <NA>.
 
-Known AASHTO data-quality issue (2024+):
+Known AASHTO data-quality issue (2023+):
   - "Ghost-Driver" rows: `Person Type='Driver'` + `Position in
-    Vehicle` blank. ~45K/yr; ~240/yr carry `Fatal Injury (K)`. These
-    are placeholder rows — for fatal-ped crashes the actual victim is
-    on a separate row with `Person Type='Pedestrian'` and
-    `Severity Rating='No Apparent Injury (O)'`. We reclassify these
-    rows with `pos=0` so VTC aggregation routes them to the 'u'
-    (unknown) bucket — preserves the death count while not inflating
-    driver totals. Net effect: 2024+ ped/cyclist breakdown remains
-    *under*-reported by ~228/yr at the person-level (those land in
-    `u` bucket), but the strict total killed (`tk`/`uf`+`df`+...)
-    matches crash-level. Crash-level `pk` in
-    `aashto_supplemented_crashes.parquet` remains the authoritative
-    pedestrian count.
+    Vehicle` blank. ~17K–49K/yr; ~150–240/yr carry `Fatal Injury (K)`.
+    These are placeholder rows: in a fatal pedestrian or cyclist crash,
+    the actual victim is on a separate `Pedestrian`/`Pedalcyclist` row,
+    usually rated `No Apparent Injury (O)`.
+    `reassign_ghost_driver_deaths` moves the death onto the victim's row
+    when that's unambiguous: the crash has exactly one ghost-Driver K row
+    and exactly one pedestrian or cyclist, who isn't already rated K, and
+    the crash is a pedestrian or cyclist crash (`Crash Type`), or its
+    `Total Pedestrians Killed` (which leaves out cyclists) is ≥ 1. The
+    ghost row's rating becomes unknown (null). That covers ~91% of these
+    crashes (543 of 597 in 2023–25); afterwards the pedestrian rows' deaths
+    match `Total Pedestrians Killed` in ~90% of crashes with a pedestrian
+    death (6% before). The rest (several non-motorists, none, one already
+    K, or a crash of another type, e.g. a right-angle crash whose
+    pedestrian was injured) keep the death on the ghost row, which gets
+    `pos=0` so VTC aggregation routes it to the 'u' (unknown) bucket: the
+    death count is preserved without inflating driver totals.
 """
 import sys
 from functools import partial
@@ -116,6 +121,51 @@ def normalize_age(age_series: pd.Series) -> pd.Series:
     return age.astype('Int8')
 
 
+K = 'Fatal Injury (K)'
+NON_MOTORISTS = ['Pedestrian', 'Pedalcyclist']
+# AASHTO `Crash Type`s whose ghost-Driver death can move to the crash's lone pedestrian or cyclist
+NON_MOTORIST_CRASH_TYPES = ['Pedestrian', 'Pedalcyclist']
+
+
+def ghost_driver_mask(df: pd.DataFrame) -> pd.Series:
+    """Placeholder "driver" rows: `Person Type='Driver'` with a blank `Position in Vehicle` (see module docstring)."""
+    pos_blank = df['Position in Vehicle'].isna() | (df['Position in Vehicle'] == 'None')
+    return (df['Person Type'] == 'Driver') & pos_blank
+
+
+def reassign_ghost_driver_deaths(joined: pd.DataFrame, crashes: pd.DataFrame) -> pd.DataFrame:
+    """Move a ghost-Driver row's death (`Fatal Injury (K)`) onto the crash's pedestrian or cyclist, where that's
+    unambiguous: the crash (`crash_id`) has exactly one ghost-Driver K row, and exactly one pedestrian or cyclist,
+    who isn't rated K already; and per `crashes` (AASHTO crash rows: `crash_id`, `Crash Type`, `Total Pedestrians
+    Killed`) it's a pedestrian or cyclist crash, or a pedestrian died. The victim's row becomes K and the ghost
+    row's rating null (unknown). Other crashes are left as they are. Returns a copy."""
+    df = joined.copy()
+    severity = df['Severity Rating (Person)']
+    ghost_k = ghost_driver_mask(df) & (severity == K)
+    non_motorist = df['Person Type'].isin(NON_MOTORISTS)
+    by_crash = pd.DataFrame({
+        'crash_id': df['crash_id'],
+        'ghost_k': ghost_k,
+        'nm': non_motorist,
+        'nm_k': non_motorist & (severity == K),
+    }).groupby('crash_id')[['ghost_k', 'nm', 'nm_k']].sum()
+    crash = crashes.set_index('crash_id')
+    non_motorist_crash = (
+        crash['Crash Type'].isin(NON_MOTORIST_CRASH_TYPES)
+        | (pd.to_numeric(crash['Total Pedestrians Killed'], errors='coerce').fillna(0) >= 1)
+    )
+    non_motorist_crash = non_motorist_crash.reindex(by_crash.index, fill_value=False)
+    eligible = by_crash.index[
+        (by_crash['ghost_k'] == 1) & (by_crash['nm'] == 1) & (by_crash['nm_k'] == 0) & non_motorist_crash
+    ]
+    in_eligible = df['crash_id'].isin(eligible)
+    df.loc[in_eligible & non_motorist, 'Severity Rating (Person)'] = K
+    df.loc[in_eligible & ghost_k, 'Severity Rating (Person)'] = None
+    n_crashes = (by_crash['ghost_k'] > 0).sum()
+    err(f'        ghost-Driver deaths: {len(eligible):,} of {n_crashes:,} crashes moved to their pedestrian or cyclist')
+    return df
+
+
 def to_occupants(joined: pd.DataFrame, year: int) -> pd.DataFrame:
     """Convert AASHTO Driver/Passenger rows to DOTr-style occupants frame.
 
@@ -124,8 +174,7 @@ def to_occupants(joined: pd.DataFrame, year: int) -> pd.DataFrame:
     module docstring."""
     occ_mask = joined['Person Type'].isin(['Driver', 'Passenger'])
     o = joined[occ_mask].copy()
-    pos_blank = o['Position in Vehicle'].isna() | (o['Position in Vehicle'] == 'None')
-    ghost_drivers = (o['Person Type'] == 'Driver') & pos_blank
+    ghost_drivers = ghost_driver_mask(o)
     n_ghost = ghost_drivers.sum()
     if n_ghost:
         err(f'        flagging {n_ghost:,} ghost-Driver rows as pos=0 (unknown VT)')
@@ -179,7 +228,10 @@ def process_year(year: int, lookup: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
         err(f'  skip {year}: missing {crashes_path} or {persons_path}')
         return None, None
 
-    aashto_crashes = pd.read_parquet(crashes_path, columns=['crash_id', 'Case Number', 'County', 'Municipality'])
+    aashto_crashes = pd.read_parquet(
+        crashes_path,
+        columns=['crash_id', 'Case Number', 'County', 'Municipality', 'Crash Type', 'Total Pedestrians Killed'],
+    )
     aashto_persons = pd.read_parquet(persons_path)
     err(f'  {year}: {len(aashto_persons):,} persons across {len(aashto_crashes):,} crashes')
 
@@ -190,6 +242,7 @@ def process_year(year: int, lookup: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     if n_unmatched_pk:
         err(f'        {n_unmatched_pk:,} persons in crashes with no (cc, mc) lookup')
 
+    joined = reassign_ghost_driver_deaths(joined, aashto_crashes)
     occupants = to_occupants(joined, year)
     pedestrians = to_pedestrians(joined, year)
     err(f'        occupants: {len(occupants):,}, pedestrians: {len(pedestrians):,}')

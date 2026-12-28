@@ -20,8 +20,9 @@ meta:
     note: |
       AASHTO persons → DOTr-style pedestrians supplement for 2023-2025.
       Both pedestrians and cyclists are co-tracked here (`cyclist` bool
-      distinguishes). Fatal counts here are *under*-reported vs.
-      crash-level pk in `aashto_supplemented_crashes.parquet` due to
-      AASHTO data-quality issues (see `to_njdot_persons.py` docs).
+      distinguishes). Pedestrian deaths match crash-level pk in
+      `aashto_supplemented_crashes.parquet` in ~90% of crashes with one;
+      the rest are still on AASHTO's placeholder driver rows (see
+      `to_njdot_persons.py` docs).
       Produced alongside `aashto_supplemented_occupants.parquet` from
       the same adapter run.

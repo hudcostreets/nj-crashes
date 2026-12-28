@@ -20,9 +20,11 @@ meta:
     note: |
       AASHTO persons -> DOTr-style occupants supplement for 2023-2025.
       "Ghost-Driver" placeholder rows (Person Type=Driver + blank
-      Position) get `pos=0` so VTC aggregation routes them to the
-      'u' (unknown-VT) bucket. Ped/cyclist fatals remain
-      *under*-reported at person-level (those mostly land in 'u');
-      crash-level `pk` in `aashto_supplemented_crashes.parquet`
-      remains authoritative. Produced alongside
+      Position) carry pedestrian and cyclist deaths; where a crash has
+      one such death and one pedestrian or cyclist (and is a pedestrian
+      or cyclist crash, or `Total Pedestrians Killed` >= 1), the death
+      moves to that person (~91% of them; `reassign_ghost_driver_deaths`).
+      The rest get `pos=0` so VTC aggregation routes them to the 'u'
+      (unknown-VT) bucket. Crash-level `pk` in
+      `aashto_supplemented_crashes.parquet` remains authoritative. Produced alongside
       `aashto_supplemented_pedestrians.parquet` from the same run.

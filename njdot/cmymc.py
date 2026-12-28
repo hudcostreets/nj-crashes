@@ -115,9 +115,10 @@ def aashto_fatal_victims_override(c_aashto: pd.DataFrame) -> pd.DataFrame:
     derived from crash-level totals instead of the person-level supplements.
 
     The person-level AASHTO supplements undercount fatals two ways:
-    (1) ghost-driver rows mask ped/cyclist fatals as `uf` and get filtered
-        out by `pos==0`, so the person-level aggregation reports far fewer
-        deaths than `tk`;
+    (1) ghost-driver rows that `reassign_ghost_driver_deaths` couldn't move
+        to their pedestrian or cyclist (~9%) still mask those deaths as `uf`,
+        and get filtered out by `pos==0`, so the person-level aggregation
+        reports fewer deaths than `tk`;
     (2) NJSP-supplemented crashes (`#68`) have no person rows at all.
 
     Crash-level `tk` is authoritative (matches NJSP). Allocate it across
