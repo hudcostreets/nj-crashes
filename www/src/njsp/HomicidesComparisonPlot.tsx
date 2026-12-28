@@ -379,7 +379,11 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         const cap = max(...ratioValues) * 1.5
         return [...ratioValues, ...ratioPoints.flatMap(p => p ? [min(p.max, cap)] : [])]
     }, [ratioValues, ratioPoints])
-    const axisAlignment = useAlignedDualAxes({ values1: deathValues, values2: ratioAxisValues })
+    const aligned = useAlignedDualAxes({ values1: deathValues, values2: ratioAxisValues })
+    // Under 5 a year, the left axis ticks every whole number (the hook would put ticks at 0.2s or 0.5s), and the right
+    // axis' ticks go where the left's are (pltly's `tickmode: 'sync'`)
+    const smallCounts = max(...deathValues) < 5
+    const axisAlignment = smallCounts ? null : aligned
 
     // Build plot data
     const { data, layout, highlightRow, avgRatio, table } = useMemo(() => {
@@ -396,6 +400,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         const filled = rows.map((r, i) => noReports[i] ? 0 : r.homicides_filled ?? 0)
         const counted = rows.map((r, i) => homicides[i] - filled[i])
         const isActive = (name: string) => legend.activeItem === name
+        const isolated = ratios.map((v, i) => v != null && ratios[i - 1] == null && ratios[i + 1] == null)
 
         // Traces: pltly handles fade, we add extras (width, text, zorder) for active trace
         // Each pair of bars is two offset groups; the homicide group is two traces (counted, then estimated stacked on it
@@ -479,10 +484,10 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 labels: homicides.map(fmtCount),
             }),
             ...(hasBand ? [ratioBand(years)] : []),
-            // Ratio line (secondary y-axis)
+            // Ratio line (secondary y-axis). A year whose neighbors have no ratio gets a dot, since a line needs two.
             {
                 type: "scatter",
-                mode: "lines",
+                mode: isolated.some(Boolean) ? "lines+markers" : "lines",
                 name: "Ratio",
                 x: years,
                 y: ratios,
@@ -491,6 +496,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     color: plotColors.textColor,
                     width: 5,
                 },
+                marker: { color: plotColors.textColor, size: isolated.map(b => b ? 10 : 0) },
                 customdata: rows.map((r, i) => {
                     const p = ratioPoints[i]
                     if (!p) return ''
@@ -531,6 +537,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 fixedrange: true,
                 // Add 10% headroom above max bar value so outside text labels aren't cropped
                 range: [0, max(...trafficDeaths, ...homicides) * 1.1],
+                ...(smallCounts && { dtick: 1 }),
                 ...axisAlignment?.yaxis,
             },
             yaxis2: {
@@ -544,7 +551,9 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 side: "right",
                 // Explicit, so a band running off the top doesn't stretch the axis
                 ...(hasBand && { range: [0, bandTop] }),
-                ...axisAlignment?.yaxis2,
+                // Where `useAlignedDualAxes` finds no ticks that suit both axes, or isn't used, the right axis' ticks go
+                // where the left's are
+                ...(axisAlignment ? axisAlignment.yaxis2 : { tickmode: 'sync', syncround: true }),
                 // "2×": crash deaths per homicide, in place of an axis title
                 ticksuffix: '×',
             },
@@ -586,7 +595,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             ]),
         }
         return { data: traces, layout, highlightRow, avgRatio, table }
-    }, [rows, legend.activeItem, plotColors, axisAlignment, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
+    }, [rows, legend.activeItem, plotColors, axisAlignment, smallCounts, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
 
 
     if (!data.length) {
