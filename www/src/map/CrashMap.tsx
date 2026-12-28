@@ -16,6 +16,7 @@ import { useTouchPitch } from "./hooks/useTouchPitch"
 import { cellsToSegments, buildStackedCellLayer, Segment, StackedCell } from "./StackedCellLayer"
 import { binIntoS2Cells, pickS2LevelForPixels, tokenBoundary, latLngToToken, S2_EDGE_METERS } from "./s2"
 import { GestureHint, useCooperativeGestures } from "./cooperativeGestures"
+import { stadiaRasterStyle } from "./stadia"
 
 export type MapMode = "scatter" | "heatmap" | "bins"
 
@@ -122,24 +123,6 @@ export type Props = {
 }
 
 const MAX_PITCH = 85
-
-const STADIA_ATTRIBUTION = '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a>, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-
-function rasterStyle(theme: "light" | "dark"): any {
-    const slug = theme === "dark" ? "alidade_smooth_dark" : "alidade_smooth"
-    return {
-        version: 8,
-        sources: {
-            stadia: {
-                type: "raster",
-                tiles: [`https://tiles.stadiamaps.com/tiles/${slug}/{z}/{x}/{y}@2x.png`],
-                tileSize: 256,
-                attribution: STADIA_ATTRIBUTION,
-            },
-        },
-        layers: [{ id: "stadia", type: "raster", source: "stadia" }],
-    }
-}
 
 const SEVERITY_COLOR: Record<Crash["severity"], [number, number, number]> = {
     f: [239, 68, 68],
@@ -767,7 +750,7 @@ export function CrashMap({
         setViewState({ longitude, latitude, zoom, pitch, bearing })
     }, [isPitchingRef])
 
-    const style = useMemo(() => rasterStyle(theme), [theme])
+    const style = useMemo(() => stadiaRasterStyle(theme), [theme])
     // Touch screens: one finger scrolls the page past the map, two move it
     const gestures = useCooperativeGestures(containerRef)
 
