@@ -7,8 +7,8 @@ import { CrashHomicideParquet, MonthlyParquet, YtcParquet } from "@/src/paths"
 import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotData } from "@/src/lib/PlotData"
-import type { PlotTable } from "@/src/lib/plotTable"
+import { PlotDataTable } from "pltly/react/svg"
+import type { DataTable } from "pltly/core"
 import { PlotInfo, DataSource } from "@/src/icons"
 import A from "@/src/lib/a"
 import { FbiCde, NjspUcr } from "@/src/urls"
@@ -391,7 +391,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     // Build plot data
     const { data, layout, highlightRow, avgRatio, table } = useMemo(() => {
         if (!rows.length) {
-            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null, table: null as PlotTable | null }
+            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null, table: null as DataTable | null }
         }
 
         const years = rows.map(r => r.year)
@@ -588,7 +588,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         }
 
         // The numbers plotted: homicides with their estimated part as its own column, and the ratio
-        const table: PlotTable = {
+        const table: DataTable = {
             columns: ['Year', 'Car crash deaths', 'Homicides', 'Homicides estimated', 'Ratio'],
             rows: rows.map((r, i) => [
                 r.year, trafficDeaths[i],
@@ -705,7 +705,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     })()}
                 </p>
             )}
-            {table && <PlotData table={table} name={`${titleText} ${region}`} />}
+            {table && <PlotDataTable table={table} name={`${titleText} ${region}`} />}
         </div>
     )
 }

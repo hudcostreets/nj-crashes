@@ -9,7 +9,7 @@ import { fadeColor, lightenColor } from "pltly/plotly"
 import { contrastText } from "@/src/lib/contrast"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotData } from "@/src/lib/PlotData"
+import { PlotDataTable } from "pltly/react/svg"
 import A from "@/src/lib/a"
 import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
@@ -108,6 +108,9 @@ type ProjectionRow = TypeCounts & {
 }
 
 const curYear = new Date().getFullYear()
+
+/** A month's date (DuckDB's DATE, as ms since the epoch, UTC) as "2024-05", for the data table */
+const yearMonth = (x: string | number | null) => typeof x === 'number' ? new Date(x).toISOString().slice(0, 7) : x
 const prvYear = curYear - 1
 
 // Projected current-year totals. `projected.csv` has a statewide row (`county`
@@ -489,6 +492,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             const layout: Partial<Layout> = {
                 barmode: "stack",
                 showlegend: false,
+                // The unified hover lists the stack top first. Stated, because with the bars' legendgroups the default is
+                // `grouped+reversed`, which reverses within each (one-trace) group: bottom first
+                legend: { traceorder: 'reversed' },
                 height,
                 margin: { t: 10, b: 30, l: 0, r: showPop ? 60 : 0 },
                 paper_bgcolor: plotColors.paperBg,
@@ -759,6 +765,9 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
         const layout: Partial<Layout> = {
             barmode: "stack",
             showlegend: false,
+            // The unified hover lists the stack top first. Stated, because with the bars' legendgroups the default is
+            // `grouped+reversed`, which reverses within each (one-trace) group: bottom first
+            legend: { traceorder: 'reversed' },
             xaxis: {
                 fixedrange: true,
                 tickfont: { color: plotColors.textColor },
@@ -990,7 +999,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 return <div className={css.rowGroups}>{items}{controls}</div>
                 })()}
             />
-            <PlotData traces={data} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} total />
+            <PlotDataTable data={data} layout={layout} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} formatX={isMonthly ? yearMonth : undefined} />
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>
                     {asOfShort && (

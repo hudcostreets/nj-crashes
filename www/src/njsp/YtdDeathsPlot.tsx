@@ -8,7 +8,7 @@ import { YtdParquet } from "@/src/paths"
 import { fadeColor } from "pltly/plotly"
 import { useCustomHover } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotData } from "@/src/lib/PlotData"
+import { PlotDataTable } from "pltly/react/svg"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -800,7 +800,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     <span style={{ fontSize: 11, minWidth: '2.5em' }}>{Math.round(greyOpacity * 100)}%</span>
                 </div>
             </ControlsGear>
-            <PlotData traces={data} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
+            <PlotDataTable data={data} layout={layout} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
         </div>
     )
 }

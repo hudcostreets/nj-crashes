@@ -9,7 +9,7 @@ import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet } from "@/src/paths"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotData } from "@/src/lib/PlotData"
+import { PlotDataTable } from "pltly/react/svg"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -385,8 +385,9 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     </select>
                 </div>
             </ControlsGear>
-            <PlotData
-                traces={data}
+            <PlotDataTable
+                data={data}
+                layout={layout}
                 name={`${typeTitlePhrase ? `${typeTitlePhrase} fatalities` : 'Fatalities'} by month ${regionLabel ?? county ?? 'NJ'}`}
                 xLabel="Month"
             />

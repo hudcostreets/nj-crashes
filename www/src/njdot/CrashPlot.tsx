@@ -7,7 +7,7 @@ import { lightenColor } from "pltly/plotly"
 import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotData } from "@/src/lib/PlotData"
+import { PlotDataTable } from "pltly/react/svg"
 import { useParquet } from "@/src/lib/useParquet"
 import { useGeoFilter } from "@/src/GeoFilterContext"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -1235,11 +1235,11 @@ export default function CrashPlot({
                 </ControlsGear>
             )}
             {!emptySelection && (
-                <PlotData
-                    traces={renderTraces as Trace[]}
+                <PlotDataTable
+                    data={renderTraces as Trace[]}
+                    layout={renderLayout}
                     name={[description.title, ...description.filters].join(' ')}
                     xLabel={timeGranularity === 'month' ? 'Month' : 'Year'}
-                    total={effectiveStackBy !== 'none'}
                 />
             )}
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
