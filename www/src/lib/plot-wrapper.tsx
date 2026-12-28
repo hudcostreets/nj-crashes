@@ -1,6 +1,6 @@
 import React from "react"
 import type { Layout, Trace } from "pltly/svg"
-import { SvgBackend } from "pltly/react/svg"
+import { SvgBackend, type SvgBackendProps } from "pltly/react/svg"
 import type { StyleFn } from "pltly/interaction"
 
 export type LegendHandlers = {
@@ -46,6 +46,8 @@ export type Props = {
     strict?: boolean
     /** With `hovermode: 'x unified'`: keep the hover box's top here, px from the figure's top. */
     unifiedHoverY?: number
+    /** What the figure needs from `pltly/svg/modules` (e.g. `heatmap`). */
+    modules?: SvgBackendProps['modules']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -74,6 +76,7 @@ export default function PlotWrapper({
     inactiveStyle,
     strict,
     unifiedHoverY,
+    modules,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
 
@@ -81,6 +84,7 @@ export default function PlotWrapper({
         <SvgBackend
             strict={strict}
             unifiedHoverY={unifiedHoverY}
+            modules={modules}
             data={data as any}
             layout={layout as any}
             style={{

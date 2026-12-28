@@ -25,3 +25,18 @@ Asked 2026-12-28. Written from another session; the data shapes below are guesse
 ## Possibly shared
 
 If the days × years grid turns out generic (any daily series: day-of-year columns, a Feb 29 column, month boundaries, per-row markers for moving dates), it could live in pltly, next to its by-month plots, so other HCCS sites can reuse it.
+
+## Progress (2026-12-28)
+
+- **Data**: `njdot cube build` also writes `cube/<dim>/d.parquet` for the `all`, `total`, `victim` and `role` dims: statewide rows `(val, y, m, d, h, s) → n, k`, with `h` the hour the crash happened. NJDOT records times to the minute (about 2% fall in hour 0), so hours are a key rather than bands. Years and definitions are the month files' (legacy through 2022, AASHTO from 2023, 2001–2025), and `njdot cube check` requires the day files to sum to `s.parquet`. Sizes: 1.0 MB (`all`) to 3.4 MB (`victim`). Verified on a Sussex extract. Until the daily's `cube.dvc` builds them, dev serves a DuckDB stand-in over the public blobs, which matches the cube's statewide month files exactly for all four dims.
+- **`/days`** (statewide NJDOT):
+  - **Heatmap**: count crashes (by severity, optionally only those involving a pedestrian or cyclist) or people (role × condition); a time-of-day filter; color by count, by ratio to the year's mean, or by ratio to the same weekdays 4 weeks either side (diverging, ½× to 2×); day or week cells; columns by date (Feb 29 its own) or with weekdays lined up; each year's DST switches, Thanksgiving, Memorial Day and Labor Day marked on its row.
+  - **DST chart**: each year aligned on its own switch, weeks −4…+4, one line per time-of-day band, each as a share of its own 4 weeks before. 2007 on, 2001–2006, or all.
+  - **Halloween chart**: each day ±14, averaged over years, aligned on Oct 31 or on the Saturday nearest it (Oct 28 – Nov 3).
+- **Findings** (2007–2025, fall back):
+  - Crashes from 4 to 8pm are 10% above the 4 weeks before in the week of the switch, and those from 6 to 10am 15% below.
+  - For crashes involving a pedestrian: evenings go from 107% (the week before) to 129%, and mornings from 107% to 72%.
+  - Spring forward mirrors this.
+  - Halloween: about 19 pedestrian crashes on Oct 31 against about 15 on the days around it, and from 4 to 8pm it's the highest of the 29 days.
+- **YTD**: its rolling mode already counts per day or per week (`?yv=1d`, `?yv=1w`, "Deaths per Week": the deaths in the day or week up to each date, one line per year), so there's no separate mode. Calendar-aligned weekly bins only if that turns out not to be enough.
+- **Not yet**: county scope; more holidays (New Year's, July 4, Super Bowl Sunday); children (`data-cube.md` phase 3's age bands); a generic days × years plot in pltly.

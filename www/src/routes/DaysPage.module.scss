@@ -1,0 +1,22 @@
+// `/days`: wide, for 366 columns.
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1em 1.5em 4em;
+  font-family: system-ui, -apple-system, sans-serif;
+  h1 { font-size: 1.5em; margin: 0 0 0.5em; }
+  h2 { font-size: 1.1em; margin: 1.2em 0 0.3em; }
+  p { font-size: 0.95em; line-height: 1.55; margin: 0 0 0.8em; max-width: 60em; }
+}
+
+.back {
+  font-size: 0.85em !important;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 0.85em !important;
+  color: var(--text-secondary);
+}
+
+.error { color: salmon; }

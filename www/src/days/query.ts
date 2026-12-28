@@ -1,0 +1,72 @@
+/** The day views' shared filter, in the URL, and how to name what it counts. */
+import { useMemo } from "react"
+import { defStringParam, enumParam, stringsParam, useUrlState } from "use-prms"
+import { type Condition, Conditions, type Severity, Severities, type VictimType, VictimTypes } from "@/src/njdot/data"
+import type { DayQuery, Unit } from "./data"
+
+/** Time-of-day presets, `[from, to)` hours. */
+export const HOURS: { key: string, label: string, span: string, hours: [number, number] }[] = [
+    { key: "", label: "All day", span: "", hours: [0, 24] },
+    { key: "0-6", label: "Night", span: "midnight–6am", hours: [0, 6] },
+    { key: "6-10", label: "Morning", span: "6–10am", hours: [6, 10] },
+    { key: "10-16", label: "Midday", span: "10am–4pm", hours: [10, 16] },
+    { key: "16-20", label: "Evening", span: "4–8pm", hours: [16, 20] },
+    { key: "20-24", label: "Late", span: "8pm–midnight", hours: [20, 24] },
+]
+export const hoursLabel = (h: typeof HOURS[number]) => h.span ? `${h.label} (${h.span})` : h.label
+export const hoursOf = (key: string): [number, number] => HOURS.find(h => h.key === key)?.hours ?? [0, 24]
+
+const codes = <T extends string>(s: string, all: readonly T[]) => all.filter(c => s.includes(c))
+
+export function useDayQuery() {
+    const [unit, setUnit] = useUrlState("u", enumParam<Unit>("crashes", ["crashes", "people"]))
+    const [sevs, setSevs] = useUrlState("s", defStringParam("fip"))
+    const [role, setRole] = useUrlState("r", defStringParam(""))
+    const [roles, setRoles] = useUrlState("pr", defStringParam("dopbu"))
+    const [conds, setConds] = useUrlState("pc", defStringParam("fsmp"))
+    const [hours, setHours] = useUrlState("h", defStringParam(""))
+    const q: DayQuery = useMemo(() => ({
+        unit,
+        sev: codes(sevs, Severities),
+        role: (VictimTypes as string[]).includes(role) ? role as VictimType : null,
+        roles: codes(roles, VictimTypes),
+        conds: codes(conds, Conditions),
+        hours: hoursOf(hours),
+    }), [unit, sevs, role, roles, conds, hours])
+    return {
+        q, hoursKey: hours,
+        setUnit,
+        setSev: (s: Severity[]) => setSevs(Severities.filter(x => s.includes(x)).join("")),
+        setRole: (r: VictimType | null) => setRole(r ?? ""),
+        setRoles: (r: VictimType[]) => setRoles(VictimTypes.filter(x => r.includes(x)).join("")),
+        setConds: (c: Condition[]) => setConds(Conditions.filter(x => c.includes(x)).join("")),
+        setHours,
+    }
+}
+
+export const marksParam = stringsParam(["dst-end", "dst-start", "thanksgiving"], ",")
+
+const PLURAL: Record<VictimType, string> = { d: "drivers", o: "passengers", p: "pedestrians", b: "cyclists", u: "people of unknown role" }
+const ARTICLE: Record<VictimType, string> = { d: "a driver", o: "a passenger", p: "a pedestrian", b: "a cyclist", u: "someone of unknown role" }
+
+function condPhrase(conds: Condition[]): string {
+    const key = Conditions.filter(c => conds.includes(c)).join("")
+    const named: Record<string, string> = {
+        f: "killed", fs: "killed or seriously injured", fsm: "killed or injured (serious or minor)", fsmp: "killed or injured",
+        s: "seriously injured", sm: "injured (serious or minor)", smp: "injured", fsmpn: "",
+    }
+    if (key in named) return named[key]
+    return conds.map(c => ({ f: "killed", s: "seriously injured", m: "with minor injuries", p: "possibly injured", n: "uninjured" })[c]).join(" or ")
+}
+
+/** "crashes", "fatal crashes involving a pedestrian", "pedestrians killed or seriously injured", … */
+export function unitLabel(q: DayQuery): string {
+    if (q.unit === "people") {
+        const who = q.roles.length === VictimTypes.length ? "people" : q.roles.map(r => PLURAL[r]).join(" and ")
+        return [who || "nobody", condPhrase(q.conds)].filter(Boolean).join(" ")
+    }
+    const sev = q.sev.length === Severities.length ? "" :
+        q.sev.map(s => ({ f: "fatal", i: "injury", p: "property-damage" })[s]).join(" or ")
+    const crashes = [sev, q.sev.length ? "crashes" : "(no crashes)"].filter(Boolean).join(" ")
+    return q.role ? `${crashes} involving ${ARTICLE[q.role]}` : crashes
+}

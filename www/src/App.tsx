@@ -29,6 +29,7 @@ const DevAb = lazy(() => import('./routes/DevAb'))
 const HarmonizationPage = lazy(() => import('./routes/HarmonizationPage'))
 const PortalPage = lazy(() => import('./routes/PortalPage'))
 const ProjectionsPage = lazy(() => import('./routes/ProjectionsPage'))
+const DaysPage = lazy(() => import('./routes/DaysPage'))
 const StatusPage = lazy(() => import('./routes/StatusPage'))
 const MuniSlugRoute = lazy(() => import('./routes/MuniSlugRoute'))
 const CanonicalizeMuni = lazy(() => import('./routes/CanonicalizeMuni'))
@@ -101,6 +102,7 @@ export default function App() {
                 <Route path="/h11n" element={<HarmonizationPage />} />
                 <Route path="/njdot/portal" element={<PortalPage />} />
                 <Route path="/projections" element={<ProjectionsPage />} />
+                <Route path="/days" element={<DaysPage />} />
                 <Route path="/status" element={<StatusPage />} />
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/files/*" element={<FilesPage />} />
