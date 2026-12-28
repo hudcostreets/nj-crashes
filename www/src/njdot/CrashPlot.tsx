@@ -86,6 +86,8 @@ const MAKES_REST = 'Other'
 // Bottom to top. Pedestrians and cyclists, the smallest, go at the base, where their trends read against a flat
 // baseline; stacked over drivers and passengers, they'd ride those series' swings.
 const VICTIM_STACK_ORDER: VictimType[] = ['p', 'b', 'd', 'o', 'u']
+// The fatal tags' fill: a shade darker than the bars' red (`SeverityColors.f`), for white text
+const FATAL_TAG_BG = '#D63F27'
 const MakeGreys: Record<string, string> = { [MAKES_REST]: '#8C8C8C', [MakeUnknown]: '#C8C8C8' }
 
 /** Most series that get their own 12-month average line; above it (makes, counties, towns), only the total does. */
@@ -468,7 +470,7 @@ export default function CrashPlot({
                 // Upright; inside a phone's thin bars, turned to read bottom to top (`barautoangle`) when that fits better
                 textangle: isStacking && isPhoneWidth() ? 'auto' : 0,
                 // A cap: labels share the size of the tightest one shown (`uniformtext`), so wide bars' labels grow to it
-                textfont: { size: 11, color: labelColor },
+                textfont: { size: 13, color: labelColor },
                 // Store original counts in customdata for hover display
                 ...(originalCounts ? { customdata: originalCounts } : {}),
                 hovertemplate: isPercentMode
@@ -882,10 +884,11 @@ export default function CrashPlot({
                         yshift: 2,
                         text: formatK(ys[i]),
                         showarrow: false,
-                        bgcolor: SeverityColors.f,
+                        // White on the bars' red is 3.5:1; on this, 4.6:1
+                        bgcolor: FATAL_TAG_BG,
                         borderpad: 1,
                         textangle: angle,
-                        font: { color: contrastTextFor(SeverityColors.f), size: 10 },
+                        font: { color: '#fff', size: 10 },
                         priority: -0.5,
                     })
                 })
@@ -906,9 +909,12 @@ export default function CrashPlot({
             annotationoverlap: 'hide',
             // Bar labels take part below the totals: a total keeps its place, and a neighbor's label it covers goes
             bartextpriority: -1,
-            // Thin bars' labels fill most of their width; ones too small to read (or fit) drop out
+            // Thin bars' labels fill most of their width. Labels share the size of the tightest one, and ones that would
+            // fall below 7px drop out. By severity, each label takes its own size instead, so Injury's short labels
+            // ("82k") aren't shrunk to fit Other's longer ones ("230k"); its labelled segments are all tall, so none gets
+            // unreadably small. (pltly has no per-series scope for `uniformtext` yet.)
             bartextpad: 'scaled',
-            uniformtext: { mode: 'hide', minsize: 7 },
+            ...effectiveStackBy === 'severity' ? {} : { uniformtext: { mode: 'hide' as const, minsize: 7 } },
             barautoangle: -90,
             xaxis: {
                 showspikes: false,
