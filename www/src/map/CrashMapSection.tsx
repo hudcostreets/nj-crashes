@@ -7,7 +7,8 @@
  *  selects, severity Legend, bins controls, debug drawer.
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { useUrlState, viewStateParam, cleanUrl, optFloatParam, boolParam, enumParam } from "use-prms"
+import { useUrlState, cleanUrl, optFloatParam, boolParam, enumParam } from "use-prms"
+import { llzParam } from "./llz"
 import { usePageFilters, YEAR_RANGE_DEFAULT } from "@/src/PageFiltersContext"
 import { useCellsApi, CELLS_MAX } from "@/src/map/useCellsApi"
 import { bboxRing, clippedAreaPx } from "@/src/map/areaBudget"
@@ -129,14 +130,6 @@ const STATEWIDE_VIEW: { mobile: ViewState; desktop: ViewState } = {
     desktop: { latitude: 39.9695, longitude: -74.6721, zoom: 7.18, pitch: 36, bearing: -1 },
 }
 
-/** `llz` URL param: "lat lng zoom pitch bearing" (signed-delim — `+` or
- *  `-` separates instead of `_`, so URLs read like `40.71-74.09+10.84+45+0`).
- *  Pitch/bearing optional; missing pitch falls back to 45 (the deck.gl 3D
- *  tilt default we use for crash-map embeds). Overrides the auto-fit. */
-const llzParam = viewStateParam({
-    default: null,
-    pitchFallback: 45,
-})
 
 /** Legacy `v` URL param (parquet-backed CrashMapPage, pre-unification):
  *  `lat_lon_zoom_pitch_bearing` — underscore-separated. Migrated to the new

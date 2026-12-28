@@ -244,8 +244,10 @@ export function getNjdotCrashRows({ rows, cols, cc2mc2mn, crashOccupants, crashP
                         txt = mp.toFixed(2)
                         if (ilat && ilon) {
                             const href = gmapsUrl({ lat: ilat, lon: ilon })
-                            // `interactive`: the pointer can move into the map, to zoom and pan it
-                            txt = <Tooltip title={<MapInset lat={ilat} lon={ilon} />} placement="left" interactive>
+                            const county = cc2mc2mn[row.cc]
+                            const region = county && { county: county.cn, muni: county.mc2mn[row.mc] }
+                            // `interactive`: the pointer can move into the map, to zoom and pan it, and to its links
+                            txt = <Tooltip title={<MapInset lat={ilat} lon={ilon} region={region} />} placement="left" interactive>
                                 <span><A href={href}>{txt}</A></span>
                             </Tooltip>
                         }
