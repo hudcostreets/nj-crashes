@@ -178,9 +178,13 @@ test.describe('CrashPlot solo mode', () => {
     const allVisible = await visibleTraceCount(plot)
     expect(allVisible).toBeGreaterThan(1)
 
-    await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await legendHit(items.first()).hover({ force: true })
-    await expect.poll(() => visibleTraceCount(plot)).toBe(1)
+    // Hover again until it takes: `force` skips waiting for the item to stop moving, and the page can still shift
+    // (charts above it loading), sliding the item out from under the mouse (~1 run in 5)
+    await expect(async () => {
+      await items.first().evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await legendHit(items.first()).hover({ force: true })
+      expect(await visibleTraceCount(plot)).toBe(1)
+    }).toPass({ timeout: 10_000 })
 
     await page.mouse.move(0, 0)
     await expect.poll(() => visibleTraceCount(plot)).toBe(allVisible)
