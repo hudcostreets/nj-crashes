@@ -113,6 +113,9 @@ function captionWindow(rows: Counts[]): number | null {
     return pick.n
 }
 
+/** A ratio to 2 significant figures, without trailing zeros: "2×", "2.5×", "0.46×", "12×". */
+const fmtTimes = (r: number) => `${+r.toPrecision(2)}×`
+
 /** A window's ratio, and (`max`) the ratio counting only its reported homicides: `Infinity` if none were reported. */
 type Ratio = { ratio: number, max: number }
 /** Whether a window's estimated homicides move its ratio enough (3%) to draw and mention. */
@@ -503,10 +506,10 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     const span = ratioYears > 1 ? `, ${ratioWindows.get(r.year)?.first ?? ''}–${r.year}` : ''
                     const upTo = p.max === Infinity
                         ? '<br>No homicides reported; all estimated'
-                        : banded(p) ? `<br>Up to ${p.max.toFixed(2)}x, counting only reported homicides` : ''
-                    return `${p.ratio.toFixed(2)}x${span}${upTo}`
+                        : banded(p) ? `<br>Up to ${fmtTimes(p.max)}, counting only reported homicides` : ''
+                    return `Ratio: ${fmtTimes(p.ratio)}${span}${upTo}`
                 }),
-                hovertemplate: `%{customdata}<extra>Ratio</extra>`,
+                hovertemplate: `%{customdata}<extra></extra>`,
                 zorder: isActive('Ratio') ? 100 : undefined,
             } as any as Trace,
         ]
