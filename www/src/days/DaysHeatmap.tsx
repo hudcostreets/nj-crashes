@@ -17,7 +17,9 @@ const { ceil, floor, log2, max, min, round } = Math
 const MODULES = [heatmap, pan, strip]
 // Touch: one finger dragged sideways moves the hover (it stays on lift), a vertical swipe scrolls the page, two fingers
 // pinch the days; a double tap or click shows them all again
-const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
+// Touch: one finger sideways pans, a pinch zooms, a tap pins a day; a long press then a drag scrubs, a loupe above the
+// finger showing the days under it
+const CONFIG = { touch: "pan", loupe: true, doubleClick: "reset" } as const
 
 type Scale = [number, string][]
 
@@ -131,7 +133,7 @@ const ALL_DAYS = MOVING_DAYS.map(md => md.key)
 /** Without a mouse, the hover readout sits under the grid (pltly's dock, `hover: 'auto'`): its head is the tapped
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. */
 const DOCK: NonNullable<SvgBackendProps["dock"]> = {
-    rest: "Tap a day for its numbers; then drag sideways to compare others with it.",
+    rest: "Tap a day for its numbers. Press and hold, then drag, to compare others with it; drag to pan, pinch to zoom.",
     render: ({ cells, label }) => {
         const { pinned, hovered } = cells ?? { pinned: null, hovered: null }
         return <>

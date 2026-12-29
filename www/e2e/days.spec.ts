@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test'
+import { type BrowserContext, devices, expect, test, type Page } from '@playwright/test'
 
 /** The heatmap's legend: each moving day's item lines the rows up on it (`?a=`; again: back to dates), by its align
  *  button or its name; an eye by the chart's title marks them all on each row, or none (`?mk`). */
@@ -154,21 +154,32 @@ test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7']
   test.use(pixel7)
   test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page))
-  test("a pinched-open grid pans as far as its first and last days, no further", async ({ page, context }) => {
-    await page.goto('/days?n=count')
+  /** Touches on the heatmap's grid (CDP): each finger `[dx, dy]` from the grid's middle */
+  const touches = async (page: Page, context: BrowserContext) => {
     const svg = page.locator('svg.pltly-svg').first()
     await expect(svg.locator('image')).toHaveCount(1, { timeout: 30_000 })
     await svg.scrollIntoViewIfNeeded()
     const box = (await svg.locator('image').boundingBox())!
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2
     const cdp = await context.newCDPSession(page)
-    /** Two fingers from `from` to `to` (each `[x0, x1]`, at the grid's middle height) */
-    const fingers = async (from: [number, number], to: [number, number]) => {
-      const at = (t: number) => [0, 1].map(k => ({ id: k, x: cx + from[k] + (to[k] - from[k]) * t, y: cy }))
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
-      for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 12) })
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: [number, number][]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([dx, dy], id) => ({ id, x: cx + dx, y: cy + dy })) })
+    /** Fingers from `from` to `to`, after holding still `hold` ms; `during` runs before they lift */
+    const gesture = async (from: [number, number][], to: [number, number][], { hold = 0, during }: { hold?: number, during?: () => Promise<void> } = {}) => {
+      await send('touchStart', from)
+      if (hold) await page.waitForTimeout(hold)
+      const at = (t: number) => from.map(([x, y], k) => [x + (to[k][0] - x) * t, y + (to[k][1] - y) * t] as [number, number])
+      for (let i = 1; i <= 12; i++) await send('touchMove', at(i / 12))
+      await during?.()
+      await send('touchEnd', [])
     }
+    const tap = async (at: [number, number]) => { await send('touchStart', [at]); await send('touchEnd', []) }
+    return { svg, gesture, tap }
+  }
+
+  test("a pinch zooms the grid; one finger pans it, as far as its first and last days and no further", async ({ page, context }) => {
+    await page.goto('/days?n=count')
+    const { svg, gesture } = await touches(page, context)
     /** The month names under the grid */
     const months = () => svg.evaluate(svg => {
       const bottom = svg.querySelector('image')!.getBoundingClientRect().bottom
@@ -177,15 +188,44 @@ test.describe('on a phone', () => {
         .map(t => t.textContent)
     })
     // Pinched 6× open: 2 months in view, named in full
-    await fingers([-20, 20], [-120, 120])
+    await gesture([[-20, 0], [20, 0]], [[-120, 0], [120, 0]])
     await expect.poll(months).toEqual(['June', 'July'])
     // Dragged right, far past January: stops at Jan 1
-    for (let i = 0; i < 6; i++) await fingers([-60, 60], [340, 460])
+    for (let i = 0; i < 6; i++) await gesture([[-150, 0]], [[150, 0]])
     await expect.poll(months).toEqual(['January', 'February'])
     // Dragged left, far past December: stops at Dec 31
-    for (let i = 0; i < 10; i++) await fingers([-60, 60], [-460, -340])
+    for (let i = 0; i < 10; i++) await gesture([[150, 0]], [[-150, 0]])
     await expect.poll(months).toEqual(['November', 'December'])
   })
+
+  test("a tap shows a day in the readout under the grid; a long press, then a drag, compares another, magnified under the finger", async ({ page, context }) => {
+    await page.goto('/days')
+    const { svg, gesture, tap } = await touches(page, context)
+    const dock = page.locator('.pltly-dock')
+    /** The readout's lines, numbers and dates as placeholders */
+    const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
+      .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
+      .replace(/[−+]?[\d,]+%?/g, '<n>')))
+    const REST = 'Tap a day for its numbers. Press and hold, then drag, to compare others with it; drag to pan, pinch to zoom.'
+    await expect(dock).toHaveText(REST)
+
+    await tap([0, 0])
+    await expect.poll(lines).toEqual(["<date> · <n> crashes · <n> vs. its year's average (<n>)"])
+    const pinned = await dock.locator(':scope > div').first().textContent()
+
+    // Held still, then dragged: the loupe shows while it scrubs, and the readout compares the day under it with the
+    // pinned one, which stays
+    let loupes = -1
+    await gesture([[-40, 30]], [[10, 30]], { hold: 450, during: async () => { loupes = await svg.locator('g.pltly-loupe').count() } })
+    expect(loupes).toBe(1)
+    await expect(svg.locator('g.pltly-loupe')).toHaveCount(0)
+    await expect.poll(lines).toEqual([
+      "<date> · <n> crashes · <n> vs. its year's average (<n>)",
+      "vs. <date> · <n> crashes · <n> vs. its year's average (<n>)",
+    ])
+    expect(await dock.locator(':scope > div').first().textContent()).toBe(pinned)
+  })
+
   test("tapping a legend item doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
     await page.goto('/days?a=dst-end&mk')
