@@ -1168,10 +1168,11 @@ export default function CrashPlot({
                     )}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
+                            label={<Tooltip describeChild title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
                             data={Damages.map(d => ({
                                 name: d,
-                                label: <Tooltip title={DamageDefs[d]}><span>{DamageLabels[d]}</span></Tooltip>,
+                                label: <Tooltip describeChild title={DamageDefs[d]}><span>{DamageLabels[d]}</span></Tooltip>,
+                                text: DamageLabels[d],
                                 data: d,
                                 checked: pin_damage ? d === pin_damage : damages.includes(d),
                                 disabled: makeMode,
@@ -1182,10 +1183,11 @@ export default function CrashPlot({
                     )}
                     {measure === 'vehicles' && (
                         <Checklist
-                            label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle post-crash disposition (Driven / Left / Towed), recorded for most vehicles in every year."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Departure</span></Tooltip>}
+                            label={<Tooltip describeChild title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle post-crash disposition (Driven / Left / Towed), recorded for most vehicles in every year."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Departure</span></Tooltip>}
                             data={Departures.map(dep => ({
                                 name: dep,
-                                label: <Tooltip title={DepartureDefs[dep]}><span>{DepartureLabels[dep]}</span></Tooltip>,
+                                label: <Tooltip describeChild title={DepartureDefs[dep]}><span>{DepartureLabels[dep]}</span></Tooltip>,
+                                text: DepartureLabels[dep],
                                 data: dep,
                                 checked: pin_departure ? dep === pin_departure : departures.includes(dep),
                                 disabled: makeMode,

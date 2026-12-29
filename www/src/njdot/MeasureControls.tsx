@@ -40,10 +40,11 @@ type ChecklistProps<T> = {
 export function SeverityChecklist({ selected, onChange, colors }: ChecklistProps<Severity>) {
     return (
         <Checklist
-            label={<Tooltip title="Crash-level severity (NJTR-1 / AASHTO). Filters which crash rows are included for every measure."><span>Severity</span></Tooltip>}
+            label={<Tooltip describeChild title="Crash-level severity (NJTR-1 / AASHTO). Filters which crash rows are included for every measure."><span>Severity</span></Tooltip>}
             data={Severities.map(s => ({
                 name: s,
-                label: <Tooltip title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
+                label: <Tooltip describeChild title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
+                text: SeverityLabels[s],
                 data: s,
                 checked: selected.includes(s),
                 ...(colors && { color: colors[s] }),
@@ -56,10 +57,11 @@ export function SeverityChecklist({ selected, onChange, colors }: ChecklistProps
 export function ConditionChecklist({ selected, onChange, colors }: ChecklistProps<Condition>) {
     return (
         <Checklist
-            label={<Tooltip title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
+            label={<Tooltip describeChild title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
             data={Conditions.map(c => ({
                 name: c,
-                label: <Tooltip title={ConditionDefs[c]}><span>{ConditionLabels[c]}</span></Tooltip>,
+                label: <Tooltip describeChild title={ConditionDefs[c]}><span>{ConditionLabels[c]}</span></Tooltip>,
+                text: ConditionLabels[c],
                 data: c,
                 checked: selected.includes(c),
                 ...(colors && { color: colors[c] }),
@@ -80,10 +82,11 @@ export function VictimTypeChecklist({ measure, selected, onChange, colors, locke
         : "Who was involved. Filters the victim-type × condition matrix."
     const checklist = (
         <Checklist
-            label={<Tooltip title={locked ?? help}><span>Victim Type{locked ? ' 🔒' : ''}</span></Tooltip>}
+            label={<Tooltip describeChild title={locked ?? help}><span>Victim Type{locked ? ' 🔒' : ''}</span></Tooltip>}
             data={VictimTypes.map(vt => ({
                 name: vt,
-                label: <Tooltip title={VictimTypeDefs[vt]}><span>{VictimTypeLabels[vt]}</span></Tooltip>,
+                label: <Tooltip describeChild title={VictimTypeDefs[vt]}><span>{VictimTypeLabels[vt]}</span></Tooltip>,
+                text: VictimTypeLabels[vt],
                 data: vt,
                 checked: selected.includes(vt),
                 disabled: !!locked,

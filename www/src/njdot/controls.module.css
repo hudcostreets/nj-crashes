@@ -49,6 +49,38 @@
 .control label > input {
     margin-right: 0.3em;
 }
+.checkRow {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+}
+/* "only": as in the tk pickers, shown on the row's hover (always, where there's no hover) */
+.only {
+    padding: 0 0.4em;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    color: color-mix(in srgb, currentColor 60%, transparent);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+    opacity: 0;
+}
+.only:hover {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.checkRow:hover .only,
+.only:focus-visible {
+    opacity: 1;
+}
+@media (hover: none), (max-width: 600px) {
+    .only {
+        opacity: 1;
+    }
+}
 .controlHeader {
     font-weight: bold;
     white-space: nowrap;

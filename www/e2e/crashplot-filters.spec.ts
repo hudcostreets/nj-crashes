@@ -86,3 +86,19 @@ test('Pin Fatal, then stack by county: fatal crashes by county', async ({ page }
   expect(await severities()).toEqual(['f:true', 'i:false', 'p:false'])
   await expect.poll(() => texts(section.locator('.pltly-legend-item')).then(ts => ts.includes('Hudson'))).toBe(true)
 })
+
+// Severity, Condition and Victim Type (`Checklist`): "only" on each row checks just it
+test('Severity "only": just fatal crashes, then all again', async ({ page }) => {
+  await page.goto('/?s=njdot')
+  await chart(page).waitFor({ timeout: 30_000 })
+  const severity = page.getByRole('group', { name: 'Severity', exact: true })
+  const checked = () => severity.locator('input[type=checkbox]').evaluateAll(els => els.map(e => [(e as HTMLInputElement).name, (e as HTMLInputElement).checked]))
+  await expect.poll(checked).toEqual([['f', true], ['i', true], ['p', true]])
+
+  await severity.getByRole('button', { name: 'Only Fatal', exact: true }).click()
+  await expect.poll(checked).toEqual([['f', true], ['i', false], ['p', false]])
+  await expect(page.locator('h2#njdot')).toHaveText('Fatal Crashes')
+
+  await severity.getByRole('button', { name: 'Only Other', exact: true }).click()
+  await expect.poll(checked).toEqual([['f', false], ['i', false], ['p', true]])
+})

@@ -1,9 +1,11 @@
-import { ReactNode } from "react"
+import { ReactNode, useId } from "react"
 import css from "./controls.module.css"
 
 type CheckboxData<T> = {
     name: string
     label?: ReactNode
+    /** The item's name in words, for its "only" button ("Only Fatal"). Default: `name`. */
+    text?: string
     data: T
     checked?: boolean
     disabled?: boolean
@@ -40,28 +42,35 @@ export function Checklist<T>({
         cb(checkeds)
     }
 
+    // Each row: its checkbox, and "only", which checks just it (as in the tk pickers)
+    const headerId = useId()
     const labels = data.map((d) => {
-        const { name, label: itemLabel, disabled, color } = d
+        const { name, label: itemLabel, text, disabled, color } = d
         const checked = state[name].checked
         return (
-            <label key={name} className={nowrap ? css.nowrap : ""}>
-                <input
-                    type="checkbox"
-                    name={name}
-                    value={name}
-                    checked={checked}
-                    disabled={disabled}
-                    onChange={onChange}
-                />
-                {color && <span style={{ color, fontWeight: 'bold' }}>■ </span>}
-                {itemLabel ?? name}
-            </label>
+            <div key={name} className={css.checkRow}>
+                <label className={nowrap ? css.nowrap : ""}>
+                    <input
+                        type="checkbox"
+                        name={name}
+                        value={name}
+                        checked={checked}
+                        disabled={disabled}
+                        onChange={onChange}
+                    />
+                    {color && <span style={{ color, fontWeight: 'bold' }}>■ </span>}
+                    {itemLabel ?? name}
+                </label>
+                {!disabled && (
+                    <button type="button" className={css.only} aria-label={`Only ${text ?? name}`} onClick={() => cb([d.data])}>only</button>
+                )}
+            </div>
         )
     })
 
     return (
-        <div className={css.control}>
-            <div className={css.controlHeader}>{label}</div>
+        <div className={css.control} role="group" aria-labelledby={headerId}>
+            <div id={headerId} className={css.controlHeader}>{label}</div>
             <div className={css.subControl}>{labels}</div>
         </div>
     )
