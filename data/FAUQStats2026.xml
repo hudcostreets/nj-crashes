@@ -5,7 +5,7 @@
  associated case is completed by the NJSP Fatal Accident
  Investigation Unit.-->
 <FAUQSTATS>
-  <RUNDATE>Mon Dec 28 10:00:01 EST 2026</RUNDATE>
+  <RUNDATE>Tue Dec 29 10:00:02 EST 2026</RUNDATE>
   <STATSYEAR>2026</STATSYEAR>
   <COUNTY CCODE="01" CNAME="Atlantic">
   </COUNTY>
@@ -123,6 +123,19 @@
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
+        <FATAL_B>0</FATAL_B>
+      </ACCIDENT>
+    </MUNICIPALITY>
+  </COUNTY>
+  <COUNTY CCODE="08" CNAME="Gloucester">
+    <MUNICIPALITY MCODE="0802" MNAME="Deptford Twsp">
+      <ACCIDENT ACCID="14988" DATE="12/23/2026" TIME="0132">
+        <HIGHWAY>295</HIGHWAY>
+        <LOCATION>Interstate 295</LOCATION>
+        <FATALITIES>1</FATALITIES>
+        <FATAL_D>1</FATAL_D>
+        <FATAL_P>0</FATAL_P>
+        <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
       </ACCIDENT>
     </MUNICIPALITY>
@@ -5508,6 +5521,7 @@
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
     <MUNICIPALITY MCODE="1424" MNAME="Morristown Town">
@@ -5734,6 +5748,7 @@
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -5754,13 +5769,14 @@
   <COUNTY CCODE="02" CNAME="Bergen">
     <MUNICIPALITY MCODE="0223" MNAME="Hackensack City">
       <ACCIDENT ACCID="14453" DATE="03/10/2026" TIME="0827">
-        <STREET>W. Pleasantview Ave</STREET>
-        <LOCATION>W. Pleasantview Ave</LOCATION>
+        <HIGHWAY>57</HIGHWAY>
+        <LOCATION>County 57 MP 1.67</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6150,12 +6166,13 @@
     <MUNICIPALITY MCODE="0909" MNAME="Secaucus Town">
       <ACCIDENT ACCID="14409" DATE="02/11/2026" TIME="0854">
         <HIGHWAY>95</HIGHWAY>
-        <LOCATION>New Jersey Turnpike</LOCATION>
+        <LOCATION>New Jersey Turnpike MP 110.4</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>2</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
     <MUNICIPALITY MCODE="0907" MNAME="Kearny Town">
@@ -6377,12 +6394,13 @@
     <MUNICIPALITY MCODE="2009" MNAME="Linden City">
       <ACCIDENT ACCID="14391" DATE="01/22/2026" TIME="1956">
         <HIGHWAY>1</HIGHWAY>
-        <LOCATION>State Highway 1</LOCATION>
+        <LOCATION>State Highway 1 MP 42.92</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6565,12 +6583,13 @@
     <MUNICIPALITY MCODE="0202" MNAME="Alpine Boro">
       <ACCIDENT ACCID="14372" DATE="01/11/2026" TIME="0645">
         <HIGHWAY>445</HIGHWAY>
-        <LOCATION>Palisades Interstate Parkway</LOCATION>
+        <LOCATION>Palisades Interstate Parkway MP 9.4</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6605,12 +6624,13 @@
     <MUNICIPALITY MCODE="2019" MNAME="Union Twsp">
       <ACCIDENT ACCID="14367" DATE="01/09/2026" TIME="2029">
         <HIGHWAY>22</HIGHWAY>
-        <LOCATION>State Highway 22</LOCATION>
+        <LOCATION>State Highway 22 MP 56.64</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>0</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>1</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>0</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6687,12 +6707,13 @@
     <MUNICIPALITY MCODE="1612" MNAME="Totowa Boro">
       <ACCIDENT ACCID="14359" DATE="01/05/2026" TIME="0208">
         <HIGHWAY>80</HIGHWAY>
-        <LOCATION>Interstate 80</LOCATION>
+        <LOCATION>Interstate 80 MP 54.1</LOCATION>
         <FATALITIES>2</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>1</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>2</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6713,12 +6734,13 @@
     <MUNICIPALITY MCODE="0250" MNAME="Ridgefield Park Tws">
       <ACCIDENT ACCID="14356" DATE="01/03/2026" TIME="0257">
         <HIGHWAY>95</HIGHWAY>
-        <LOCATION>New Jersey Turnpike</LOCATION>
+        <LOCATION>New Jersey Turnpike MP 117.7</LOCATION>
         <FATALITIES>1</FATALITIES>
         <FATAL_D>1</FATAL_D>
         <FATAL_P>0</FATAL_P>
         <FATAL_T>0</FATAL_T>
         <FATAL_B>0</FATAL_B>
+        <INJURIES>1</INJURIES>
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
@@ -6789,7 +6811,7 @@
       </ACCIDENT>
     </MUNICIPALITY>
   </COUNTY>
-  <TOTACCIDENTS>514</TOTACCIDENTS>
-  <TOTFATALITIES>534</TOTFATALITIES>
-  <TOTINJURIES>95</TOTINJURIES>
+  <TOTACCIDENTS>515</TOTACCIDENTS>
+  <TOTFATALITIES>535</TOTFATALITIES>
+  <TOTINJURIES>100</TOTINJURIES>
 </FAUQSTATS>
