@@ -8,13 +8,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Map as MapGl, type MapRef } from "react-map-gl/maplibre"
 import "maplibre-gl/dist/maplibre-gl.css"
 import DeckGL from "@deck.gl/react"
-import { GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers"
+import { ColumnLayer, GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers"
 import { HeatmapLayer } from "@deck.gl/aggregation-layers"
 import type { PickingInfo } from "@deck.gl/core"
 import type { FeatureCollection } from "geojson"
 import { useTouchPitch } from "./hooks/useTouchPitch"
 import { cellsToSegments, buildStackedCellLayer, Segment, StackedCell } from "./StackedCellLayer"
 import { binIntoS2Cells, pickS2LevelForPixels, tokenBoundary, latLngToToken, S2_EDGE_METERS } from "./s2"
+import { clampS2Level } from "./s2/edges"
 import { GestureHint, useCooperativeGestures } from "./cooperativeGestures"
 import { stadiaRasterStyle } from "./stadia"
 
@@ -49,6 +50,49 @@ export type ViewState = {
     zoom: number
     pitch: number
     bearing: number
+}
+
+/** A marked spot (`?at=`): a ring on the ground (`ringPx` in radius, drawn like the columns, so nearer ones hide it),
+ *  and a label under it, always on top. Under, not above: above, it would sit on the columns behind. */
+function markerLayers({ spot, label, ringPx = 10 }: {
+    spot: [number, number]
+    label?: string
+    ringPx?: number
+}) {
+    const radius = Math.max(10, ringPx)
+    const ring = (id: string, color: [number, number, number, number], width: number) => new ScatterplotLayer<[number, number]>({
+        id,
+        data: [spot],
+        getPosition: d => d,
+        radiusUnits: "pixels",
+        getRadius: radius,
+        stroked: true,
+        filled: false,
+        lineWidthUnits: "pixels",
+        getLineWidth: width,
+        getLineColor: color,
+        updateTriggers: { getRadius: radius },
+    })
+    return [
+        ring("marker-ring-outer", [0, 0, 0, 200], 6),
+        ring("marker-ring", [255, 255, 255, 255], 2.5),
+        new TextLayer<[number, number]>({
+            id: "marker-label",
+            data: [spot],
+            getPosition: d => d,
+            getText: () => label ?? "This crash",
+            getSize: 14,
+            getPixelOffset: [0, radius + 14],
+            getColor: [255, 255, 255, 255],
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            fontWeight: 600,
+            outlineWidth: 4,
+            outlineColor: [0, 0, 0, 220],
+            fontSettings: { sdf: true },
+            parameters: { depthCompare: "always", depthWriteEnabled: false },
+            updateTriggers: { getPixelOffset: radius, getText: label },
+        }),
+    ]
 }
 
 export type Props = {
@@ -630,6 +674,22 @@ export function CrashMap({
     const heightZoom = Math.round(viewState.zoom * 4) / 4
     const heightLat = Math.round(viewState.latitude * 10) / 10
 
+    // The marked spot (`?at=`): its column, when one is within a cell's width (the column stands at its cell's center),
+    // else the spot itself (`markerLayers`).
+    const markerSpot = useMemo((): [number, number] | null => {
+        if (!marker) return null
+        const at: [number, number] = [marker.lon, marker.lat]
+        if (!cells?.length) return at
+        const edge = S2_EDGE_METERS[dataRes ?? effectiveS2Level] ?? 0
+        const mPerDegLat = 111_320, mPerDegLon = mPerDegLat * Math.cos(marker.lat * Math.PI / 180)
+        let best: [number, number] | null = null, bestD = edge
+        for (const c of cells) {
+            const d = Math.hypot((c.center[0] - marker.lon) * mPerDegLon, (c.center[1] - marker.lat) * mPerDegLat)
+            if (d <= bestD) { best = c.center; bestD = d }
+        }
+        return best ?? at
+    }, [marker, cells, dataRes, effectiveS2Level])
+
     const layers = useMemo(() => {
         const t0 = perfEnabled() ? performance.now() : 0
         const base: any[] = [...outlineLayers]
@@ -652,6 +712,7 @@ export function CrashMap({
                     pickable: true,
                     onHover: (info) => { setHoverInfo(info); return false },
                 }),
+                ...markerSpot ? markerLayers({ spot: markerSpot, label: marker?.label }) : [],
             ]
         }
         if (mode === "heatmap") {
@@ -665,13 +726,14 @@ export function CrashMap({
                     intensity: 1.0,
                     threshold: 0.04,
                 }),
+                ...markerSpot ? markerLayers({ spot: markerSpot, label: marker?.label }) : [],
             ]
         }
         // Bins: per-cell render a stacked 3-segment column — bottom =
         // other injuries (yellow), middle = ped/cyclist injuries (orange),
         // top = fatal (red). Height encodes total count; color encodes
         // severity breakdown within the stack.
-        if (!cells || cells.length === 0) return base
+        if (!cells || cells.length === 0) return markerSpot ? [...base, ...markerLayers({ spot: markerSpot, label: marker?.label })] : base
         const cellsArr = cells
         // Adaptive bar height. Target: tallest bar = `heightScale × bbMaxDim`
         // in meters, where `bbMaxDim` is the region bbox's largest side.
@@ -727,52 +789,34 @@ export function CrashMap({
                 desaturate: cellDesaturate,
             }),
         ]
+        if (markerSpot) {
+            // The marked column: a white sleeve around it, as tall, so it stands out in a cluster
+            const [mx, my] = markerSpot
+            const top = segments.reduce((m, sg) => sg.center[0] === mx && sg.center[1] === my ? Math.max(m, sg.center[2] + sg.height) : m, 0)
+            const inscribed = S2_EDGE_METERS[clampS2Level(renderRes)] / 2
+            const colRadius = Math.min(overrideRadiusMeters ?? inscribed, inscribed)
+            if (top > 0) {
+                result.push(new ColumnLayer<{ at: [number, number], h: number }>({
+                    id: "marker-sleeve",
+                    data: [{ at: markerSpot, h: top }],
+                    diskResolution: 24,
+                    radius: colRadius * 1.6,
+                    radiusUnits: "meters",
+                    extruded: true,
+                    getPosition: d => d.at,
+                    getElevation: d => d.h,
+                    getFillColor: [255, 255, 255, 100],
+                    material: false,
+                }))
+            }
+            result.push(...markerLayers({ spot: markerSpot, label: marker?.label, ringPx: (circleRadiusPx ?? 6) + 6 }))
+        }
         if (perfEnabled()) {
             const ms = performance.now() - t0
             console.log(`[perf] layers: ${ms.toFixed(1)}ms (mode=${mode}, segments=${segments.length})`)
         }
         return result
-    }, [cells, effectiveCrashes, mode, effectiveS2Level, heightScale, initialBounds, outlineLayers, gridOverlayLayer, coverOverlayLayer, circleRadiusPx, cellOpacity, cellDesaturate, dataRes, vpSize, heightZoom, heightLat])
-
-    // The marked spot: a dark and a white ring, and a label above, drawn over the columns (no depth test), so the
-    // crash a link came from stands out wherever the camera is
-    const markerLayers = useMemo(() => {
-        if (!marker) return []
-        const data = [marker]
-        const over = { depthCompare: "always" as const, depthWriteEnabled: false }
-        const ring = (id: string, color: [number, number, number, number], width: number) => new ScatterplotLayer<typeof marker>({
-            id,
-            data,
-            getPosition: m => [m.lon, m.lat],
-            radiusUnits: "pixels",
-            getRadius: 14,
-            stroked: true,
-            filled: false,
-            lineWidthUnits: "pixels",
-            getLineWidth: width,
-            getLineColor: color,
-            parameters: over,
-        })
-        return [
-            ring("marker-ring-outer", [0, 0, 0, 200], 7),
-            ring("marker-ring", [255, 255, 255, 255], 3),
-            new TextLayer<typeof marker>({
-                id: "marker-label",
-                data,
-                getPosition: m => [m.lon, m.lat],
-                getText: m => m.label ?? "This crash",
-                getSize: 14,
-                getPixelOffset: [0, -30],
-                getColor: [255, 255, 255, 255],
-                fontFamily: "system-ui, -apple-system, sans-serif",
-                fontWeight: 600,
-                outlineWidth: 4,
-                outlineColor: [0, 0, 0, 220],
-                fontSettings: { sdf: true },
-                parameters: over,
-            }),
-        ]
-    }, [marker])
+    }, [cells, effectiveCrashes, mode, effectiveS2Level, heightScale, initialBounds, outlineLayers, gridOverlayLayer, coverOverlayLayer, circleRadiusPx, cellOpacity, cellDesaturate, dataRes, vpSize, heightZoom, heightLat, marker, markerSpot])
 
     // Only bubble user-driven changes. DeckGL also echoes back programmatic
     // viewState updates (from the fit effect, mode-switch tilt, etc.) via
@@ -803,7 +847,7 @@ export function CrashMap({
                 viewState={viewState}
                 onViewStateChange={onViewStateChange}
                 controller={{ touchRotate: true, dragRotate: true, maxPitch: MAX_PITCH, maxZoom: 20, minZoom: 0 } as any}
-                layers={markerLayers.length ? [...layers, ...markerLayers] : layers}
+                layers={layers}
                 onClick={onMapClick ? () => { onMapClick() } : undefined}
                 touchAction={gestures.touchAction}
                 style={{ position: "absolute", inset: "0" }}
