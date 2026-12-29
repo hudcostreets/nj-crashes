@@ -18,14 +18,17 @@ test.describe('Milepost map inset', () => {
     const inset = page.locator('[data-testid=map-inset]')
     await expect(inset).toBeVisible({ timeout: 10_000 })
     const links = await inset.locator('a').evaluateAll(as => as.map(a => [a.textContent, a.getAttribute('href')]))
-    // The centered link's position varies with the crash; check its shape
-    const normalized = links.map(([text, href]) => [text, href?.replace(/llz=[-+.\d]+$/, 'llz=<lat-lon+zoom+pitch+bearing>')])
+    // The centered link's position varies with the crash; check its shape. `at` marks the crash on the map.
+    const normalized = links.map(([text, href]) => [text, href?.replace(/llz=[-+.\d]+&at=[-+.\d]+$/, 'llz=<lat-lon+zoom+pitch+bearing>&at=<lat-lon>')])
     expect(normalized).toEqual([
-      ['Open in crash map ↗', '/map/passaic/wanaque?llz=<lat-lon+zoom+pitch+bearing>'],
+      ['Open in crash map ↗', '/map/passaic/wanaque?llz=<lat-lon+zoom+pitch+bearing>&at=<lat-lon>'],
       ['Wanaque', '/map/passaic/wanaque'],
       ['Passaic County', '/map/passaic'],
     ])
-    expect(links[0][1]).toMatch(/llz=\d+\.\d{4}-\d+\.\d{4}\+16\.00\+0\+0$/)
+    const [, lat, lon] = links[0][1]!.match(/llz=(\d+\.\d{4})(-\d+\.\d{4})\+16\.00\+0\+0&at=\d+\.\d{5}-\d+\.\d{5}$/)!
+    // The same spot, to llz's 4 decimals
+    const at = new URL(links[0][1]!, 'http://x').searchParams.get('at')!.match(/^(\d+\.\d+)(-\d+\.\d+)$/)!
+    expect([(+at[1]).toFixed(4), (+at[2]).toFixed(4)]).toEqual([lat, lon])
     await expect.poll(() => cellsStatuses).toEqual([200])
   })
 })

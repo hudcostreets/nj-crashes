@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Map as MapGl, type MapRef } from "react-map-gl/maplibre"
 import "maplibre-gl/dist/maplibre-gl.css"
 import DeckGL from "@deck.gl/react"
-import { GeoJsonLayer, ScatterplotLayer } from "@deck.gl/layers"
+import { GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers"
 import { HeatmapLayer } from "@deck.gl/aggregation-layers"
 import type { PickingInfo } from "@deck.gl/core"
 import type { FeatureCollection } from "geojson"
@@ -98,6 +98,8 @@ export type Props = {
      *  the current viewport. Used by the debug drawer's "hover an `lN`
      *  row" feature for visual reference. */
     gridOverlayRes?: number | null
+    /** A spot to mark (a ring and a label, drawn over the columns): the crash a link came from (`?at=`) */
+    marker?: { lat: number, lon: number, label?: string } | null
     /** When set (debug toggle on), draw an outline for each cell in the
      *  cells-api cover. Color-coded by `shard_res` so a heterogeneous
      *  cover reads at a glance — coarser cells one hue, finer another. */
@@ -298,6 +300,7 @@ export function CrashMap({
     theme = "dark",
     height = "100%",
     gridOverlayRes,
+    marker,
     coverCells,
     circleRadiusPx,
     cellOpacity = 1,
@@ -731,6 +734,46 @@ export function CrashMap({
         return result
     }, [cells, effectiveCrashes, mode, effectiveS2Level, heightScale, initialBounds, outlineLayers, gridOverlayLayer, coverOverlayLayer, circleRadiusPx, cellOpacity, cellDesaturate, dataRes, vpSize, heightZoom, heightLat])
 
+    // The marked spot: a dark and a white ring, and a label above, drawn over the columns (no depth test), so the
+    // crash a link came from stands out wherever the camera is
+    const markerLayers = useMemo(() => {
+        if (!marker) return []
+        const data = [marker]
+        const over = { depthCompare: "always" as const, depthWriteEnabled: false }
+        const ring = (id: string, color: [number, number, number, number], width: number) => new ScatterplotLayer<typeof marker>({
+            id,
+            data,
+            getPosition: m => [m.lon, m.lat],
+            radiusUnits: "pixels",
+            getRadius: 14,
+            stroked: true,
+            filled: false,
+            lineWidthUnits: "pixels",
+            getLineWidth: width,
+            getLineColor: color,
+            parameters: over,
+        })
+        return [
+            ring("marker-ring-outer", [0, 0, 0, 200], 7),
+            ring("marker-ring", [255, 255, 255, 255], 3),
+            new TextLayer<typeof marker>({
+                id: "marker-label",
+                data,
+                getPosition: m => [m.lon, m.lat],
+                getText: m => m.label ?? "This crash",
+                getSize: 14,
+                getPixelOffset: [0, -30],
+                getColor: [255, 255, 255, 255],
+                fontFamily: "system-ui, -apple-system, sans-serif",
+                fontWeight: 600,
+                outlineWidth: 4,
+                outlineColor: [0, 0, 0, 220],
+                fontSettings: { sdf: true },
+                parameters: over,
+            }),
+        ]
+    }, [marker])
+
     // Only bubble user-driven changes. DeckGL also echoes back programmatic
     // viewState updates (from the fit effect, mode-switch tilt, etc.) via
     // onViewStateChange with no interactionState — ignoring those avoids
@@ -760,7 +803,7 @@ export function CrashMap({
                 viewState={viewState}
                 onViewStateChange={onViewStateChange}
                 controller={{ touchRotate: true, dragRotate: true, maxPitch: MAX_PITCH, maxZoom: 20, minZoom: 0 } as any}
-                layers={layers}
+                layers={markerLayers.length ? [...layers, ...markerLayers] : layers}
                 onClick={onMapClick ? () => { onMapClick() } : undefined}
                 touchAction={gestures.touchAction}
                 style={{ position: "absolute", inset: "0" }}

@@ -8,7 +8,7 @@ import { useTheme } from "@/src/contexts/ThemeContext"
 import { normalize } from "@/src/county"
 import { usePageFilters, YEAR_RANGE_DEFAULT } from "@/src/PageFiltersContext"
 import { CELLS_API_BASE } from "./config"
-import { llzParam } from "./llz"
+import { atParam, llzParam } from "./llz"
 import { stadiaRasterStyle } from "./stadia"
 import css from "./MapInset.module.scss"
 
@@ -95,7 +95,9 @@ export function MapInset({ lat, lon, zoom = 16, width = 260, height = 180, regio
     const countyPath = region && `/map/${normalize(region.county)}`
     const muniPath = region?.muni && `${countyPath}/${normalize(region.muni)}`
     const llz = llzParam.encode({ latitude: lat, longitude: lon, zoom, pitch: 0, bearing: 0 })
-    const here = `${muniPath ?? countyPath ?? "/map"}?${new URLSearchParams(llz ? { llz } : {})}`
+    // `at`: the crash map marks this spot
+    const at = atParam.encode({ lat, lon })!
+    const here = `${muniPath ?? countyPath ?? "/map"}?${new URLSearchParams(llz ? { llz, at } : { at })}`
     return (
         <div className={css.wrap} style={{ width }} data-testid="map-inset">
             <div className={css.inset} style={{ width, height }}>

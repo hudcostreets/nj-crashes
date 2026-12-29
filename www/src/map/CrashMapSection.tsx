@@ -8,7 +8,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useUrlState, cleanUrl, optFloatParam, boolParam, enumParam } from "use-prms"
-import { llzParam } from "./llz"
+import { atParam, llzParam } from "./llz"
 import { usePageFilters, YEAR_RANGE_DEFAULT } from "@/src/PageFiltersContext"
 import { useCellsApi, CELLS_MAX } from "@/src/map/useCellsApi"
 import { bboxRing, clippedAreaPx } from "@/src/map/areaBudget"
@@ -252,6 +252,8 @@ export function CrashMapSection({
     // polygon layer. State updates still apply immediately via use-prms's
     // `pendingRef`, so the map keeps tracking the cursor.
     const [llz, setLlz] = useUrlState("llz", llzParam, { debounce: 100 })
+    // A spot to mark: the crash a link came from (the crash tables' hover map)
+    const [at] = useUrlState("at", atParam)
 
     // One-shot migration: rewrite legacy `v=lat_lon_zoom_pitch_bearing` URLs
     // (parquet-backed CrashMapPage, pre-unification) into the new `llz=`
@@ -786,6 +788,7 @@ export function CrashMapSection({
                         heightScale={heightScale}
                         onHeightScaleChange={setHeightScale}
                         gridOverlayRes={drawerOpen ? gridOverlayRes : null}
+                        marker={at}
                         coverCells={drawerOpen && debugOpen ? apiResult.plan?.cover ?? null : null}
                         circleRadiusPx={circleRadiusPxValue}
                         cellOpacity={resChanging ? 0.35 : 1}
