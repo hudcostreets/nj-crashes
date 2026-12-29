@@ -1,6 +1,6 @@
 outs:
-- md5: 1352cdd5a4f13693591df2c9d0a55597
-  size: 432627
+- md5: 01a0fbc7b0aaac656f51eed006fdfb41
+  size: 432647
   hash: md5
   path: crashes.parquet
 meta:
@@ -8,5 +8,5 @@ meta:
     cmd: njsp update_pqts --s3
     git_deps:
       /data/FAUQStats2024.xml: e6ece47084bc6d58e8d8aa5a40d0d85f028c1ac3
-      /data/FAUQStats2025.xml: 3aeee52b143eca73815cfb0da7f355a3824ba92e
-      /data/FAUQStats2026.xml: 5fc15b176a84e70debd79a0d1efe63904503c30d
+      /data/FAUQStats2025.xml: b299bed686fdf1949808beafdc755a06f73bc9e5
+      /data/FAUQStats2026.xml: ea84f863b80e54c2c7b6b6d2c286f952fba1732f
