@@ -31,7 +31,7 @@ import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeCheckli
 import { CountyDropdown } from "./CountyDropdown"
 import { MunicipalityDropdown } from "./MunicipalityDropdown"
 import { MakeDropdown } from "./MakeDropdown"
-import { themedHoverLabel, usePlotColors } from "@/src/hooks/usePlotColors"
+import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Tooltip as MuiTooltip } from "@/src/tooltip"
 import { ControlsGear } from "@/src/components/ControlsGear"
 import css from "./controls.module.css"
@@ -926,7 +926,6 @@ export default function CrashPlot({
                 font: { color: plotColors.textColor },
             },
             hovermode: 'x unified',
-            hoverlabel: themedHoverLabel(plotColors, isDark),
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             annotations,

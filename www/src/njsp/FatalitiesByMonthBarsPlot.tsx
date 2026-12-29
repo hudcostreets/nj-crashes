@@ -253,11 +253,6 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             hovermode: "x unified",
-            hoverlabel: {
-                bgcolor: '#1a1a2e',
-                bordercolor: plotColors.gridColor,
-                font: { color: '#ffffff' },
-            },
             xaxis: {
                 tickfont: { color: plotColors.textColor },
                 gridcolor: plotColors.gridColor,

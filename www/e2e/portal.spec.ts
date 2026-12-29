@@ -47,8 +47,8 @@ test('weekly and monthly charts name every series', async ({ page }) => {
     legends: ['2026', '2026, under 95% of 2025', '2025', 'NJDOT portal', 'NJ State Police', 'Portal as % of NJSP (right axis)'],
     // Weeks of Jan 1 – Oct 22 in blue, Oct 29 – Nov 26 amber
     weekly: [
-      ['Week of Jan 1: 4,324 crashes · 100% of 2025'],
-      ['Week of Nov 26: 1,516 crashes · 30% of 2025'],
+      ['Week of Jan 1', '2026: 4,324 crashes · 100% of 2025', '2025: 4,310'],
+      ['Week of Nov 26', '2026: 1,516 crashes · 30% of 2025', '2025: 5,068'],
     ],
     deaths: [
       ['Jan 2019', '45 portal', '45 NJSP', "100% of NJSP's"],

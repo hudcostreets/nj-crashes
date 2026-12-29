@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
+import { pan } from "pltly/svg/modules"
 import { LegendItem, LegendRow, useContainerWidth, useLegendPin } from "pltly/react/svg"
 import { boolParam, optIntParam, stringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
@@ -13,6 +14,9 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
 import { COMPLETE, DAY, type HistRow, type SnapRow, asOfYear, completeness, isoDay, latestByYear, PORTAL_SNAPSHOTS, weekStart, weekly } from "@/src/njdot/portal"
 import css from "@/src/njsp/plot.module.scss"
+
+/** Drag to zoom, double-click to reset (pltly's `pan` module). */
+const ZOOM = [pan]
 
 const { max } = Math
 
@@ -114,7 +118,7 @@ export default function PortalPage() {
             type: "bar", name, x: ws.map(w => x[w]), y: ws.map(w => curW[w]), opacity: weeklyOpacity(k),
             customdata: ws.map(w => prevW && prevW[w] ? pct(curW[w] / prevW[w]) : ""),
             marker: { color },
-            hovertemplate: `Week of %{x|%b %-d}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
+            hovertemplate: `${cur.year}: <b>%{y:,}</b> crashes · %{customdata} of ${cur.year - 1}<extra></extra>`,
         })
         const traces: Partial<Trace>[] = [bars(weeks.filter(complete), String(cur.year), BLUE, "cur")]
         const short = weeks.filter(w => !complete(w))
@@ -122,14 +126,14 @@ export default function PortalPage() {
         if (prev && prevW) traces.push({
             type: "scatter", mode: "lines", name: String(prev.year), x, y: weeks.map(w => prevW[w]), opacity: weeklyOpacity("prev"),
             line: { color: colors.textColor, width: 1.5, dash: "dot", shape: "hvh" },
-            hovertemplate: `Same week of ${prev.year}: <b>%{y:,}</b><extra></extra>`,
+            hovertemplate: `${prev.year}: <b>%{y:,}</b><extra></extra>`,
         })
         const layout: Partial<Layout> = {
             height: 380, margin: { t: 10, r: 15, b: 40, l: 55 },
             paper_bgcolor: "transparent", plot_bgcolor: "transparent",
             font: { color: colors.textColor },
             xaxis: {
-                type: "date", tickformat: "%b", dtick: "M1", gridcolor: colors.gridColor,
+                type: "date", tickformat: "%b", dtick: "M1", hoverformat: "Week of %b %-d", gridcolor: colors.gridColor,
                 // While time-travelling, the whole year, so weeks fill in from the left.
                 ...(cur.asOf && { range: [new Date(Date.UTC(cur.year, 0, -2)).toISOString(), new Date(Date.UTC(cur.year, 11, 31)).toISOString()] }),
             },
@@ -217,7 +221,6 @@ export default function PortalPage() {
             paper_bgcolor: "transparent", plot_bgcolor: "transparent",
             font: { color: colors.textColor },
             hovermode: "x unified",
-            hoverlabel: { bgcolor: "#1a1a2e", bordercolor: colors.gridColor, font: { color: "#ffffff" } },
             xaxis: {
                 // pltly fits the ticks to the plot's width: months, or years ('yy) on a phone.
                 type: "date", hoverformat: "%b %Y",
@@ -314,7 +317,7 @@ export default function PortalPage() {
                         : <>Every week has at least {pct(COMPLETE)} as many crashes as the same week of {cur.year - 1}.</>}
                 </p>
                 <div ref={weeklyWidth.ref}>
-                    <PlotWrapper data={weeklyPlot.traces as Trace[]} layout={weeklyPlot.layout} onResetSolo={weeklyLegend.clear} />
+                    <PlotWrapper data={weeklyPlot.traces as Trace[]} layout={weeklyPlot.layout} modules={ZOOM} onResetSolo={weeklyLegend.clear} />
                     <LegendRow
                         className="phone-bleed"
                         width={weeklyWidth.width}
@@ -352,7 +355,7 @@ export default function PortalPage() {
                     Fatal crashes lag much further behind: a crash is marked fatal only once the death is confirmed, and some departments take months to update their reports. NJSP's counts, updated daily, are the reference. See also <Link to="/harmonization">fatal-crash harmonization</Link>.
                 </p>
                 <div ref={deathsWidth.ref}>
-                    <PlotWrapper data={deathsPlot.traces as Trace[]} layout={deathsPlot.layout} onResetSolo={deathsLegend.clear} />
+                    <PlotWrapper data={deathsPlot.traces as Trace[]} layout={deathsPlot.layout} modules={ZOOM} onResetSolo={deathsLegend.clear} />
                     <LegendRow
                         className="phone-bleed"
                         width={deathsWidth.width}

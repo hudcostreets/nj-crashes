@@ -4,7 +4,7 @@
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
+import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { daysAround, ratiosAround, type Series } from "./data"
 import { epochDay, fromEpochDay, MONTHS, weekday, WEEKDAYS } from "./dates"
 import { fmtVal } from "./DaysHeatmap"
@@ -73,7 +73,6 @@ export default function HalloweenPlot({ series, align, measure, unitLabel, isDar
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "x unified",
-            hoverlabel: themedHoverLabel(colors, isDark),
             bargap: 0.15,
             xaxis: {
                 type: "category",

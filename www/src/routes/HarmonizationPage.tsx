@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import type { Layout, Trace } from "pltly/svg"
+import { pan } from "pltly/svg/modules"
 import { defStringParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -15,6 +16,9 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Counties } from "@/src/njdot/data"
 import { Tooltip } from "@/src/tooltip"
 import { fullAgreement, type Src, THREE_WAY_PARQUET, SRC_COLOR, SRC_LABEL, SRC_ORDER } from "@/src/harmonization"
+
+/** Drag to zoom, double-click to reset (pltly's `pan` module). */
+const ZOOM = [pan]
 
 type ThreeWayRow = {
     src: string  // S, R, A, SR, SA, RA, SRA
@@ -135,11 +139,6 @@ export default function HarmonizationPage() {
         plot_bgcolor: plotColors.plotBg,
         font: { color: plotColors.textColor },
         hovermode: "x unified",
-        hoverlabel: {
-            bgcolor: "#1a1a2e",
-            bordercolor: plotColors.gridColor,
-            font: { color: "#ffffff" },
-        },
         xaxis: {
             tickfont: { color: plotColors.textColor },
             gridcolor: plotColors.gridColor,
@@ -185,7 +184,7 @@ export default function HarmonizationPage() {
             {loading && <p style={{ opacity: 0.7 }}>Loading…</p>}
             {error && <p style={{ color: "salmon" }}>Error: {error}</p>}
             {data && (
-                <PlotWrapper data={traces as Trace[]} layout={layout} />
+                <PlotWrapper data={traces as Trace[]} layout={layout} modules={ZOOM} />
             )}
 
             <h2 id="stories" style={{ fontSize: "1.15em", margin: "2em 0 0.4em" }}>Stories the data tells</h2>
@@ -284,11 +283,6 @@ function CountyLagChart({ data, error }: { data: CountyLagJson | null, error: st
             plot_bgcolor: plotColors.plotBg,
             font: { color: plotColors.textColor },
             hovermode: "y unified",
-            hoverlabel: {
-                bgcolor: "#1a1a2e",
-                bordercolor: plotColors.gridColor,
-                font: { color: "#ffffff" },
-            },
             xaxis: {
                 title: { text: `${yCur} / ${yPrev} crashes, Jan 1 – ${monthDay(data.through)}` },
                 tickformat: ".0%",

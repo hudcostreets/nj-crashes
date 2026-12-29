@@ -497,11 +497,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 paper_bgcolor: plotColors.paperBg,
                 plot_bgcolor: plotColors.plotBg,
                 hovermode: "x unified",
-                hoverlabel: {
-                    bgcolor: '#1a1a2e',
-                    bordercolor: plotColors.gridColor,
-                    font: { color: '#ffffff' },
-                },
                 // Trace `x` is numeric ms-since-epoch (see `dates` map above),
                 // so the axis needs an explicit date type (Plotly would infer
                 // `linear`). pltly fits the ticks to the plot's width: months
@@ -795,11 +790,6 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
             plot_bgcolor: plotColors.plotBg,
             height,
             hovermode: "x unified",
-            hoverlabel: {
-                bgcolor: '#1a1a2e',  // Dark background for hover tooltip
-                bordercolor: plotColors.gridColor,
-                font: { color: '#ffffff' },  // White text
-            },
         }
 
         return { data: traces, annotations, layout, projectedRemainder }

@@ -4,7 +4,7 @@
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
+import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { dailySeries, type DayQuery, type DayRow, weeksAround } from "./data"
 import { dstEnd, dstStart, fmtDay } from "./dates"
 import { HOURS, hoursLabel } from "./query"
@@ -71,7 +71,6 @@ export default function DstPlot({ rows, q, which, era, isDark, colors }: {
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "x unified",
-            hoverlabel: themedHoverLabel(colors, isDark),
             legend: { orientation: "h", x: 0, y: -0.18, yanchor: "top", font: { size: 11 } },
             xaxis: {
                 tickmode: "array",

@@ -46,6 +46,14 @@
   --tk-ms-font-size: 14px;
 }
 
+/* pltly's HTML hover boxes (its `HoverBox`, and the Last 12 Months chart's), in the site's theme; its SVG hover boxes
+   take the page's colors themselves. */
+:root {
+  --pltly-hover-bg: var(--bg-primary);
+  --pltly-hover-border: var(--border-primary);
+  --pltly-hover-color: var(--text-primary);
+}
+
 /* use-prms focuses the section it jumps to (on load, or from a heading link), so screen readers land there. No ring:
    nothing on a heading takes keys. */
 [data-section-target]:focus {

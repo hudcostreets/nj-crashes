@@ -6,7 +6,7 @@ import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { useContainerWidth } from "pltly/react/svg"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
+import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, monthTicks, type Norm, numCols, type Series } from "./data"
 import { epochDay, fmtDay, fmtSpan, MONTH_STARTS, MONTHS, MOVING_DAYS, weekCol } from "./dates"
 
@@ -236,7 +236,6 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "closest",
-            hoverlabel: themedHoverLabel(colors, isDark),
             showlegend: false,
             xaxis: {
                 range: [-0.5, ncols - 0.5],
