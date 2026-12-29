@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { baseline, colIn, dailySeries, type DayQuery, type DayRow, daysAround, gridCells, monthTicks, numCols, ratiosAround, rowValue, weeksAround } from "./data"
+import { baseline, colIn, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
 import { dstEnd, epochDay, fromEpochDay, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -208,5 +208,53 @@ describe("monthTicks", () => {
             [13, "May"], [44, "Jun"], [74, "Jul"], [105, "Aug"], [136, "Sep"], [166, "Oct"],
             [197, "Nov"], [227, "Dec"], [258, "Jan"], [289, "Feb"], [317, "Mar"], [348, "Apr"],
         ])
+    })
+})
+
+describe("dayRatiosAround", () => {
+    // 2019: 1 a day, 2 on Saturdays, until DST ends (Sun Nov 3); from then on twice that.
+    const switchDay = epochDay(2019, 11, 3)
+    const rows: DayRow[] = []
+    for (let e = epochDay(2019, 1, 1); e <= epochDay(2019, 12, 31); e++) {
+        const { y, m, d } = fromEpochDay(e)
+        const n = (new Date(e * 864e5).getUTCDay() === 6 ? 2 : 1) * (e >= switchDay ? 2 : 1)
+        rows.push(row(y, m, d, 12, n))
+    }
+    const s = dailySeries(rows, Q)!
+
+    it("compares each day with its weekday in the 4 weeks before; a trailing 7-day mean ramps up over the week after", () => {
+        const { ratios, years } = dayRatiosAround(s, [2019], () => switchDay, 4)
+        expect(years).toEqual([2019])
+        expect(ratios).toEqual([...Array(28).fill(1), ...Array(35).fill(2)])
+        const avg = trailingMean(ratios, 7)
+        expect(avg.slice(26, 36).map(v => Number.isNaN(v) ? v : Number(v.toFixed(4)))).toEqual(
+            [1, 1, 8 / 7, 9 / 7, 10 / 7, 11 / 7, 12 / 7, 13 / 7, 2, 2].map(v => Number(v.toFixed(4))))
+        expect(avg.slice(0, 7).map(Number.isNaN)).toEqual([true, true, true, true, true, true, false])
+    })
+    it("with lead days before the 4 weeks (same baseline), a trailing mean covers the first day", () => {
+        const { ratios } = dayRatiosAround(s, [2019], () => switchDay, 4, 6)
+        expect(ratios).toEqual([...Array(34).fill(1), ...Array(35).fill(2)])
+        expect(trailingMean(ratios, 7).slice(6, 8)).toEqual([1, 1])
+    })
+})
+
+describe("monthSpans", () => {
+    const years = Array.from({ length: 25 }, (_, i) => 2001 + i)
+    it("by date: each month starts on one column edge (Feb 29 has its own column)", () => {
+        expect(monthSpans(years, "date", "day")).toEqual([
+            [30.5, 30.5, "Feb"], [59.5, 59.5, "Mar"], [90.5, 90.5, "Apr"], [120.5, 120.5, "May"], [151.5, 151.5, "Jun"],
+            [181.5, 181.5, "Jul"], [212.5, 212.5, "Aug"], [243.5, 243.5, "Sep"], [273.5, 273.5, "Oct"],
+            [304.5, 304.5, "Nov"], [334.5, 334.5, "Dec"],
+        ])
+    })
+    it("weekdays lined up: a month starts on any of 7 columns (Jan 1 on a Sunday … a Saturday)", () => {
+        expect(monthSpans(years, "weekday", "day").slice(0, 3)).toEqual([
+            [30.5, 36.5, "Feb"], [58.5, 64.5, "Mar"], [89.5, 95.5, "Apr"],
+        ])
+    })
+    it("lined up on Thanksgiving, by week: within a week either side", () => {
+        const spans = monthSpans(years, "thanksgiving", "week")
+        expect(spans.map(([, , m]) => m)).toEqual(["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"])
+        expect(spans.map(([a, b]) => b - a).every(w => w > 0 && w <= 1)).toBe(true)
     })
 })

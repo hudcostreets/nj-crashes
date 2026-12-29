@@ -12,8 +12,8 @@ import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeCheckli
 import ctl from "@/src/njdot/controls.module.css"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap, { DAYS_AXES, type DaysAxis } from "@/src/days/DaysHeatmap"
-import DstPlot, { type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
+import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES } from "@/src/days/DaysHeatmap"
+import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
 } from "@/src/days/HalloweenPlot"
@@ -38,9 +38,14 @@ export default function DaysPage() {
     const [marks, setMarks] = useUrlState("mk", marksParam)
     // Lined up on a holiday: months or weeks from it on the x-axis
     const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
+    const [palette, setPalette] = useUrlState("pal", enumParam<Palette>("heat", PALETTES))
+    // Where rows don't line up by date, a line on each row where its months start
+    const [monthLines, setMonthLines] = useUrlState("ml", enumParam<"off" | "rows">("off", ["off", "rows"]))
+    const jagged = align !== "date" && !(anchor && axis === "weeks")
     const [hoverMark, setHoverMark] = useState<string | null>(null)
     const [dst, setDst] = useUrlState("dst", enumParam<Switch>("end", ["end", "start"]))
     const [era, setEra] = useUrlState("era", enumParam<Era>("2007", ["2007", "2001", "all"]))
+    const [dstUnit, setDstUnit] = useUrlState("du", enumParam<DstUnit>("week", ["week", "day"]))
     const [hAlign, setHAlign] = useUrlState("ha", enumParam<HalloweenAlign>("date", ["date", "sat"]))
     const [hMeasure, setHMeasure] = useUrlState("hm", enumParam<HalloweenMeasure>("ratio", ["ratio", "count"]))
     const { isDark } = useTheme()
@@ -68,6 +73,7 @@ export default function DaysPage() {
                 {q.measure !== "vehicles" && <VictimTypeChecklist measure={q.measure} selected={q.types} onChange={setTypes} />}
                 <Radios label="Time of day" name="hours" choice={hoursKey} cb={setHours} options={HOURS.map(h => ({ label: hoursLabel(h), data: h.key }))} />
                 <Radios label="Color" name="norm" choice={norm} cb={setNorm} options={NORMS.map(n => ({ label: NORM_LABELS[n], data: n }))} />
+                {norm === "count" && <Radios label="Palette" name="pal" choice={palette} cb={setPalette} options={PALETTES.map(p => ({ label: PALETTE_LABELS[p], data: p }))} />}
                 <Radios label="Cells" name="bin" choice={bin} cb={setBin} options={[
                     { label: "Days", data: "day" as const },
                     { label: "Weeks", data: "week" as const },
@@ -81,13 +87,17 @@ export default function DaysPage() {
                     { label: "Months", data: "months" as const },
                     { label: `Weeks from ${anchor.label}`, data: "weeks" as const },
                 ]} />}
+                {jagged && <Radios label="Month lines" name="ml" choice={monthLines} cb={setMonthLines} options={[
+                    { label: "Off", data: "off" as const },
+                    { label: "On each row", data: "rows" as const },
+                ]} />}
             </div>
 
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
-                series={series} unitLabel={label} align={align} bin={bin} norm={norm} axis={axis} isDark={isDark} colors={colors}
+                series={series} unitLabel={label} align={align} bin={bin} norm={norm} axis={axis} palette={palette} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
                 marks={marks} setMarks={setMarks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>
@@ -97,18 +107,18 @@ export default function DaysPage() {
                 {anchor ? <>
                     Each row is lined up on that year's {anchor.label} (the outlined column), and spans {HALF_WEEKS} weeks either side of it, into the years before and after.
                     {anchor.key === "halloween" ? " Halloween is a date, so its weekday moves and weekdays don't line up (the Halloween chart below compares it with the same weekday)." : " It's always the same weekday, so weekdays line up too."}
-                    {axis === "months" ? " The lines mark where each row's months start; month names sit where their middles fall in a typical year. " : " A line every 4 weeks. "}
+                    {axis === "months" ? " Month names sit where their middles fall in a typical year; under the grid, a bracket spans the columns where each month starts (a different one on each row). " : " A line every 4 weeks. "}
                 </> :
-                    align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down. </> :
+                    align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
-                Above the grid: a holiday's swatch marks it on each row; its name lines the rows up on it.
+                Above the grid: a holiday's swatch marks it on each row (a line either side of its day); its name lines the rows up on it.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>
 
             <h2 id="dst">Around the DST switch</h2>
             <p>
                 {cap(label)} in the 4 weeks before and after the switch, by time of day, each year aligned on its own switch.
-                Each line is a share of its own 4 weeks before, so a step at the switch shows the change.
+                Each line is a share of its own 4 weeks before, so a step at the switch shows the change{dstUnit === "day" && <>; by day, each day is compared with the same weekday in those 4 weeks (so weekends don't zigzag), and the lines average each day with the 6 before it</>}.
                 Falling back puts the evening commute in the dark, and the morning one in daylight; springing forward does the reverse.
                 Some change happens anyway: evenings darken all through the fall.
                 This chart splits the day itself, so it ignores the time-of-day filter above.
@@ -119,8 +129,9 @@ export default function DaysPage() {
                     { label: "Spring forward (DST begins)", data: "start" as const },
                 ]} />
                 <Radios label="Years" name="era" choice={era} cb={setEra} options={(["2007", "2001", "all"] as Era[]).map(e => ({ label: ERA_LABELS[e], data: e }))} />
+                <Radios label="Unit" name="du" choice={dstUnit} cb={setDstUnit} options={(["week", "day"] as DstUnit[]).map(u => ({ label: DST_UNIT_LABELS[u], data: u }))} />
             </div>
-            {rows && <DstPlot rows={rows} q={q} which={dst} era={era} isDark={isDark} colors={colors} />}
+            {rows && <DstPlot rows={rows} q={q} which={dst} era={era} unit={dstUnit} isDark={isDark} colors={colors} />}
 
             <h2 id="halloween">Around Halloween</h2>
             <p>

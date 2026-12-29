@@ -8,17 +8,36 @@ import type { LegendTipFn } from "pltly/interaction"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
-import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, monthTicks, type Norm, numCols, type Series } from "./data"
+import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, monthSpans, monthTicks, type Norm, numCols, type Series } from "./data"
 import { epochDay, fmtDay, fmtSpan, MONTH_STARTS, MONTHS, MOVING_DAYS, weekCol } from "./dates"
 
 const { floor, log2, max, min, round } = Math
 
 const MODULES = [heatmap]
 
-/** Sequential (one hue, light → dark on a light page, dark → light on a dark one) and diverging (blue below the
- *  baseline, red above, gray at it) scales, from the dataviz palette's blue ramp and red. */
-const SEQ_LIGHT: [number, string][] = [[0, "#cce3fd"], [0.25, "#84b9f3"], [0.5, "#338ced"], [0.75, "#1b64be"], [1, "#0e3d7e"]]
-const SEQ_DARK: [number, string][] = [[0, "#0e3d7e"], [0.25, "#1757ac"], [0.5, "#257de0"], [0.75, "#6aabf1"], [1, "#cce3fd"]]
+type Scale = [number, string][]
+
+/** Sequential scales for counts: more is darker on a light page, brighter on a dark one. "Heat" (the default) runs
+ *  pale yellow → orange → red (dark: deep red → orange → yellow), so more reads as hotter; "Reds" is one hue; "Blues"
+ *  the dataviz palette's blue ramp. */
+export type Palette = "heat" | "reds" | "blues"
+export const PALETTES: Palette[] = ["heat", "reds", "blues"]
+export const PALETTE_LABELS: Record<Palette, string> = { heat: "Heat", reds: "Reds", blues: "Blues" }
+const SEQ: Record<Palette, { light: Scale, dark: Scale }> = {
+    heat: {
+        light: [[0, "#fff1c1"], [0.25, "#fdc25a"], [0.5, "#f47230"], [0.75, "#c42f30"], [1, "#6b0f1a"]],
+        dark: [[0, "#2a1418"], [0.25, "#6e1c22"], [0.5, "#c42f30"], [0.75, "#f47230"], [1, "#ffd166"]],
+    },
+    reds: {
+        light: [[0, "#fde4e1"], [0.25, "#f7a29a"], [0.5, "#eb6263"], [0.75, "#c42f30"], [1, "#7a1418"]],
+        dark: [[0, "#2a1416"], [0.25, "#5e1c1f"], [0.5, "#9e2a2c"], [0.75, "#eb6263"], [1, "#fcc4bc"]],
+    },
+    blues: {
+        light: [[0, "#cce3fd"], [0.25, "#84b9f3"], [0.5, "#338ced"], [0.75, "#1b64be"], [1, "#0e3d7e"]],
+        dark: [[0, "#0e3d7e"], [0.25, "#1757ac"], [0.5, "#257de0"], [0.75, "#6aabf1"], [1, "#cce3fd"]],
+    },
+}
+/** Ratios: blue below the baseline, red above, gray at it. */
 const DIV_LIGHT: [number, string][] = [[0, "#1757ac"], [0.25, "#84b9f3"], [0.5, "#efefef"], [0.75, "#f29a9a"], [1, "#c42f30"]]
 const DIV_DARK: [number, string][] = [[0, "#338ced"], [0.25, "#1f4f86"], [0.5, "#383838"], [0.75, "#8a3434"], [1, "#eb6263"]]
 
@@ -63,9 +82,14 @@ export type DaysHeatmapProps = {
     setHoverMark: (key: string | null) => void
     /** A legend item's label lines the rows up on its day (again: back to dates). */
     setAlign: (align: Align) => void
-    /** Lined up on a moving day, the x-axis: months (labels at their middles, and a line on each row where its months
-     *  start), or weeks from it (every 4, with straight lines). */
+    /** Lined up on a moving day, the x-axis: months (labels at their middles, a span under the grid where each starts),
+     *  or weeks from it (every 4, with straight lines). */
     axis?: DaysAxis
+    /** Counts' color scale. */
+    palette?: Palette
+    /** Where rows don't line up by date, a line on each row where its months start (by date, month lines are straight
+     *  and always drawn). */
+    monthLines?: boolean
     isDark: boolean
     colors: PlotColors
     rowPx?: number
@@ -89,7 +113,7 @@ function markCells(marks: string[], years: number[], align: Align, bin: Bin): [s
 
 const ALL_DAYS = MOVING_DAYS.map(md => md.key)
 
-export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, setMarks, hoverMark, setHoverMark, setAlign, axis = "months", isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
+export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, setMarks, hoverMark, setHoverMark, setAlign, axis = "months", palette = "heat", monthLines = false, isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
     const { ref, width } = useContainerWidth()
     // Narrow: one-letter months (whole names would rotate into the text below), and a thinner colorbar.
     const narrow = width > 0 && width < 700
@@ -172,7 +196,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             y: years,
             hovertext,
             hovertemplate: "%{hovertext}<extra></extra>",
-            colorscale: norm === "count" ? (isDark ? SEQ_DARK : SEQ_LIGHT) : (isDark ? DIV_DARK : DIV_LIGHT),
+            colorscale: norm === "count" ? SEQ[palette][isDark ? "dark" : "light"] : (isDark ? DIV_DARK : DIV_LIGHT),
             zmin, zmax, zauto: false,
             ...norm === "count" ? {} : { zmid: 0 },
             hoverongaps: false,
@@ -189,12 +213,12 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
                 },
             },
         } as Partial<Trace>
-    }, [series, years, unitLabel, align, bin, norm, marked, isDark, colors, narrow])
+    }, [series, years, unitLabel, align, bin, norm, marked, palette, isDark, colors, narrow])
 
     const layout = useMemo(() => {
         const ncols = numCols(align, bin)
-        // Month boundaries: one line down the grid by date; otherwise a tick on each row where its months start. Lined up
-        // on a moving day with weeks on the x-axis, a line every 4 weeks instead.
+        // Month boundaries: one line down the grid by date; otherwise (if asked) a tick on each row where its months
+        // start. Lined up on a moving day with weeks on the x-axis, a line every 4 weeks instead.
         const div = bin === "week" ? 7 : 1
         const line = { color: isDark ? "#191919" : "#ffffff", width: 1 }
         const shapes: Partial<ShapeLayout>[] = []
@@ -210,7 +234,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             for (const c of MONTH_STARTS.slice(1, -1)) {
                 shapes.push({ type: "line", xref: "x", yref: "paper", x0: c / div - 0.5, x1: c / div - 0.5, y0: 0, y1: 1, line })
             }
-        } else {
+        } else if (monthLines) {
             for (const y of years) {
                 for (const yy of anchor ? [y - 1, y, y + 1] : [y]) {
                     for (let m = anchor ? 1 : 2; m <= 12; m++) {
@@ -224,21 +248,28 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             }
         }
 
-        // Marks: a tick above and below the cell, so its color shows. Lined up on a moving day, its column is outlined.
-        // Each day's first tick is its legend item.
-        const quarter = 0.25
+        // Marks: a line just outside each side of the cell, so its color shows between them, and the rows' marks join up;
+        // each over a dark casing, so it shows on any cell color (light cells take the mark's own hue: Halloween's orange
+        // on a light page's heat scale). Lined up on a moving day, its column is outlined. Each day's first line is its
+        // legend item.
+        const casing = isDark ? colors.plotBg : "#3a3a3a"
+        const casings: Partial<ShapeLayout>[] = [], marksDrawn: Partial<ShapeLayout>[] = []
         const named = new Set<string>()
         for (const [key, y, c] of allMarked) {
             const color = MOVING_DAY_COLORS[key][isDark ? "dark" : "light"]
             const opacity = hoverMark && hoverMark !== key ? 0.2 : 1
-            const mline = { color, width: bin === "week" ? 3 : 2 }
             const item = named.has(key) ? {} : { name: itemName(key), showlegend: true }
             named.add(key)
-            shapes.push(
-                { type: "line", xref: "x", yref: "y", x0: c, x1: c, y0: y + 0.5, y1: y + 0.5 - quarter, line: mline, opacity, legendgroup: key, ...item },
-                { type: "line", xref: "x", yref: "y", x0: c, x1: c, y0: y - 0.5, y1: y - 0.5 + quarter, line: mline, opacity, legendgroup: key },
-            )
+            for (const side of [-1, 1]) {
+                const at = {
+                    type: "line" as const, xref: "x" as const, yref: "y" as const, xsizemode: "pixel" as const,
+                    xanchor: c + side / 2, x0: 2 * side, x1: 2 * side, y0: y - 0.5, y1: y + 0.5, opacity, legendgroup: key,
+                }
+                casings.push({ ...at, line: { color: casing, width: 6 } })
+                marksDrawn.push({ ...at, line: { color, width: 2 }, ...side < 0 ? item : {} })
+            }
         }
+        shapes.push(...casings, ...marksDrawn)
         if (anchor) {
             const c = bin === "week" ? HALF_WEEKS : HALF_DAYS
             shapes.push({
@@ -265,9 +296,22 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             ticktext = narrow ? MONTHS.map(m => m[0]) : MONTHS
         }
 
+        // Under the grid, where each month starts: a tick at its column edge by date; a bracket across the columns its
+        // 1st falls on, where rows line up on weekdays or a holiday.
+        if (!(anchor && axis === "weeks")) {
+            const under = {
+                type: "line" as const, xref: "x" as const, yref: "paper" as const, ysizemode: "pixel" as const, yanchor: 0,
+                line: { color: colors.textColor, width: 1 }, opacity: 0.7,
+            }
+            for (const [x0, x1] of monthSpans(years, align, bin)) {
+                shapes.push({ ...under, x0, x1: x0, y0: 0, y1: -6 })
+                if (x1 > x0) shapes.push({ ...under, x0: x1, x1, y0: 0, y1: -6 }, { ...under, x0, x1, y0: -6, y1: -6 })
+            }
+        }
+
         return {
-            height: years.length * rowPx + 74,
-            margin: { t: 34, r: 10, b: 24, l: narrow ? 32 : 40 },
+            height: years.length * rowPx + 80,
+            margin: { t: 34, r: 10, b: 30, l: narrow ? 32 : 40 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
@@ -284,6 +328,10 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
                 tickvals,
                 ticktext,
                 tickangle: 0,
+                // No tick marks (the spans above mark the months' edges); the labels sit below them.
+                ticks: "outside",
+                ticklen: 8,
+                tickcolor: "rgba(0, 0, 0, 0)",
                 showgrid: false,
                 zeroline: false,
                 tickfont: { size: 11 },
@@ -297,7 +345,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             },
             shapes,
         } as Layout
-    }, [years, align, bin, anchor, axis, allMarked, itemName, hoverMark, isDark, colors, rowPx, narrow])
+    }, [years, align, bin, anchor, axis, monthLines, allMarked, itemName, hoverMark, isDark, colors, rowPx, narrow])
 
     const data = useMemo(() => [heat] as Trace[], [heat])
     return <div ref={ref}>

@@ -1,11 +1,12 @@
 /** The weeks around a DST switch, by time of day: each year aligned on its own switch (the Sunday it happens), each
- *  band's weekly totals as a share of the 4 weeks before. Falling back puts the evening commute in the dark, so the
- *  evening band should step up at the switch, and the morning one down (`specs/day-of-year-views.md`). */
+ *  band's weekly totals as a share of the 4 weeks before; or each day, as a share of its weekday in those 4 weeks, with
+ *  a 7-day average. Falling back puts the evening commute in the dark, so the evening band should step up at the
+ *  switch, and the morning one down (`specs/day-of-year-views.md`). */
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
-import { dailySeries, type DayQuery, type DayRow, weeksAround } from "./data"
+import { dailySeries, dayRatiosAround, type DayQuery, type DayRow, trailingMean, weeksAround } from "./data"
 import { dstEnd, dstStart, fmtDay } from "./dates"
 import { HOURS, hoursLabel } from "./query"
 import { fmtVal } from "./DaysHeatmap"
@@ -13,6 +14,8 @@ import { fmtVal } from "./DaysHeatmap"
 const { round } = Math
 
 export type Switch = "end" | "start"
+export type DstUnit = "week" | "day"
+export const DST_UNIT_LABELS: Record<DstUnit, string> = { week: "Weeks", day: "Days (7-day average)" }
 export type Era = "2007" | "2001" | "all"
 export const ERA_LABELS: Record<Era, string> = { "2007": "2007 on", "2001": "2001–2006", all: "All years" }
 const eraYears = (era: Era, y0: number, y1: number) => {
@@ -24,20 +27,25 @@ const eraYears = (era: Era, y0: number, y1: number) => {
 /** Categorical slots 1–5 (dataviz palette), light / dark. */
 const BAND_COLORS = [["#257de0", "#338ced"], ["#f47230", "#e76624"], ["#00b894", "#00a888"], ["#f2a600", "#d28e05"], ["#ee7fac", "#e24d8b"]]
 const WEEKS = 4
+/** Days mode: a trailing average over each day and the 6 before */
+const AVG = 7
 
-
-export default function DstPlot({ rows, q, which, era, isDark, colors }: {
+export default function DstPlot({ rows, q, which, era, unit = "week", isDark, colors }: {
     rows: readonly DayRow[]
     q: DayQuery
     which: Switch
     era: Era
+    unit?: DstUnit
     isDark: boolean
     colors: PlotColors
 }) {
     const { data, layout, nYears } = useMemo(() => {
         const anchor = which === "end" ? dstEnd : dstStart
         const bands = HOURS.slice(1)
-        const xs = Array.from({ length: 2 * WEEKS + 1 }, (_, i) => i - WEEKS)
+        const byDay = unit === "day"
+        const xs = byDay
+            ? Array.from({ length: 7 * (2 * WEEKS + 1) }, (_, i) => i - 7 * WEEKS)
+            : Array.from({ length: 2 * WEEKS + 1 }, (_, i) => i - WEEKS)
         let nYears = 0
         const traces: Partial<Trace>[] = []
         const lines: [string, [number, number], string, number][] = [
@@ -47,6 +55,25 @@ export default function DstPlot({ rows, q, which, era, isDark, colors }: {
         for (const [name, hours, color, width] of lines) {
             const s = dailySeries(rows, q, hours)
             if (!s) continue
+            if (byDay) {
+                const { ratios, years } = dayRatiosAround(s, eraYears(era, s.y0, s.y1), anchor, WEEKS, AVG - 1)
+                nYears = years.length
+                const avg = trailingMean(ratios, AVG).slice(AVG - 1), daily = ratios.slice(AVG - 1)
+                const dash = name === "All day" ? { dash: "dot" as const } : {}
+                traces.push(
+                    {
+                        type: "scatter", mode: "lines", x: xs, y: daily.map(r => 100 * r), legendgroup: name, showlegend: false,
+                        line: { color, width: 1, ...dash }, opacity: 0.35, hoverinfo: "skip",
+                    },
+                    {
+                        type: "scatter", mode: "lines", name, legendgroup: name, x: xs, y: avg.map(r => 100 * r),
+                        line: { color, width, ...dash },
+                        hovertext: avg.map((r, i) => `${name}: ${round(100 * r)}% (that day ${round(100 * daily[i])}%)`),
+                        hovertemplate: "%{hovertext}<extra></extra>",
+                    },
+                )
+                continue
+            }
             const { totals, years } = weeksAround(s, eraYears(era, s.y0, s.y1), anchor, WEEKS)
             nYears = years.length
             const before = totals.slice(0, WEEKS).reduce((a, b) => a + b, 0) / WEEKS
@@ -64,6 +91,13 @@ export default function DstPlot({ rows, q, which, era, isDark, colors }: {
             } as Partial<Trace>)
         }
         const example = anchor(2024)
+        // Days: the hover box's title names that day around 2024's switch (and its weekday)
+        if (byDay) traces.push({
+            type: "scatter", mode: "markers", x: xs, y: xs.map(() => 100), marker: { size: 0, opacity: 0 }, showlegend: false,
+            hoverplacement: "title", hovertext: xs.map(i => `e.g. ${fmtDay(example + i)}`),
+            hovertemplate: "%{hovertext}<extra></extra>",
+        } as Partial<Trace>)
+        const weekTicks = Array.from({ length: 2 * WEEKS + 1 }, (_, i) => i - WEEKS)
         const layout: Layout = {
             height: 380,
             margin: { t: 10, r: 15, b: 50, l: 50 },
@@ -74,9 +108,15 @@ export default function DstPlot({ rows, q, which, era, isDark, colors }: {
             legend: { orientation: "h", x: 0, y: -0.18, yanchor: "top", font: { size: 11 } },
             xaxis: {
                 tickmode: "array",
-                tickvals: xs,
-                ticktext: xs.map(w => w === 0 ? "Switch" : w > 0 ? `+${w}` : `−${-w}`),
-                title: { text: `Weeks from the switch (Sunday to Saturday; e.g. ${fmtDay(example)})`, font: { size: 11 } },
+                tickvals: byDay ? weekTicks.map(w => 7 * w) : weekTicks,
+                ticktext: weekTicks.map(w => w === 0 ? "Switch" : `${w > 0 ? "+" : "−"}${Math.abs(w)}${byDay ? "w" : ""}`),
+                ...byDay ? { unifiedhovertitle: { text: "Day %{x}" } } : {},
+                title: {
+                    text: byDay
+                        ? `Days from the switch (e.g. ${fmtDay(example)}); each day vs. its weekday in the 4 weeks before, faint; lines, the average of it and the 6 days before`
+                        : `Weeks from the switch (Sunday to Saturday; e.g. ${fmtDay(example)})`,
+                    font: { size: 11 },
+                },
                 zeroline: false,
                 gridcolor: colors.gridColor,
             },
@@ -91,7 +131,7 @@ export default function DstPlot({ rows, q, which, era, isDark, colors }: {
             ],
         } as Layout
         return { data: traces as Trace[], layout, nYears }
-    }, [rows, q, which, era, isDark, colors])
+    }, [rows, q, which, era, unit, isDark, colors])
 
     return <>
         <PlotWrapper data={data} layout={layout} />

@@ -3,7 +3,7 @@
 import { type Condition, type MeasureKind, type Severity, type VictimType, VictimTypes } from "@/src/njdot/data"
 import { dateCol, epochDay, fromEpochDay, isLeap, MONTHS, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
 
-const { floor } = Math
+const { floor, max, min } = Math
 
 /** A `d.parquet` row: `n` crashes with at least one unit of `val`, `k` units, on day `y-m-d` in hour `h` (0–23). */
 export type DayRow = { val: string, y: number, m: number, d: number, h: number, s: Severity, n: number, k: number }
@@ -155,6 +155,40 @@ export function monthTicks(years: number[], align: Align, bin: Bin): [number, st
     return ticks.sort((a, b) => a[0] - b[0])
 }
 
+/** Where day `e` starts in year `y`'s row, in columns (its cell's left edge; by week, part way into its week: a
+ *  Wednesday 3/7 of the way), or `null` if it's not in that row. */
+export function dayX(e: number, y: number, align: Align, bin: Bin): number | null {
+    if (bin === "day") {
+        const c = colIn(e, y, align, bin)
+        return c === null ? null : c - 0.5
+    }
+    const md = alignedOn(align)
+    if (md) {
+        const i = e - rowStart(md, y, bin)
+        return i >= 0 && i < 7 * numCols(align, bin) ? i / 7 - 0.5 : null
+    }
+    const { y: ey, m, d } = fromEpochDay(e)
+    if (ey !== y) return null
+    return (align === "date" ? dateCol(m, d) : weekCol(e)) / 7 - 0.5
+}
+
+/** Where each month starts, `[from, to, "Mar"]`: the span of the rows' column edges its 1st falls on (a month starting
+ *  in fewer than half the rows gets none, and a row's own first day isn't a month's start), in column order. By date,
+ *  each span is a single edge. */
+export function monthSpans(years: number[], align: Align, bin: Bin): [number, number, string][] {
+    const anchored = !!alignedOn(align)
+    const spans: [number, number, string][] = []
+    for (const off of anchored ? [-1, 0, 1] : [0]) {
+        for (let m = anchored ? 1 : 2; m <= 12; m++) {
+            const xs = years
+                .map(y => dayX(epochDay(y + off, m, 1), y, align, bin))
+                .filter((x): x is number => x !== null && x > -0.5)
+            if (xs.length && xs.length * 2 >= years.length) spans.push([min(...xs), max(...xs), MONTHS[m - 1]])
+        }
+    }
+    return spans.sort((a, b) => a[0] - b[0])
+}
+
 /** Year `y`'s row: its days and their columns. */
 export function rowDays(y: number, align: Align, bin: Bin): [number, number][] {
     const md = alignedOn(align)
@@ -218,6 +252,27 @@ export function daysAround(s: Series, years: number[], anchor: (y: number) => nu
     }
     return { means, years: used }
 }
+
+/** Each day around a date (a Sunday) as a ratio to the same weekday's mean over the `n` weeks before it, summed over
+ *  years: `ratios[i + 7n + lead]` for day `anchor(y) + i`, `i` from −7n − `lead` to 7n + 6 (the days of `weeksAround`'s
+ *  weeks, and `lead` more before them), over the `years` the span fits in the series, which are also returned.
+ *  Comparing each day with its own weekday leaves out the weekly cycle, so days can be read one by one. */
+export function dayRatiosAround(s: Series, years: number[], anchor: (y: number) => number, n: number, lead = 0): { ratios: number[], years: number[] } {
+    const i0 = -7 * n - lead
+    const used = years.filter(y => anchor(y) + i0 >= s.e0 && anchor(y) + 7 * n + 6 < s.e0 + s.v.length)
+    const sums: number[] = Array(7 * (n + 1) - i0).fill(0), base: number[] = Array(7).fill(0)
+    for (const y of used) {
+        const a = anchor(y) - s.e0
+        for (let i = i0; i < 7 * n + 7; i++) sums[i - i0] += s.v[a + i]
+        for (let r = 0; r < 7; r++) for (let k = 1; k <= n; k++) base[r] += s.v[a + r - 7 * k] / n
+    }
+    const wd = (j: number) => (((j + i0) % 7) + 7) % 7
+    return { ratios: sums.map((t, j) => base[wd(j)] ? t / base[wd(j)] : NaN), years: used }
+}
+
+/** The mean of each value and the `k - 1` before it (`NaN` until there are `k`). */
+export const trailingMean = (xs: readonly number[], k: number): number[] =>
+    xs.map((_, i) => i < k - 1 ? NaN : xs.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k)
 
 /** Each day around a date as a ratio to the same weekday in the `LOCAL_WEEKS` weeks either side (`baseline`'s
  *  `local`), averaged over years: `means[i + n]` for day `anchor(y) + i`, over the `years` the span fits in the series
