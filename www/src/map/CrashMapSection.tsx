@@ -10,6 +10,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { useUrlState, cleanUrl, optFloatParam, boolParam, enumParam } from "use-prms"
 import { atParam, llzParam } from "./llz"
 import { usePageFilters, YEAR_RANGE_DEFAULT } from "@/src/PageFiltersContext"
+import { Conditions, Damages, Departures, VictimTypes } from "@/src/njdot/data"
+import { describeChart } from "@/src/njdot/describe"
 import { useCellsApi, CELLS_MAX } from "@/src/map/useCellsApi"
 import { bboxRing, clippedAreaPx } from "@/src/map/areaBudget"
 import type { CellsApiFilter } from "@/src/map/useCellsApi"
@@ -172,6 +174,9 @@ export type Props = {
     /** Outline-polygon click handler (geo drill-down). The full-screen
      *  `/map` route uses it to navigate statewide → county. */
     onOutlineClick?: (feature: any) => void
+    /** The section's heading, from what the map shows ("All Reported Crashes", "Fatal Crashes"; worded as the NJ DOT
+     *  chart's). The subtitle then gives the place and years. */
+    renderTitle?: (title: string) => ReactNode
 }
 
 /** Geo + time filter state assembled by the section. `viewport`-less
@@ -189,7 +194,7 @@ type CrashFilter = {
 
 export function CrashMapSection({
     cc, mc, height: defaultHeight = 600, fullScreenHref, scopeLabel,
-    fullScreen = false, detailsHref, onOutlineClick,
+    fullScreen = false, detailsHref, onOutlineClick, renderTitle,
 }: Props) {
     const { actualTheme } = useTheme()
     const [mode, setMode] = useState<MapMode>("bins")
@@ -596,7 +601,10 @@ export function CrashMapSection({
         if (next.has(s)) next.delete(s); else next.add(s)
         setSeverities(next)
     }
-    const severityPhrase = formatSeverityPhrase(severities)
+    const title = severities.size === 0 ? "No Crashes" : describeChart({
+        measure: "crashes", severities: [...severities], conditions: [...Conditions], victimTypes: [...VictimTypes],
+        damages: [...Damages], departures: [...Departures], makes: null, counties: null, munis: null,
+    }).title
 
     // Pitch / bearing camera sliders. Read from the effective view; write
     // through `llz` — which, on first use, commits the override/auto-fit
@@ -704,9 +712,8 @@ export function CrashMapSection({
     // interactive `YearSelect` dropdowns.
     const headerInner = (
         <>
-            <span>{severityPhrase} crashes</span>
-            {scopeLabel && <><span>·</span><span>{scopeLabel}</span></>}
-            <span>·</span>
+            {(fullScreen || !renderTitle) && <><span>{title}</span><span>·</span></>}
+            {scopeLabel && <><span>{scopeLabel}</span><span>·</span></>}
             {fullScreen ? (
                 <>
                     <YearSelect
@@ -724,11 +731,14 @@ export function CrashMapSection({
             ) : (
                 <span>{yr0}–{yr1}</span>
             )}
+            {/* The map counts crashes, not who was in them */}
+            {filters?.typesActive && <><span>·</span><span>all victim types (the map can't filter by them yet)</span></>}
         </>
     )
 
     return (
         <>
+            {!fullScreen && renderTitle?.(title)}
             {!fullScreen && (
                 <div style={{
                     textAlign: "center", color: "var(--text-secondary)",
@@ -1051,18 +1061,6 @@ export function CrashMapSection({
         </div>
         </>
     )
-}
-
-function formatSeverityPhrase(severities: Set<"f" | "i" | "p">): string {
-    if (severities.size === 0) return "No"
-    if (severities.size === 3) return "All reported"
-    const parts: string[] = []
-    if (severities.has("f")) parts.push("Fatal")
-    if (severities.has("i")) parts.push("Injury")
-    if (severities.has("p")) parts.push("Other")
-    if (parts.length === 1) return parts[0]
-    if (parts.length === 2) return `${parts[0]} & ${parts[1].toLowerCase()}`
-    return parts.join(", ")
 }
 
 function LoadingOverlay({ theme }: { theme: "light" | "dark" }) {

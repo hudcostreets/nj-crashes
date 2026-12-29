@@ -170,10 +170,10 @@ function HomeInner({ title, description, pageUrl, regionLabel, geo, countyName, 
                 )}
 
                 {/* Crash map — visual hook, lifted above the plot+table sections per
-                    the home-rework plan (specs/ROADMAP.md item (c)). */}
-                <h2 id="map"><SectionLink id="map">Crash Map</SectionLink></h2>
+                    the home-rework plan (specs/ROADMAP.md item (c)). Titled after what it shows. */}
                 <PlotContainer showHr={false}>
                     <CrashMapSection
+                        renderTitle={title => <h2 id="map"><SectionLink id="map">{title}</SectionLink></h2>}
                         key={`map-${cc}-${mc}`}
                         cc={cc}
                         mc={mc}
