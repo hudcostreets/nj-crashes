@@ -61,6 +61,8 @@ export type Props = {
     onColorbarHover?: SvgBackendProps['onColorbarHover']
     /** The colorbar highlight marker's text for a value (and the bar's `aria-valuetext`). */
     colorbarLabel?: SvgBackendProps['colorbarLabel']
+    /** Touch (`touch: 'scrub'`, …), the wheel, double-clicks: see pltly's `SvgConfig`. */
+    config?: SvgBackendProps['config']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -96,6 +98,7 @@ export default function PlotWrapper({
     onHiddenTracesChange,
     onColorbarHover,
     colorbarLabel,
+    config,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -112,6 +115,7 @@ export default function PlotWrapper({
             onHiddenTracesChange={onHiddenTracesChange}
             onColorbarHover={onColorbarHover}
             colorbarLabel={colorbarLabel}
+            config={config}
             data={data as any}
             layout={fullLayout as any}
             style={{

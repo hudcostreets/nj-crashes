@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, useContainerWidth } from "pltly/react/svg"
 import type { LegendTipFn } from "pltly/interaction"
-import { heatmap } from "pltly/svg/modules"
+import { heatmap, pan } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { type Align, alignedOn, anchorCol, type Bin, type Cell, colIn, gridCells, type HolidayCol, monthSpans, monthTicks, type Norm, numCols, type Series } from "./data"
@@ -14,7 +14,11 @@ import css from "./DaysHeatmap.module.scss"
 
 const { ceil, floor, log2, max, min, round } = Math
 
-const MODULES = [heatmap]
+// `pan`: zooming the days (x) in the plot, not the page: a box dragged with the mouse, two fingers' pinch
+const MODULES = [heatmap, pan]
+// Touch: one finger dragged sideways moves the hover (it stays on lift), a vertical swipe scrolls the page, two fingers
+// pinch the days; a double tap or click shows them all again
+const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
 
 type Scale = [number, string][]
 
@@ -329,6 +333,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "closest",
+            // A box dragged across the days zooms to them (the years stay)
+            dragmode: "zoom",
             showlegend: true,
             // Each day's item stands over its column. Its swatch shows or hides its marks; its label lines the rows up
             // on it (`onLegendItem`).
@@ -352,6 +358,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             },
             yaxis: {
                 range: [years[0] - 0.5, years[years.length - 1] + 0.5],
+                fixedrange: true,
                 dtick: years.length > 16 ? 2 : 1,
                 showgrid: false,
                 zeroline: false,
@@ -375,7 +382,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     return <div ref={ref} className={css.heatmap}>
         <PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo
             hiddenTraces={hiddenTraces} onHiddenTracesChange={onHiddenTracesChange} onLegendItem={onLegendItem} legendTip={legendTip}
-            onColorbarHover={setPicked} colorbarLabel={colorbarLabel} />
+            onColorbarHover={setPicked} colorbarLabel={colorbarLabel} config={CONFIG} />
         {/* One line, always there, so nothing below moves as it changes */}
         <p className={css.picked} aria-live="polite">
             {picked
