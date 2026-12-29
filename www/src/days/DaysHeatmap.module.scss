@@ -1,6 +1,6 @@
-// A legend item's swatch and label each do something on click (mark the day; line the rows up on it): the one under
-// the pointer is highlighted.
-.heatmap :global(.pltly-legend-hit:hover) {
+// A legend item's label lines the rows up on its day (`onLegendItem`), so it's tinted like the swatch pltly tints
+// itself, while pltly says it's hovered (a finger: only while it's down)
+.heatmap :global(.pltly-legend-label-hit.pltly-legend-hit--hover) {
   fill: currentColor;
   fill-opacity: 0.14;
   rx: 3px;

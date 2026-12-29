@@ -32,8 +32,9 @@ test('holiday legend: swatches mark, labels line rows up, "Show all" / "Hide all
 
   await click(page, 'Thanksgiving', 'label')
   await expect.poll(() => state(page)).toEqual({
-    // Lined up on Thanksgiving, DST ends' median column is a little left of Halloween's
-    items: ['Hide all', ...days(['Memorial Day', 'DST ends'], ['DST begins', 'Memorial Day', 'Labor Day', 'DST ends', 'Halloween', 'Thanksgiving'])],
+    // Lined up on Thanksgiving, DST ends' column moves a little left of Halloween's, but the items keep the tiers
+    // they had by date (pltly's stable tiers), so the strip doesn't reshuffle
+    items: ['Hide all', ...days(['Memorial Day', 'DST ends'])],
     query: '?mk=dst-end,memorial&a=thanksgiving',
   })
 
