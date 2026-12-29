@@ -60,8 +60,8 @@
     "remark-gfm": "^4.0.1",
     "sass": "^1",
     "strftime": "^0.10.2",
-    "tk-multi-select": "github:hudcostreets/tk#ecd52aeb852592985058aa4b3ac95d7495c1bd85&path:/js/packages/tk-multi-select",
-    "tk-toggle": "github:hudcostreets/tk#ecd52aeb852592985058aa4b3ac95d7495c1bd85&path:/js/packages/tk-toggle",
+    "tk-multi-select": "github:hudcostreets/tk#4a4261be3f0460f273a9334ce2c5530826400692&path:/js/packages/tk-multi-select",
+    "tk-toggle": "github:hudcostreets/tk#4a4261be3f0460f273a9334ce2c5530826400692&path:/js/packages/tk-toggle",
     "use-kbd": "^0.12.0",
     "use-prms": "https://github.com/runsascoded/use-prms#e9f360bfc7211bf51e75485f9c241d658a0b9711",
     "use-session-storage-state": "^18.2.0"
