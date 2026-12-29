@@ -12,7 +12,7 @@ import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeCheckli
 import ctl from "@/src/njdot/controls.module.css"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES } from "@/src/days/DaysHeatmap"
+import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICK_LABELS, PICKS } from "@/src/days/DaysHeatmap"
 import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
@@ -45,6 +45,8 @@ export default function DaysPage() {
     // Lined up on a holiday: months or weeks from it on the x-axis
     const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
     const [palette, setPalette] = useUrlState("pal", enumParam<Palette>("heat", PALETTES))
+    // What hovering the colorbar picks out
+    const [pick, setPick] = useUrlState("cbp", enumParam<Pick>("near", PICKS))
     // Where rows don't line up by date, a line on each row where its months start
     const [monthLines, setMonthLines] = useUrlState("ml", enumParam<"off" | "rows">("off", ["off", "rows"]))
     const jagged = align !== "date" && !(anchor && axis === "weeks")
@@ -82,6 +84,7 @@ export default function DaysPage() {
                 <Radios label="Time of day" name="hours" choice={hoursKey} cb={setHours} options={HOURS.map(h => ({ label: hoursLabel(h), data: h.key }))} />
                 <Radios label="Color" name="norm" choice={norm} cb={setNorm} options={NORMS.map(n => ({ label: NORM_LABELS[n], data: n }))} />
                 <Radios label="Palette" name="pal" choice={palette} cb={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ label: PALETTE_LABELS[p], data: p }))} />
+                <Radios label="Color bar picks" name="cbp" choice={pick} cb={setPick} options={PICKS.map(p => ({ label: PICK_LABELS[p], data: p }))} />
                 <Radios label="Cells" name="bin" choice={bin} cb={setBin} options={[
                     { label: "Days", data: "day" as const },
                     { label: "Weeks", data: "week" as const },
@@ -114,7 +117,7 @@ export default function DaysPage() {
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
-                series={series} unitLabel={label} align={align} bin={bin} norm={norm} hc={hc} axis={axis} palette={palette} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
+                series={series} unitLabel={label} align={align} bin={bin} norm={norm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
                 marks={marks} setMarks={setMarks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>

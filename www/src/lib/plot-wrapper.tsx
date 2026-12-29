@@ -56,6 +56,11 @@ export type Props = {
     /** Legend items toggled off (controlled), and their changes. */
     hiddenTraces?: SvgBackendProps['hiddenTraces']
     onHiddenTracesChange?: SvgBackendProps['onHiddenTracesChange']
+    /** A heatmap's colorbar under the pointer (or dragged, or stepped with its keys): the value, the values it picks and
+     *  how many cells match; `null` when it ends. */
+    onColorbarHover?: SvgBackendProps['onColorbarHover']
+    /** The colorbar highlight marker's text for a value (and the bar's `aria-valuetext`). */
+    colorbarLabel?: SvgBackendProps['colorbarLabel']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -89,6 +94,8 @@ export default function PlotWrapper({
     legendTip,
     hiddenTraces,
     onHiddenTracesChange,
+    onColorbarHover,
+    colorbarLabel,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -103,6 +110,8 @@ export default function PlotWrapper({
             legendTip={legendTip}
             hiddenTraces={hiddenTraces}
             onHiddenTracesChange={onHiddenTracesChange}
+            onColorbarHover={onColorbarHover}
+            colorbarLabel={colorbarLabel}
             data={data as any}
             layout={fullLayout as any}
             style={{

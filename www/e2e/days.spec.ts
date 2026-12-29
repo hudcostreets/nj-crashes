@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
 
 /** The heatmap's legend: a moving day's swatch shows or hides its marks (`?mk=`), its label lines the rows up on it
  *  (`?a=`), and the last item hides or shows them all. */
@@ -146,4 +146,19 @@ test("the heatmap stays put as its controls and legend change", async ({ page })
     if (now[0] !== at[0] || now[1] !== at[1]) moved.push(`${step}: ${at} → ${now}`)
   }
   expect(moved).toEqual([])
+})
+
+test.describe('on a phone', () => {
+  const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7']
+  test.use(pixel7)
+  test("tapping a swatch doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
+    await page.goto('/days?a=dst-end')
+    await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+    const faded = () => page.locator('svg.pltly-svg').first().evaluate(svg =>
+      [...svg.querySelectorAll('g[class*=shapes] path')].filter(p => Number(p.getAttribute('opacity') ?? 1) < 0.5).length)
+    await legend(page).locator('g.pltly-legend-item[data-name="DST ends"] rect.pltly-legend-swatch-hit').tap()
+    await expect.poll(() => new URL(page.url()).searchParams.get('mk')).toBe('dst-start,halloween,thanksgiving')
+    expect(await faded()).toBe(0)
+  })
 })

@@ -1,9 +1,9 @@
 /** Days × years: a row per year, a column per day (or week) of the year, colored by a daily series' value, or by its
  *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
  *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
-import { useContainerWidth } from "pltly/react/svg"
+import { type ColorbarHoverEvent, useContainerWidth } from "pltly/react/svg"
 import type { LegendTipFn } from "pltly/interaction"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -58,12 +58,20 @@ const RATIO_TICKS: [number, string][] = [[0.5, "½×"], [2 / 3, "⅔×"], [1, "1
 export const fmtVal = (v: number) =>
     v >= 100 ? round(v).toLocaleString() : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3)
 
+/** "1.5×", "0.67×" */
+const fmtRatio = (r: number) => `${r >= 10 ? round(r) : r.toPrecision(2)}×`
+
 const pctVs = (r: number) => `${r >= 1 ? "+" : "−"}${round(Math.abs(r - 1) * 100)}%`
 
 export const NORM_BASE_LABEL: Record<Exclude<Norm, "count">, string> = {
     year: "its year's average",
     local: "the same weekdays, 4 weeks either side",
 }
+
+/** What a value on the colorbar picks out (the rest fade): the cells near it, at or above it, or at or below it. */
+export type Pick = "near" | "above" | "below"
+export const PICKS: Pick[] = ["near", "above", "below"]
+export const PICK_LABELS: Record<Pick, string> = { near: "Near a value", above: "At or above", below: "At or below" }
 
 export type DaysAxis = "months" | "weeks"
 export const DAYS_AXES: DaysAxis[] = ["months", "weeks"]
@@ -96,6 +104,8 @@ export type DaysHeatmapProps = {
     isDark: boolean
     colors: PlotColors
     rowPx?: number
+    /** What hovering the colorbar picks out. */
+    pick?: Pick
 }
 
 /** Where each marked moving day falls: `[key, row year, column, date]`, for every row its date is in (lined up on a
@@ -116,7 +126,10 @@ function markCells(marks: string[], years: number[], align: Align, bin: Bin, hc:
 
 const ALL_DAYS = MOVING_DAYS.map(md => md.key)
 
-export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = "usual", marks, setMarks, hoverMark, setHoverMark, setAlign, axis = "months", palette = "heat", monthLines = false, isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
+/** Whether the main pointer hovers (a mouse; not a finger) */
+const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches
+
+export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = "usual", marks, setMarks, hoverMark, setHoverMark, setAlign, axis = "months", palette = "heat", monthLines = false, isDark, colors, rowPx = 14, pick = "near" }: DaysHeatmapProps) {
     const { ref, width } = useContainerWidth()
     // Narrow: one-letter months (whole names would rotate into the text below), and a thinner colorbar.
     const narrow = width > 0 && width < 700
@@ -134,7 +147,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     )
     const onLegendItem = useCallback(({ legendgroup: key, target, kind }: { legendgroup?: string, target: "swatch" | "label", kind: "click" | "hover" | "unhover" }) => {
         if (!key || !ALL_DAYS.includes(key)) return
-        if (kind === "hover") setHoverMark(key)
+        // Hovering an item fades the other days' marks, with a mouse only: a tap "hovers" too, and nothing unhovers it
+        if (kind === "hover") { if (canHover()) setHoverMark(key) }
         else if (kind === "unhover") setHoverMark(null)
         else if (target === "label") {
             setAlign(anchor?.key === key ? "date" : key)
@@ -206,6 +220,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 thickness: narrow ? 6 : 10,
                 len: 0.9,
                 outlinewidth: 0,
+                highlight: pick,
                 tickfont: { size: 10, color: colors.textColor },
                 ...norm === "count" ? {} : {
                     tickmode: "array" as const,
@@ -214,7 +229,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 },
             },
         } as Partial<Trace>
-    }, [series, years, unitLabel, align, bin, norm, hc, marked, palette, isDark, colors, narrow])
+    }, [series, years, unitLabel, align, bin, norm, hc, marked, palette, isDark, colors, narrow, pick])
 
     const layout = useMemo(() => {
         const ncols = numCols(align, bin, hc)
@@ -346,9 +361,26 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         } as Layout
     }, [years, align, bin, hc, anchor, axis, monthLines, allMarked, itemName, hoverMark, isDark, colors, rowPx, narrow])
 
+    // The colorbar's marker: a count, or a ratio ("1.5×"; ratios color by their log2).
+    const colorbarLabel = useCallback((z: number) => norm === "count" ? fmtVal(z) : fmtRatio(2 ** z), [norm])
+    const [picked, setPicked] = useState<ColorbarHoverEvent | null>(null)
+    const cells = bin === "week" ? "weeks" : "days"
+    const perDay = bin === "week" ? " a day" : ""
+    const range = picked && (() => {
+        const [lo, hi] = picked.range.map(colorbarLabel)
+        return pick === "above" ? `${lo} or more` : pick === "below" ? `${hi} or ${norm === "count" ? "fewer" : "less"}` : `${lo}–${hi}`
+    })()
+
     const data = useMemo(() => [heat] as Trace[], [heat])
     return <div ref={ref} className={css.heatmap}>
         <PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo
-            hiddenTraces={hiddenTraces} onHiddenTracesChange={onHiddenTracesChange} onLegendItem={onLegendItem} legendTip={legendTip} />
+            hiddenTraces={hiddenTraces} onHiddenTracesChange={onHiddenTracesChange} onLegendItem={onLegendItem} legendTip={legendTip}
+            onColorbarHover={setPicked} colorbarLabel={colorbarLabel} />
+        {/* One line, always there, so nothing below moves as it changes */}
+        <p className={css.picked} aria-live="polite">
+            {picked
+                ? <><b>{picked.cells.toLocaleString()}</b> {cells} at {range} {norm === "count" ? `${unitLabel}${perDay}` : NORM_BASE_LABEL[norm]}</>
+                : <>Hover the color bar (or drag along it) to pick out the {cells} at a value.</>}
+        </p>
     </div>
 }

@@ -5,3 +5,13 @@
   fill-opacity: 0.14;
   rx: 3px;
 }
+
+// What the colorbar picks out: one line under the grid
+.picked {
+  margin: 0.2em 0 0.6em;
+  font-size: 0.85em !important;
+  line-height: 1.5;
+  min-height: 1.5em;
+  color: var(--text-secondary);
+  b { color: var(--text-primary); }
+}
