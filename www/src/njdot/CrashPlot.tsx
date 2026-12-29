@@ -14,12 +14,12 @@ import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import {
     YmsRow, YmccsRow, YmccmcsRow, CubeRow,
     MakeOther, MakeUnknown, MakeDefs,
-    Severity, Severities, SeverityLabels, SeverityDefs, SeverityColorsLight, SeverityColorsDark,
-    Condition, Conditions, ConditionLabels, ConditionDefs, ConditionColors,
-    VictimType, VictimTypes, VictimTypeLabels, VictimTypeDefs, VictimTypeColors,
+    Severity, Severities, SeverityLabels, SeverityColorsLight, SeverityColorsDark,
+    Condition, Conditions, ConditionLabels, ConditionColors,
+    VictimType, VictimTypes, VictimTypeLabels, VictimTypeColors,
     Damage, Damages, DamageLabels, DamageDefs, DamageColors,
     Departure, Departures, DepartureLabels, DepartureDefs, DepartureColors,
-    MeasureKind, MeasureKinds, MeasureKindLabels,
+    MeasureKind,
     vtcCol,
     Counties,
     StackBy,
@@ -27,10 +27,11 @@ import {
 } from "./data"
 import { Checklist } from "./Checklist"
 import { Radios } from "./Radios"
+import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeChecklist } from "./MeasureControls"
 import { CountyDropdown } from "./CountyDropdown"
 import { MunicipalityDropdown } from "./MunicipalityDropdown"
 import { MakeDropdown } from "./MakeDropdown"
-import { usePlotColors } from "@/src/hooks/usePlotColors"
+import { themedHoverLabel, usePlotColors } from "@/src/hooks/usePlotColors"
 import { Tooltip as MuiTooltip } from "@/src/tooltip"
 import { ControlsGear } from "@/src/components/ControlsGear"
 import css from "./controls.module.css"
@@ -925,12 +926,7 @@ export default function CrashPlot({
                 font: { color: plotColors.textColor },
             },
             hovermode: 'x unified',
-            hoverlabel: {
-                bgcolor: isDark ? 'rgba(20, 22, 34, 0.98)' : 'rgba(252, 252, 255, 0.98)',
-                bordercolor: plotColors.gridColor,
-                font: { color: plotColors.textColor, size: 13, family: 'system-ui, sans-serif' },
-                align: 'left',
-            },
+            hoverlabel: themedHoverLabel(plotColors, isDark),
             paper_bgcolor: plotColors.paperBg,
             plot_bgcolor: plotColors.plotBg,
             annotations,
@@ -1072,16 +1068,7 @@ export default function CrashPlot({
                     {/* pltly unpins on a click outside the chart (on mouseup, before the click lands). These controls
                         handle a pin themselves (a checklist or Stack By turns it into a filter), so they keep it. */}
                     <div data-pltly-keep-pin style={{ display: 'contents' }}>
-                    <Radios
-                        label="Count"
-                        name="measure"
-                        options={MeasureKinds.map(m => ({
-                            label: MeasureKindLabels[m],
-                            data: m,
-                        }))}
-                        choice={measure}
-                        cb={setMeasure}
-                    />
+                    <MeasureRadios measure={measure} onChange={setMeasure} />
                     <Radios
                         label={pinnedLock ? <Tooltip title={pinnedLock}><span>Stack By 📌</span></Tooltip> : "Stack By"}
                         name="stackBy"
@@ -1145,63 +1132,31 @@ export default function CrashPlot({
                         </div>
                     </div>
                     <div className={css.controlColumn}>
-                        <Checklist
-                            label={<Tooltip title="Crash-level severity (NJTR-1 / AASHTO). Filters which crash rows are included for every measure."><span>Severity</span></Tooltip>}
-                            data={Severities.map(s => ({
-                                name: s,
-                                label: <Tooltip title={SeverityDefs[s]}><span>{SeverityLabels[s]}</span></Tooltip>,
-                                data: s,
-                                checked: pin_severity ? s === pin_severity : severities.includes(s),
-                                // Only show color swatches when stacking by severity
-                                ...(stackBy === 'severity' && { color: SeverityColors[s] }),
-                            }))}
-                            cb={v => { setPinned(null); setSeverities(v) }}
+                        <SeverityChecklist
+                            selected={pin_severity ? [pin_severity] : severities}
+                            colors={stackBy === 'severity' ? SeverityColors : undefined}
+                            onChange={v => { setPinned(null); setSeverities(v) }}
                         />
                         {measure === 'people' && pickers}
                     </div>
                     {measure === 'people' && (
-                        <Checklist
-                            label={<Tooltip title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
-                            data={Conditions.map(c => ({
-                                name: c,
-                                label: <Tooltip title={ConditionDefs[c]}><span>{ConditionLabels[c]}</span></Tooltip>,
-                                data: c,
-                                checked: pin_condition ? c === pin_condition : conditions.includes(c),
-                                ...(stackBy === 'condition' && { color: ConditionColors[c] }),
-                            }))}
-                            cb={v => { setPinned(null); setConditions(v) }}
+                        <ConditionChecklist
+                            selected={pin_condition ? [pin_condition] : conditions}
+                            colors={stackBy === 'condition' ? ConditionColors : undefined}
+                            onChange={v => { setPinned(null); setConditions(v) }}
                         />
                     )}
-                    {(measure === 'people' || measure === 'crashes') && (() => {
-                        const locked = !!filters?.typesActive || makeMode
-                        const lockedText = makeMode
-                            ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this."
-                            : "Locked by the page-level victim-type filter (top nav). Clear it there to edit these checkboxes directly."
-                        const helpText = measure === 'crashes'
-                            ? "Include only crashes involving a person of the selected type(s). Multi-type selections union; a crash matching both driver + pedestrian counts once toward each."
-                            : "Who was involved. Filters the victim-type × condition matrix."
-                        const checklist = (<Checklist
-                            label={
-                                <Tooltip title={locked ? lockedText : helpText}>
-                                    <span>Victim Type{locked ? ' 🔒' : ''}</span>
-                                </Tooltip>
-                            }
-                            data={VictimTypes.map(vt => ({
-                                name: vt,
-                                label: <Tooltip title={VictimTypeDefs[vt]}><span>{VictimTypeLabels[vt]}</span></Tooltip>,
-                                data: vt,
-                                checked: pin_victim_type ? vt === pin_victim_type : effectiveVictimTypes.includes(vt),
-                                disabled: locked,
-                                ...(stackBy === 'victim_type' && { color: VictimTypeColors[vt] }),
-                            }))}
-                            cb={v => { setPinned(null); setVictimTypes(v) }}
-                        />)
-                        return locked ? (
-                            <Tooltip title={lockedText}>
-                                <div style={{ opacity: 0.55, cursor: 'not-allowed' }}>{checklist}</div>
-                            </Tooltip>
-                        ) : checklist
-                    })()}
+                    {measure !== 'vehicles' && (
+                        <VictimTypeChecklist
+                            measure={measure}
+                            selected={pin_victim_type ? [pin_victim_type] : effectiveVictimTypes}
+                            colors={stackBy === 'victim_type' ? VictimTypeColors : undefined}
+                            locked={makeMode
+                                ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this."
+                                : filters?.typesActive ? "Locked by the page-level victim-type filter (top nav). Clear it there to edit these checkboxes directly." : undefined}
+                            onChange={v => { setPinned(null); setVictimTypes(v) }}
+                        />
+                    )}
                     {measure === 'vehicles' && (
                         <Checklist
                             label={<Tooltip title={makeMode ? "Can't be combined with a Make filter or stack yet: the make counts aren't broken down by this." : "Per-vehicle Extent of Damage (NJTR-1). Only captured 2017+; pre-2017 vehicles all land in Unknown."}><span style={makeMode ? { opacity: 0.55 } : undefined}>Damage</span></Tooltip>}
