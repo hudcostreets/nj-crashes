@@ -155,15 +155,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     const ncolsNow = numCols(align, bin, hc)
     const [xrCols, setXrCols] = useState(ncolsNow)
     if (xrCols !== ncolsNow) { setXrCols(ncolsNow); setXr(null) }
-    // Kept inside the grid: a pan stops at its first and last columns, and zooming out past them shows it all
-    const onXRangeChange = useCallback((r: [number, number] | [Date, Date] | null) => {
-        if (!r) return setXr(null)
-        const lo = -0.5, hi = ncolsNow - 0.5
-        const w = +r[1] - +r[0]
-        if (w >= hi - lo) return setXr(null)
-        const a = Math.min(Math.max(+r[0], lo), hi - w)
-        setXr([a, a + w])
-    }, [ncolsNow])
+    // (pltly keeps it inside the grid: `xaxis.minallowed` / `maxallowed`)
+    const onXRangeChange = useCallback((r: [number, number] | [Date, Date] | null) => setXr(r && [+r[0], +r[1]]), [])
     const years = useMemo(() => Array.from({ length: series.y1 - series.y0 + 1 }, (_, i) => series.y0 + i), [series])
     // Where each moving day falls: named in its cells' readouts, and marked (when `marks`) with its legend item over
     // its median column. Unmarked, each day's first line is still drawn, invisible, as its legend item.
@@ -380,6 +373,9 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             legend: { placement: "x", x: 0, xanchor: "left", font: { size: 12 } },
             xaxis: {
                 range: [-0.5, ncols - 0.5],
+                // Pans and pinches stop at the grid's first and last columns
+                minallowed: -0.5,
+                maxallowed: ncols - 0.5,
                 tickmode: "array",
                 tickvals,
                 ticktext,

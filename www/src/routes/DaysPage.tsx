@@ -65,9 +65,13 @@ export default function DaysPage() {
     const { isDark } = useTheme()
     const colors = usePlotColors()
 
-    const { data: rows, loading, error } = useParquet<DayRow>(dayFile(q))
-    const series = useMemo(() => rows ? dailySeries(rows, q) : null, [rows, q])
-    const label = unitLabel(q)
+    // While another file loads (a new count, say), the charts keep the last one's, with the query it was loaded for
+    const file = dayFile(q)
+    const { data: rows, dataUrl, loading, error } = useParquet<DayRow>(file, undefined, { keepPrevious: true })
+    const [shownQ, setShownQ] = useState(q)
+    if (rows && dataUrl === file && shownQ !== q) setShownQ(q)
+    const series = useMemo(() => rows ? dailySeries(rows, shownQ) : null, [rows, shownQ])
+    const label = unitLabel(shownQ)
 
     return (
         <div className={css.page}>
@@ -148,7 +152,7 @@ export default function DaysPage() {
                     </div>
             </div>
             {error && <p className={css.error}>{error}</p>}
-            {loading && <p className={css.note}>Loading…</p>}
+            {loading && !rows && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
                 series={series} unitLabel={label} align={align} bin={bin} norm={heatNorm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
                 marks={marks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
@@ -186,7 +190,7 @@ export default function DaysPage() {
                 <Toggle legend="Years" value={era} onChange={setEra} options={(["2007", "2001", "all"] as Era[]).map(e => ({ value: e, label: ERA_LABELS[e] }))} />
                 <Toggle legend="By" value={dstUnit} onChange={setDstUnit} options={(["week", "day"] as DstUnit[]).map(u => ({ value: u, label: DST_UNIT_LABELS[u] }))} />
             </div>
-            {rows && <DstPlot rows={rows} q={q} which={dst} era={era} unit={dstUnit} isDark={isDark} colors={colors} />}
+            {rows && <DstPlot rows={rows} q={shownQ} which={dst} era={era} unit={dstUnit} isDark={isDark} colors={colors} />}
 
             <h2 id="halloween">Around Halloween</h2>
             <p>
