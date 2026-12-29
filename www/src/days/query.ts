@@ -1,6 +1,6 @@
 /** The day views' shared filter, in the URL, and how to name what it counts. */
 import { useMemo } from "react"
-import { defStringParam, enumParam, stringsParam, useUrlState } from "use-prms"
+import { defStringParam, enumParam, useUrlState } from "use-prms"
 import {
     type Condition, Conditions, type MeasureKind, MeasureKinds, type Severity, Severities, type VictimType, VictimTypes,
 } from "@/src/njdot/data"
@@ -48,8 +48,6 @@ export function useDayQuery() {
     }
 }
 
-/** The holidays marked on each row (`?mk=`): none, until picked in the legend */
-export const marksParam = stringsParam([], ",")
 
 const or = (xs: string[]) => xs.length < 3 ? xs.join(" or ") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`
 

@@ -63,6 +63,15 @@ export type Props = {
     colorbarLabel?: SvgBackendProps['colorbarLabel']
     /** Touch (`touch: 'scrub'`, …), the wheel, double-clicks: see pltly's `SvgConfig`. */
     config?: SvgBackendProps['config']
+    /** Buttons on each legend item, in place of its swatch (an eye toggling it, an app's action): pltly's `LegendButtons`. */
+    legendButtons?: SvgBackendProps['legendButtons']
+    /** Where the hover readout goes: a box over the chart, a dock under it, or each where it suits (`'auto'`: the dock
+     *  without a mouse); and the dock's options. */
+    hover?: SvgBackendProps['hover']
+    dock?: SvgBackendProps['dock']
+    /** The x range shown (`null`: all of it), and the range a pan, zoom or double-click asks for. */
+    xRange?: SvgBackendProps['xRange']
+    onXRangeChange?: SvgBackendProps['onXRangeChange']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -99,6 +108,11 @@ export default function PlotWrapper({
     onColorbarHover,
     colorbarLabel,
     config,
+    legendButtons,
+    hover,
+    dock,
+    xRange,
+    onXRangeChange,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -116,6 +130,11 @@ export default function PlotWrapper({
             onColorbarHover={onColorbarHover}
             colorbarLabel={colorbarLabel}
             config={config}
+            legendButtons={legendButtons}
+            hover={hover}
+            dock={dock}
+            xRange={xRange}
+            onXRangeChange={onXRangeChange}
             data={data as any}
             layout={fullLayout as any}
             style={{

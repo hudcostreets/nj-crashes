@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
-import { defStringParam, enumParam, useUrlState } from "use-prms"
+import { boolParam, defStringParam, enumParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
@@ -11,6 +11,7 @@ import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "
 import { MeasureKindDefs } from "@/src/njdot/data"
 import { Toggle } from "@/src/lib/Toggle"
 import { MoreSettings } from "@/src/days/MoreSettings"
+import { MarksToggle } from "@/src/days/MarksToggle"
 import { CrashIcon, DaysIcon, PeopleIcon, VehicleIcon, WeeksIcon } from "@/src/days/controlIcons"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
@@ -19,7 +20,7 @@ import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Swit
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
 } from "@/src/days/HalloweenPlot"
-import { DEFAULT_CONDS, HOURS, hoursLabel, marksParam, unitLabel, useDayQuery } from "@/src/days/query"
+import { DEFAULT_CONDS, HOURS, hoursLabel, unitLabel, useDayQuery } from "@/src/days/query"
 import css from "./DaysPage.module.scss"
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -44,7 +45,7 @@ export default function DaysPage() {
     const anchor = alignedOn(align)
     // Lined up on a holiday: its column where it usually falls (rows about Jan–Dec), or in the middle
     const [hc, setHc] = useUrlState("hc", enumParam<HolidayCol>("usual", HOLIDAY_COLS))
-    const [marks, setMarks] = useUrlState("mk", marksParam)
+    const [marks, setMarks] = useUrlState("mk", boolParam)
     // Lined up on a holiday: months or weeks from it on the x-axis
     const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
     const [palette, setPalette] = useUrlState("pal", enumParam<Palette>("heat", PALETTES))
@@ -110,9 +111,12 @@ export default function DaysPage() {
                 <Toggle legend="Color" value={norm} onChange={setNorm} options={NORMS.map(n => ({ value: n, label: NORM_LABELS[n], tip: NORM_TIPS[n] }))} />
             </div>
 
-            {/* The chart's title, and its own settings ("More") at its right */}
+            {/* The chart's title, and at its right the holidays' marks (on or off) and its own settings ("More") */}
             <div className={css.chartHead}>
-                <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
+                {/* One title whatever the cells (a longer one would wrap beside the buttons, moving the chart) */}
+                <h2>{cap(label)} per day</h2>
+                    <div className={css.chartButtons}>
+                        <MarksToggle on={marks} set={setMarks} />
                     <MoreSettings>
                         <Field label="Palette">
                             <Toggle aria-label="Palette" value={palette} onChange={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ value: p, label: PALETTE_LABELS[p] }))} />
@@ -139,14 +143,16 @@ export default function DaysPage() {
                             ]} />
                         </Field>
                     </MoreSettings>
+                    </div>
             </div>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
                 series={series} unitLabel={label} align={align} bin={bin} norm={norm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
-                marks={marks} setMarks={setMarks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
+                marks={marks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>
+                {bin === "week" && <>Each cell is a week (Sunday to Saturday): its average per day. </>}
                 {norm === "local" && <>Colored by each {bin}'s ratio to the same weekdays in the 4 weeks before and after it: that takes out the weekly cycle and most of the seasonal one, so a day that stands out from its neighbors shows. </>}
                 {norm === "year" && <>Colored by each {bin}'s ratio to its year's average per day. </>}
                 {norm === "count" && <>The color scale stops at the busiest 0.5% of {bin}s. </>}
@@ -158,7 +164,7 @@ export default function DaysPage() {
                 </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
-                Above the grid, each holiday stands over its usual column: its swatch marks it on each row (a line either side of its day); its name lines the rows up on it.
+                Above the grid, each holiday stands over its usual column; a click lines the rows up on it (again: back to dates). The eye marks them all on each row: a line either side of each one's day.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>
 

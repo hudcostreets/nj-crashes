@@ -1,9 +1,15 @@
-// A legend item's label lines the rows up on its day (`onLegendItem`), so it's tinted like the swatch pltly tints
-// itself, while pltly says it's hovered (a finger: only while it's down)
-.heatmap :global(.pltly-legend-label-hit.pltly-legend-hit--hover) {
-  fill: currentColor;
-  fill-opacity: 0.14;
-  rx: 3px;
+// The legend's names in the secondary text color; the one the rows line up on (its align icon pressed) in the primary,
+// as a highlighted item elsewhere (a color, so its width, and the strip's tiers, don't change)
+.heatmap :global(g.pltly-legend-item text) {
+  fill: var(--text-secondary) !important;
+}
+.heatmap :global(g.pltly-legend-item:has(g.pltly-legend-button[aria-pressed="true"]) text) {
+  fill: var(--text-primary) !important;
+}
+
+// The dock's comparison: the day under a scrubbing finger, under the pinned one
+.vs {
+  color: var(--text-secondary);
 }
 
 // What the colorbar picks out: one line under the grid

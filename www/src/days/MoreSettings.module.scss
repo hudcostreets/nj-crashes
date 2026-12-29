@@ -10,7 +10,16 @@
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   &:hover { background: color-mix(in srgb, var(--text-primary) 8%, var(--input-bg)); }
+  // A toggle's on state, as tk-toggle's
+  &[aria-pressed="true"] {
+    color: var(--tk-tg-on-fg);
+    background: var(--tk-tg-on-bg);
+    border-color: var(--tk-tg-on-border);
+  }
 }
 
 // MUI's paper, in the site's theme

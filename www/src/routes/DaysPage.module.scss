@@ -33,6 +33,13 @@
   h2 { margin: 0 !important; flex: 1; min-width: 0; }
 }
 
+// The heatmap's buttons, at its title's right
+.chartButtons {
+  display: flex;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+
 // A select with its name before it ("Align")
 .inline {
   display: inline-flex;
