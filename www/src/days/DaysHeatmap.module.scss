@@ -1,0 +1,7 @@
+// A legend item's swatch and label each do something on click (mark the day; line the rows up on it): the one under
+// the pointer is highlighted.
+.heatmap :global(.pltly-legend-hit:hover) {
+  fill: currentColor;
+  fill-opacity: 0.14;
+  rx: 3px;
+}

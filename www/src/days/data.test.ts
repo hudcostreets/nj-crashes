@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { baseline, colIn, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
-import { dstEnd, epochDay, fromEpochDay, thanksgiving } from "./dates"
+import { anchorCol, baseline, colIn, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
+import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
 const Q: DayQuery = { measure: "crashes", sev: ["f", "i", "p"], types: ALL, conds: [], hours: [0, 24] }
@@ -111,28 +111,60 @@ describe("gridCells on a moving day", () => {
     }
     const s = dailySeries(rows, Q)!
 
-    it("puts each year's date in the middle column", () => {
-        const [r19, r20] = gridCells(s, "dst-end", "day", "count")
+    it("in the middle: puts each year's date in the middle column", () => {
+        const [r19, r20] = gridCells(s, "dst-end", "day", "count", "middle")
         expect([r19.length, r19[182]?.value, r20[182]?.value, r19[181]?.value]).toEqual([365, 11, 11, 1])
         expect([r19[182]!.e0, r20[182]!.e0]).toEqual([dstEnd(2019), dstEnd(2020)])
         // 2020's row runs past the series' end (May 2021): those columns are empty.
         expect([r20[364], r19[364]?.value]).toEqual([null, 1])
     })
 
-    it("bins weeks from the week of the date", () => {
-        const [r19] = gridCells(s, "dst-end", "week", "count")
+    it("in the middle: bins weeks from the week of the date", () => {
+        const [r19] = gridCells(s, "dst-end", "week", "count", "middle")
         expect([r19.length, r19[26]?.e0, r19[26]?.value, r19[25]?.value]).toEqual([53, dstEnd(2019), 17 / 7, 1])
     })
 
     it("finds other days' columns in a row", () => {
         // Thanksgiving 2019 (Nov 28) is 25 days after DST ended (Nov 3); Thanksgiving 2018 isn't in 2019's row.
         expect([
+            colIn(thanksgiving(2019), 2019, "dst-end", "day", "middle"),
+            colIn(thanksgiving(2018), 2019, "dst-end", "day", "middle"),
+            colIn(thanksgiving(2019), 2019, "dst-end", "week", "middle"),
             colIn(thanksgiving(2019), 2019, "dst-end", "day"),
-            colIn(thanksgiving(2018), 2019, "dst-end", "day"),
-            colIn(thanksgiving(2019), 2019, "dst-end", "week"),
             colIn(thanksgiving(2019), 2019, "date", "day"),
             colIn(thanksgiving(2019), 2020, "date", "day"),
-        ]).toEqual([182 + 25, null, 26 + 3, 332, null])
+        ]).toEqual([182 + 25, null, 26 + 3, 306 + 25, 332, null])
+    })
+
+    it("where it usually falls: each year's date in its usual column, rows about Jan–Dec", () => {
+        const [r19, r20] = gridCells(s, "dst-end", "day", "count")
+        expect([r19.length, r19[306]?.value, r20[306]?.value, r19[305]?.value]).toEqual([366, 11, 11, 1])
+        // Nov 3 is day 306 of 2019 (from 0), so 2019's row starts on Jan 1; Nov 1 is day 305 of 2020, so its row starts
+        // on Dec 31, 2019.
+        expect([r19[0]!.e0, r20[0]!.e0, r19[306]!.e0, r20[306]!.e0]).toEqual([
+            epochDay(2019, 1, 1), epochDay(2019, 12, 31), dstEnd(2019), dstEnd(2020),
+        ])
+    })
+
+    it("where it usually falls, by week: its week in its usual column", () => {
+        const [r19] = gridCells(s, "dst-end", "week", "count")
+        expect([r19.length, r19[44]?.e0, r19[44]?.value, r19[43]?.value]).toEqual([53, dstEnd(2019), 17 / 7, 1])
+    })
+})
+
+describe("anchorCol", () => {
+    it("is each moving day's median day of the year (from 0) over 2001–2028, or its week's column by weekday", () => {
+        expect(MOVING_DAYS.map(md => [md.key, anchorCol(md, "day"), anchorCol(md, "week")])).toEqual([
+            ["dst-end", 306, 44],
+            ["dst-start", 70, 10],
+            ["halloween", 303, 43],
+            ["thanksgiving", 328, 47],
+            ["memorial", 147, 21],
+            ["labor", 246, 35],
+        ])
+    })
+    it("in the middle: the half year either side", () => {
+        expect([anchorCol(MOVING_DAYS[0], "day", "middle"), anchorCol(MOVING_DAYS[0], "week", "middle")]).toEqual([182, 26])
     })
 })
 
@@ -192,21 +224,27 @@ describe("ratiosAround", () => {
 describe("monthTicks", () => {
     const years = Array.from({ length: 25 }, (_, i) => 2001 + i)
     it("lined up on Memorial Day (column 182), by day: each month where its 15th falls in the middle year (May 28's)", () => {
-        expect(monthTicks(years, "memorial", "day")).toEqual([
+        expect(monthTicks(years, "memorial", "day", "middle")).toEqual([
             [18, "Dec"], [49, "Jan"], [80, "Feb"], [108, "Mar"], [139, "Apr"], [169, "May"],
             [200, "Jun"], [230, "Jul"], [261, "Aug"], [292, "Sep"], [322, "Oct"], [353, "Nov"],
         ])
     })
     it("by week", () => {
-        expect(monthTicks(years, "memorial", "week")).toEqual([
+        expect(monthTicks(years, "memorial", "week", "middle")).toEqual([
             [2, "Dec"], [7, "Jan"], [11, "Feb"], [15, "Mar"], [20, "Apr"], [24, "May"],
             [28, "Jun"], [33, "Jul"], [37, "Aug"], [41, "Sep"], [46, "Oct"], [50, "Nov"],
         ])
     })
     it("lined up on Halloween, a date: Oct 15 is 16 days before it", () => {
-        expect(monthTicks(years, "halloween", "day")).toEqual([
+        expect(monthTicks(years, "halloween", "day", "middle")).toEqual([
             [13, "May"], [44, "Jun"], [74, "Jul"], [105, "Aug"], [136, "Sep"], [166, "Oct"],
             [197, "Nov"], [227, "Dec"], [258, "Jan"], [289, "Feb"], [317, "Mar"], [348, "Apr"],
+        ])
+    })
+    it("lined up on Thanksgiving where it usually falls: Jan–Dec, each at its 15th's day of a common year", () => {
+        expect(monthTicks(years, "thanksgiving", "day")).toEqual([
+            [14, "Jan"], [45, "Feb"], [73, "Mar"], [104, "Apr"], [134, "May"], [165, "Jun"],
+            [195, "Jul"], [226, "Aug"], [257, "Sep"], [287, "Oct"], [318, "Nov"], [348, "Dec"],
         ])
     })
 })
@@ -253,8 +291,16 @@ describe("monthSpans", () => {
         ])
     })
     it("lined up on Thanksgiving, by week: within a week either side", () => {
-        const spans = monthSpans(years, "thanksgiving", "week")
+        const spans = monthSpans(years, "thanksgiving", "week", "middle")
         expect(spans.map(([, , m]) => m)).toEqual(["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"])
         expect(spans.map(([a, b]) => b - a).every(w => w > 0 && w <= 1)).toBe(true)
+    })
+    it("lined up on Thanksgiving where it usually falls, by day: each month's start within a few days of its day of the year, and the next Jan at the end", () => {
+        // Rows start Dec 29 – Jan 5 (Thanksgiving, Nov 22–28, is days 325–332 of its year; its column 328): Feb 1, day 31, is at 26.5–33.5
+        expect(monthSpans(years, "thanksgiving", "day")).toEqual([
+            [26.5, 33.5, "Feb"], [55.5, 61.5, "Mar"], [86.5, 92.5, "Apr"], [116.5, 122.5, "May"], [147.5, 153.5, "Jun"],
+            [177.5, 183.5, "Jul"], [208.5, 214.5, "Aug"], [239.5, 245.5, "Sep"], [269.5, 275.5, "Oct"],
+            [300.5, 306.5, "Nov"], [330.5, 336.5, "Dec"], [361.5, 364.5, "Jan"],
+        ])
     })
 })

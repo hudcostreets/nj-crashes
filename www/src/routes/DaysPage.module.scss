@@ -20,3 +20,16 @@
 }
 
 .error { color: salmon; }
+
+// The "Columns" control's holiday: as wide as its longest name, whichever it shows
+.holiday {
+  font: inherit;
+  font-size: 0.95em;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+:global([data-theme="dark"]) .holiday {
+  color-scheme: dark;
+}

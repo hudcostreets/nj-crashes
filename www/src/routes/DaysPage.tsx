@@ -1,6 +1,6 @@
 /** `/days`: NJDOT crashes by day of the year: a days × years heatmap, the weeks around the DST switches, and the days
  *  around Halloween (`specs/day-of-year-views.md`). Statewide, from the cube's day files (`njdot cube build`). */
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
 import { defStringParam, enumParam, useUrlState } from "use-prms"
@@ -10,7 +10,7 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Radios } from "@/src/njdot/Radios"
 import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeChecklist } from "@/src/njdot/MeasureControls"
 import ctl from "@/src/njdot/controls.module.css"
-import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type Norm, NORMS } from "@/src/days/data"
+import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
 import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES } from "@/src/days/DaysHeatmap"
 import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
@@ -35,6 +35,12 @@ export default function DaysPage() {
     // `date`, `weekday`, or a moving day's key (rows lined up on it)
     const [align, setAlign] = useUrlState("a", defStringParam("date"))
     const anchor = alignedOn(align)
+    // The holiday the "Columns" picker shows: the one the rows line up on, else the last picked
+    const [picked, setHoliday] = useState("thanksgiving")
+    const holiday = anchor?.key ?? picked
+    useEffect(() => { if (anchor) setHoliday(anchor.key) }, [anchor])
+    // Lined up on a holiday: its column where it usually falls (rows about Jan–Dec), or in the middle
+    const [hc, setHc] = useUrlState("hc", enumParam<HolidayCol>("usual", HOLIDAY_COLS))
     const [marks, setMarks] = useUrlState("mk", marksParam)
     // Lined up on a holiday: months or weeks from it on the x-axis
     const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
@@ -66,38 +72,49 @@ export default function DaysPage() {
                 {series && <> {series.y0}–{series.y1}.</>}
             </p>
 
+            {/* Every control is always there (disabled where it doesn't apply), so the chart below doesn't move as they
+                change */}
             <div className={ctl.controlsContent}>
                 <MeasureRadios measure={q.measure} onChange={setMeasure} />
                 <SeverityChecklist selected={q.sev} onChange={setSev} />
-                {q.measure === "people" && <ConditionChecklist selected={q.conds} onChange={setConds} />}
-                {q.measure !== "vehicles" && <VictimTypeChecklist measure={q.measure} selected={q.types} onChange={setTypes} />}
+                <ConditionChecklist selected={q.conds} onChange={setConds} locked={q.measure === "people" ? undefined : "For counting people: how badly they were hurt."} />
+                <VictimTypeChecklist measure={q.measure === "vehicles" ? "crashes" : q.measure} selected={q.types} onChange={setTypes} locked={q.measure === "vehicles" ? "Not for counting vehicles." : undefined} />
                 <Radios label="Time of day" name="hours" choice={hoursKey} cb={setHours} options={HOURS.map(h => ({ label: hoursLabel(h), data: h.key }))} />
                 <Radios label="Color" name="norm" choice={norm} cb={setNorm} options={NORMS.map(n => ({ label: NORM_LABELS[n], data: n }))} />
-                {norm === "count" && <Radios label="Palette" name="pal" choice={palette} cb={setPalette} options={PALETTES.map(p => ({ label: PALETTE_LABELS[p], data: p }))} />}
+                <Radios label="Palette" name="pal" choice={palette} cb={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ label: PALETTE_LABELS[p], data: p }))} />
                 <Radios label="Cells" name="bin" choice={bin} cb={setBin} options={[
                     { label: "Days", data: "day" as const },
                     { label: "Weeks", data: "week" as const },
                 ]} />
-                <Radios label="Columns" name="align" choice={anchor ? "holiday" : align} cb={a => setAlign(a === "holiday" ? marks[0] ?? MOVING_DAYS[0].key : a)} options={[
+                <Radios label="Columns" name="align" choice={anchor ? "holiday" : align} cb={a => setAlign(a === "holiday" ? holiday : a)} options={[
                     { label: "By date", data: "date" },
                     { label: "Weekdays lined up", data: "weekday" },
-                    { label: anchor ? `On ${anchor.label}` : "On a holiday", data: "holiday" },
+                    {
+                        label: <>On{" "}<select className={css.holiday} value={holiday} aria-label="Holiday" onChange={e => { setHoliday(e.target.value); setAlign(e.target.value) }}>
+                            {MOVING_DAYS.map(md => <option key={md.key} value={md.key}>{md.label}</option>)}
+                        </select></>,
+                        data: "holiday",
+                    },
                 ]} />
-                {anchor && <Radios label="x-axis" name="axis" choice={axis} cb={setAxis} options={[
+                <Radios label="Holiday column" name="hc" choice={hc} cb={setHc} disabled={!anchor} options={[
+                    { label: "Where it usually falls (rows Jan–Dec)", data: "usual" as const },
+                    { label: `In the middle (${HALF_WEEKS} weeks either side)`, data: "middle" as const },
+                ]} />
+                <Radios label="x-axis" name="axis" choice={axis} cb={setAxis} disabled={!anchor} options={[
                     { label: "Months", data: "months" as const },
-                    { label: `Weeks from ${anchor.label}`, data: "weeks" as const },
-                ]} />}
-                {jagged && <Radios label="Month lines" name="ml" choice={monthLines} cb={setMonthLines} options={[
+                    { label: "Weeks from the holiday", data: "weeks" as const },
+                ]} />
+                <Radios label="Month lines" name="ml" choice={monthLines} cb={setMonthLines} disabled={!jagged} options={[
                     { label: "Off", data: "off" as const },
                     { label: "On each row", data: "rows" as const },
-                ]} />}
+                ]} />
             </div>
 
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
-                series={series} unitLabel={label} align={align} bin={bin} norm={norm} axis={axis} palette={palette} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
+                series={series} unitLabel={label} align={align} bin={bin} norm={norm} hc={hc} axis={axis} palette={palette} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
                 marks={marks} setMarks={setMarks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>
@@ -105,13 +122,14 @@ export default function DaysPage() {
                 {norm === "year" && <>Colored by each {bin}'s ratio to its year's average per day. </>}
                 {norm === "count" && <>The color scale stops at the busiest 0.5% of {bin}s. </>}
                 {anchor ? <>
-                    Each row is lined up on that year's {anchor.label} (the outlined column), and spans {HALF_WEEKS} weeks either side of it, into the years before and after.
+                    Each row is lined up on that year's {anchor.label}
+                    {hc === "usual" ? <>, in the column where it usually falls, so rows still run about Jan–Dec, each starting a few days before or after Jan 1.</> : <>, and spans {HALF_WEEKS} weeks either side of it, into the years before and after.</>}
                     {anchor.key === "halloween" ? " Halloween is a date, so its weekday moves and weekdays don't line up (the Halloween chart below compares it with the same weekday)." : " It's always the same weekday, so weekdays line up too."}
                     {axis === "months" ? " Month names sit where their middles fall in a typical year; under the grid, a bracket spans the columns where each month starts (a different one on each row). " : " A line every 4 weeks. "}
                 </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
-                Above the grid: a holiday's swatch marks it on each row (a line either side of its day); its name lines the rows up on it.
+                Above the grid, each holiday stands over its usual column: its swatch marks it on each row (a line either side of its day); its name lines the rows up on it.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>
 

@@ -95,12 +95,17 @@ export function baseline(s: Series, a: number, b: number, norm: Exclude<Norm, "c
     return means.length ? means.reduce((x, y) => x + y, 0) / means.length : undefined
 }
 
-/** Columns: dates, weekdays, or a moving day (a `MOVING_DAYS` key): each row then spans the half year either side of
- *  that year's date, so that day is one column. */
+/** Columns: dates, weekdays, or a moving day (a `MOVING_DAYS` key): each row then spans a year around that year's
+ *  date, so that day is one column (`HolidayCol` says which). */
 export type Align = "date" | "weekday" | string
 export type Bin = "day" | "week"
 
-/** Lined up on a moving day: days (weeks) either side of it. */
+/** Lined up on a moving day, its column: where it usually falls (`usual`: each row about Jan–Dec, starting a few days
+ *  earlier or later than Jan 1 as the day moves), or in the middle (`middle`: the half year either side of it). */
+export type HolidayCol = "usual" | "middle"
+export const HOLIDAY_COLS: HolidayCol[] = ["usual", "middle"]
+
+/** Lined up on a moving day in the middle: days (weeks) either side of it. */
 export const HALF_DAYS = 182
 export const HALF_WEEKS = 26
 
@@ -118,35 +123,58 @@ export function colOf(e: number, align: "date" | "weekday", bin: Bin): number {
 }
 
 /** Columns in a row: by date, 366 days (53 weeks, the last of 1 or 2 days); by weekday, 372 (a leap year starting on a
- *  Saturday ends in column 6 + 365), 54 weeks; on a moving day, 365 days (53 weeks: its own, Sunday to Saturday, and
- *  26 either side). */
-export const numCols = (align: Align, bin: Bin) =>
-    alignedOn(align) ? (bin === "week" ? 2 * HALF_WEEKS + 1 : 2 * HALF_DAYS + 1)
+ *  Saturday ends in column 6 + 365), 54 weeks; on a moving day where it usually falls, 366 days (53 weeks); in the
+ *  middle, 365 days (53 weeks: its own, Sunday to Saturday, and 26 either side). */
+export const numCols = (align: Align, bin: Bin, hc: HolidayCol = "usual") =>
+    alignedOn(align) ? (hc === "usual" ? (bin === "week" ? 53 : 366) : bin === "week" ? 2 * HALF_WEEKS + 1 : 2 * HALF_DAYS + 1)
         : align === "date" ? (bin === "week" ? 53 : 366) : (bin === "week" ? 54 : 372)
 
-/** Row `y`'s first day, on a moving day: `HALF_DAYS` before it, or the Sunday `HALF_WEEKS` before its week's. */
-function rowStart(md: MovingDay, y: number, bin: Bin): number {
-    const a = md.date(y)
-    return bin === "day" ? a - HALF_DAYS : a - weekday(a) - 7 * HALF_WEEKS
+/** Years a moving day's usual column is taken over: 28 is a whole cycle of weekdays and leap years. */
+const USUAL_YEARS = Array.from({ length: 28 }, (_, i) => 2001 + i)
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[floor(xs.length / 2)]
+
+/** A moving day's column: by day, its usual day of the year (the median, over `USUAL_YEARS`, of days since Jan 1:
+ *  Thanksgiving's is 328, Nov 25 in a common year); by week, its week's usual column by weekday (`weekCol` / 7);
+ *  or the middle (`HALF_DAYS` / `HALF_WEEKS`). */
+export function anchorCol(md: MovingDay, bin: Bin, hc: HolidayCol = "usual"): number {
+    if (hc === "middle") return bin === "week" ? HALF_WEEKS : HALF_DAYS
+    const k = `${md.key}:${bin}`
+    let c = usualCols.get(k)
+    if (c === undefined) {
+        c = median(USUAL_YEARS.map(y => {
+            const a = md.date(y)
+            return bin === "week" ? floor(weekCol(a) / 7) : a - epochDay(y, 1, 1)
+        }))
+        usualCols.set(k, c)
+    }
+    return c
+}
+const usualCols = new Map<string, number>()
+
+/** Row `y`'s first day, on a moving day: `anchorCol` days before it, or the Sunday `anchorCol` weeks before its
+ *  week's. */
+function rowStart(md: MovingDay, y: number, bin: Bin, hc: HolidayCol): number {
+    const a = md.date(y), c = anchorCol(md, bin, hc)
+    return bin === "day" ? a - c : a - weekday(a) - 7 * c
 }
 
 /** Day `e`'s column in year `y`'s row, or `null` if it's not in that row. */
-export function colIn(e: number, y: number, align: Align, bin: Bin): number | null {
+export function colIn(e: number, y: number, align: Align, bin: Bin, hc: HolidayCol = "usual"): number | null {
     const md = alignedOn(align)
     if (!md) return fromEpochDay(e).y === y ? colOf(e, align as "date" | "weekday", bin) : null
-    const i = e - rowStart(md, y, bin)
+    const i = e - rowStart(md, y, bin, hc)
     const c = bin === "week" ? floor(i / 7) : i
-    return i >= 0 && c < numCols(align, bin) ? c : null
+    return i >= 0 && c < numCols(align, bin, hc) ? c : null
 }
 
 /** Lined up on a moving day: a tick per month, `[column, "Jan"]`, where its 15th falls on the middle row (of the rows
  *  it's in; a month in fewer than half the rows gets none), in column order. */
-export function monthTicks(years: number[], align: Align, bin: Bin): [number, string][] {
+export function monthTicks(years: number[], align: Align, bin: Bin, hc: HolidayCol = "usual"): [number, string][] {
     const ticks: [number, string][] = []
     for (const off of [-1, 0, 1]) {
         for (let m = 1; m <= 12; m++) {
             const cols = years
-                .map(y => colIn(epochDay(y + off, m, 15), y, align, bin))
+                .map(y => colIn(epochDay(y + off, m, 15), y, align, bin, hc))
                 .filter((c): c is number => c !== null)
                 .sort((a, b) => a - b)
             if (cols.length * 2 >= years.length) ticks.push([cols[floor(cols.length / 2)], MONTHS[m - 1]])
@@ -157,15 +185,15 @@ export function monthTicks(years: number[], align: Align, bin: Bin): [number, st
 
 /** Where day `e` starts in year `y`'s row, in columns (its cell's left edge; by week, part way into its week: a
  *  Wednesday 3/7 of the way), or `null` if it's not in that row. */
-export function dayX(e: number, y: number, align: Align, bin: Bin): number | null {
+export function dayX(e: number, y: number, align: Align, bin: Bin, hc: HolidayCol = "usual"): number | null {
     if (bin === "day") {
-        const c = colIn(e, y, align, bin)
+        const c = colIn(e, y, align, bin, hc)
         return c === null ? null : c - 0.5
     }
     const md = alignedOn(align)
     if (md) {
-        const i = e - rowStart(md, y, bin)
-        return i >= 0 && i < 7 * numCols(align, bin) ? i / 7 - 0.5 : null
+        const i = e - rowStart(md, y, bin, hc)
+        return i >= 0 && i < 7 * numCols(align, bin, hc) ? i / 7 - 0.5 : null
     }
     const { y: ey, m, d } = fromEpochDay(e)
     if (ey !== y) return null
@@ -175,13 +203,13 @@ export function dayX(e: number, y: number, align: Align, bin: Bin): number | nul
 /** Where each month starts, `[from, to, "Mar"]`: the span of the rows' column edges its 1st falls on (a month starting
  *  in fewer than half the rows gets none, and a row's own first day isn't a month's start), in column order. By date,
  *  each span is a single edge. */
-export function monthSpans(years: number[], align: Align, bin: Bin): [number, number, string][] {
+export function monthSpans(years: number[], align: Align, bin: Bin, hc: HolidayCol = "usual"): [number, number, string][] {
     const anchored = !!alignedOn(align)
     const spans: [number, number, string][] = []
     for (const off of anchored ? [-1, 0, 1] : [0]) {
         for (let m = anchored ? 1 : 2; m <= 12; m++) {
             const xs = years
-                .map(y => dayX(epochDay(y + off, m, 1), y, align, bin))
+                .map(y => dayX(epochDay(y + off, m, 1), y, align, bin, hc))
                 .filter((x): x is number => x !== null && x > -0.5)
             if (xs.length && xs.length * 2 >= years.length) spans.push([min(...xs), max(...xs), MONTHS[m - 1]])
         }
@@ -190,10 +218,10 @@ export function monthSpans(years: number[], align: Align, bin: Bin): [number, nu
 }
 
 /** Year `y`'s row: its days and their columns. */
-export function rowDays(y: number, align: Align, bin: Bin): [number, number][] {
+export function rowDays(y: number, align: Align, bin: Bin, hc: HolidayCol = "usual"): [number, number][] {
     const md = alignedOn(align)
     if (md) {
-        const e0 = rowStart(md, y, bin), n = bin === "week" ? 7 * numCols(align, bin) : numCols(align, bin)
+        const e0 = rowStart(md, y, bin, hc), n = bin === "week" ? 7 * numCols(align, bin, hc) : numCols(align, bin, hc)
         return Array.from({ length: n }, (_, i) => [e0 + i, bin === "week" ? floor(i / 7) : i])
     }
     const jan1 = epochDay(y, 1, 1)
@@ -202,14 +230,14 @@ export function rowDays(y: number, align: Align, bin: Bin): [number, number][] {
 
 /** The grid's rows (one per year, `y0` first) of cells; `null` where a column has no day (Feb 29 in other years, the
  *  ends of weekday-aligned rows, days outside the series). */
-export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm): (Cell | null)[][] {
-    const ncols = numCols(align, bin)
+export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm, hc: HolidayCol = "usual"): (Cell | null)[][] {
+    const ncols = numCols(align, bin, hc)
     const rows: (Cell | null)[][] = []
     for (let y = s.y0; y <= s.y1; y++) {
         const row: (Cell | null)[] = Array(ncols).fill(null)
         const sums: number[] = Array(ncols).fill(0), counts: number[] = Array(ncols).fill(0)
         const firsts: number[] = Array(ncols).fill(Infinity), lasts: number[] = Array(ncols).fill(-Infinity)
-        for (const [e, c] of rowDays(y, align, bin)) {
+        for (const [e, c] of rowDays(y, align, bin, hc)) {
             if (e < s.e0 || e >= s.e0 + s.v.length) continue
             sums[c] += s.v[e - s.e0]
             counts[c]++

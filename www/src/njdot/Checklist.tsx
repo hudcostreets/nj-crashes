@@ -61,9 +61,11 @@ export function Checklist<T>({
                     {color && <span style={{ color, fontWeight: 'bold' }}>■ </span>}
                     {itemLabel ?? name}
                 </label>
-                {!disabled && (
-                    <button type="button" className={css.only} aria-label={`Only ${text ?? name}`} onClick={() => cb([d.data])}>only</button>
-                )}
+                {/* Disabled: still there (hidden), so the control keeps its width */}
+                <button
+                    type="button" className={css.only} aria-label={`Only ${text ?? name}`} onClick={() => cb([d.data])}
+                    disabled={disabled} aria-hidden={disabled || undefined} style={disabled ? { visibility: "hidden" } : undefined}
+                >only</button>
             </div>
         )
     })

@@ -18,45 +18,46 @@ const clickAll = (page: Page) => legend(page).locator('g.pltly-legend-all rect.p
 test('holiday legend: swatches mark, labels line rows up, "Hide all" / "Show all"', async ({ page }) => {
   await page.goto('/days')
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
-  const days = (off: string[], aligned?: string) =>
-    ['DST ends', 'DST begins', 'Halloween', 'Thanksgiving', 'Memorial Day', 'Labor Day']
-      .map(d => `${d}${d === aligned ? ' ⇤⇥' : ''}${off.includes(d) ? ' (off)' : ''}`)
+  // Items stand over their days' columns, in date order, after "Hide all" (at the left)
+  const DAYS = ['DST begins', 'Memorial Day', 'Labor Day', 'Halloween', 'DST ends', 'Thanksgiving']
+  const days = (off: string[], order = DAYS) => order.map(d => `${d}${off.includes(d) ? ' (off)' : ''}`)
 
-  await expect.poll(() => state(page)).toEqual({ items: [...days(['Memorial Day', 'Labor Day']), 'Hide all'], query: '' })
+  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(['Memorial Day', 'Labor Day'])], query: '' })
 
   await click(page, 'Memorial Day', 'swatch')
   await expect.poll(() => state(page)).toEqual({
-    items: [...days(['Labor Day']), 'Hide all'],
+    items: ['Hide all', ...days(['Labor Day'])],
     query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial',
   })
 
   await click(page, 'DST ends', 'swatch')
   await expect.poll(() => state(page)).toEqual({
-    items: [...days(['DST ends', 'Labor Day']), 'Hide all'],
+    items: ['Hide all', ...days(['DST ends', 'Labor Day'])],
     query: '?mk=dst-start,halloween,thanksgiving,memorial',
   })
 
   await click(page, 'Thanksgiving', 'label')
   await expect.poll(() => state(page)).toEqual({
-    items: [...days(['DST ends', 'Labor Day'], 'Thanksgiving'), 'Hide all'],
+    // Lined up on Thanksgiving, DST ends' median column is a little left of Halloween's
+    items: ['Hide all', ...days(['DST ends', 'Labor Day'], ['DST begins', 'Memorial Day', 'Labor Day', 'DST ends', 'Halloween', 'Thanksgiving'])],
     query: '?mk=dst-start,halloween,thanksgiving,memorial&a=thanksgiving',
   })
 
-  await click(page, 'Thanksgiving ⇤⇥', 'label')
+  await click(page, 'Thanksgiving', 'label')
   await expect.poll(() => state(page)).toEqual({
-    items: [...days(['DST ends', 'Labor Day']), 'Hide all'],
+    items: ['Hide all', ...days(['DST ends', 'Labor Day'])],
     query: '?mk=dst-start,halloween,thanksgiving,memorial',
   })
 
   await clickAll(page)
   await expect.poll(() => state(page)).toEqual({
-    items: [...days(['DST ends', 'DST begins', 'Halloween', 'Thanksgiving', 'Memorial Day', 'Labor Day']), 'Show all'],
+    items: ['Show all', ...days(DAYS)],
     query: '?mk',
   })
 
   await clickAll(page)
   await expect.poll(() => state(page)).toEqual({
-    items: [...days([]), 'Hide all'],
+    items: ['Hide all', ...days([])],
     query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial,labor',
   })
 })
@@ -76,7 +77,7 @@ test('holiday legend tips: say what a click does, and change with it', async ({ 
     await tip('Halloween', 'swatch'),
     await tip('Memorial Day', 'swatch'),
     await tip('Halloween', 'label'),
-    await tip('Thanksgiving ⇤⇥', 'label'),
+    await tip('Thanksgiving', 'label'),
   ]).toEqual([
     'Unmark Halloween',
     'Mark Memorial Day on each row',
@@ -92,7 +93,57 @@ test('holiday legend tips: say what a click does, and change with it', async ({ 
   const pressed = await legend(page).locator('g.pltly-legend-item:not(.pltly-legend-all)').evaluateAll(gs =>
     gs.map(g => [g.getAttribute('data-name'), g.getAttribute('aria-pressed')]))
   expect(pressed).toEqual([
-    ['DST ends', 'true'], ['DST begins', 'true'], ['Halloween', 'true'], ['Thanksgiving ⇤⇥', 'true'],
-    ['Memorial Day', 'true'], ['Labor Day', 'false'],
+    ['DST begins', 'true'], ['Memorial Day', 'true'], ['Labor Day', 'false'],
+    ['DST ends', 'true'], ['Halloween', 'true'], ['Thanksgiving', 'true'],
   ])
+})
+
+/** Mark lines drawn in a color (each mark is two lines, either side of its day's cell, on each row it's in) */
+const marksIn = (page: Page, color: string) => page.locator('svg.pltly-svg').first().evaluate(
+  (svg, c) => svg.querySelectorAll(`g[class*=shapes] [stroke="${c}"]`).length, color)
+const THANKSGIVING_DARK = '#9887ef'
+
+test('a holiday the rows line up on is marked only while its swatch is on', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
+  await page.goto('/days?a=thanksgiving&mk=halloween')
+  await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+  await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(0)
+  await click(page, 'Thanksgiving', 'swatch')
+  // 25 rows, each with that year's Thanksgiving; 2 lines each
+  await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(50)
+})
+
+test("the heatmap stays put as its controls and legend change", async ({ page }) => {
+  await page.goto('/days')
+  const chart = page.locator('svg.pltly-svg').first()
+  await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+  /** The plot area's top and height, in page px */
+  const plot = () => chart.evaluate(svg => {
+    const r = svg.querySelector('image')!.getBoundingClientRect()
+    return [Math.round(r.top + window.scrollY), Math.round(r.height)]
+  })
+  const at = await plot()
+  const steps: [string, () => Promise<unknown>][] = [
+    ['label: Thanksgiving', () => click(page, 'Thanksgiving', 'label')],
+    ['swatch: Thanksgiving', () => click(page, 'Thanksgiving', 'swatch')],
+    ['select: Memorial Day', () => page.getByLabel('Holiday', { exact: true }).selectOption('memorial')],
+    ['Holiday column: middle', () => page.getByLabel(/^In the middle/).check()],
+    ['Columns: weekday', () => page.getByLabel('Weekdays lined up').check()],
+    ['Month lines: on each row', () => page.getByLabel('On each row').check()],
+    ['Columns: by date', () => page.getByLabel('By date').check()],
+    ['Color: vs. nearby weeks', () => page.getByLabel('vs. nearby weeks').check()],
+    ['Count: People', () => page.getByRole('radio', { name: 'People', exact: true }).check()],
+    ['Count: Vehicles', () => page.getByRole('radio', { name: 'Vehicles', exact: true }).check()],
+    ['Count: Crashes', () => page.getByRole('radio', { name: 'Crashes', exact: true }).check()],
+    ['Cells: weeks', () => page.getByLabel('Weeks', { exact: true }).first().check()],
+    ['Hide all', () => clickAll(page)],
+  ]
+  const moved: string[] = []
+  for (const [step, act] of steps) {
+    await act()
+    await page.waitForTimeout(300)
+    const now = await plot()
+    if (now[0] !== at[0] || now[1] !== at[1]) moved.push(`${step}: ${at} → ${now}`)
+  }
+  expect(moved).toEqual([])
 })

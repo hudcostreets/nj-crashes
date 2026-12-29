@@ -54,21 +54,26 @@ export function SeverityChecklist({ selected, onChange, colors }: ChecklistProps
     )
 }
 
-export function ConditionChecklist({ selected, onChange, colors }: ChecklistProps<Condition>) {
-    return (
+/** `locked`: why it doesn't apply, if it doesn't (shown disabled, so other controls don't move as it comes and goes). */
+export function ConditionChecklist({ selected, onChange, colors, locked }: ChecklistProps<Condition> & { locked?: ReactNode }) {
+    const checklist = (
         <Checklist
-            label={<Tooltip describeChild title="Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."><span>Condition</span></Tooltip>}
+            label={<Tooltip describeChild title={locked ?? "Person-level injury severity (KABCO scale, per NJTR-1). Filters which cells of the victim-type × condition matrix are summed."}><span>Condition</span></Tooltip>}
             data={Conditions.map(c => ({
                 name: c,
                 label: <Tooltip describeChild title={ConditionDefs[c]}><span>{ConditionLabels[c]}</span></Tooltip>,
                 text: ConditionLabels[c],
                 data: c,
                 checked: selected.includes(c),
+                disabled: !!locked,
                 ...(colors && { color: colors[c] }),
             }))}
             cb={onChange}
         />
     )
+    return locked
+        ? <Tooltip title={locked}><div style={{ opacity: 0.55, cursor: 'not-allowed' }}>{checklist}</div></Tooltip>
+        : checklist
 }
 
 /** People: who's counted. Crashes: those involving someone of a selected type (each crash once per type it
@@ -82,7 +87,7 @@ export function VictimTypeChecklist({ measure, selected, onChange, colors, locke
         : "Who was involved. Filters the victim-type × condition matrix."
     const checklist = (
         <Checklist
-            label={<Tooltip describeChild title={locked ?? help}><span>Victim Type{locked ? ' 🔒' : ''}</span></Tooltip>}
+            label={<Tooltip describeChild title={locked ?? help}><span>Victim Type{locked && <span style={{ lineHeight: 0 }}> 🔒</span>}</span></Tooltip>}
             data={VictimTypes.map(vt => ({
                 name: vt,
                 label: <Tooltip describeChild title={VictimTypeDefs[vt]}><span>{VictimTypeLabels[vt]}</span></Tooltip>,
