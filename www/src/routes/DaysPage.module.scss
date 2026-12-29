@@ -21,15 +21,32 @@
 
 .error { color: salmon; }
 
-// The "Columns" control's holiday: as wide as its longest name, whichever it shows
-.holiday {
+// "Columns": its buttons, then the holiday picker
+.columns {
+  display: flex;
+  gap: 0.4em;
+}
+
+// The heatmap's controls: one row of names over buttons (wrapping on a phone)
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.7em 0.8em;
+  margin: 0.8em 0 0.4em;
+}
+
+// "Time of day", the holiday picker: as the dropdowns' buttons (a native select is as wide as its longest option,
+// whichever it shows)
+.select {
   font: inherit;
-  font-size: 0.95em;
+  font-size: 14px;
+  padding: 0.25em 0.4em;
   color: var(--text-primary);
   background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: 3px;
+  border-radius: 4px;
 }
-:global([data-theme="dark"]) .holiday {
+:global([data-theme="dark"]) .select {
   color-scheme: dark;
 }

@@ -8,7 +8,10 @@ import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Radios } from "@/src/njdot/Radios"
-import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeChecklist } from "@/src/njdot/MeasureControls"
+import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
+import { MeasureKindDefs, MeasureKindLabels, MeasureKinds } from "@/src/njdot/data"
+import { Toggle } from "@/src/lib/Toggle"
+import { MoreSettings } from "@/src/days/MoreSettings"
 import ctl from "@/src/njdot/controls.module.css"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
@@ -17,7 +20,7 @@ import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Swit
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
 } from "@/src/days/HalloweenPlot"
-import { HOURS, hoursLabel, marksParam, unitLabel, useDayQuery } from "@/src/days/query"
+import { DEFAULT_CONDS, HOURS, hoursLabel, marksParam, unitLabel, useDayQuery } from "@/src/days/query"
 import css from "./DaysPage.module.scss"
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -74,43 +77,65 @@ export default function DaysPage() {
                 {series && <> {series.y0}–{series.y1}.</>}
             </p>
 
-            {/* Every control is always there (disabled where it doesn't apply), so the chart below doesn't move as they
-                change */}
-            <div className={ctl.controlsContent}>
-                <MeasureRadios measure={q.measure} onChange={setMeasure} />
-                <SeverityChecklist selected={q.sev} onChange={setSev} />
-                <ConditionChecklist selected={q.conds} onChange={setConds} locked={q.measure === "people" ? undefined : "For counting people: how badly they were hurt."} />
-                <VictimTypeChecklist measure={q.measure === "vehicles" ? "crashes" : q.measure} selected={q.types} onChange={setTypes} locked={q.measure === "vehicles" ? "Not for counting vehicles." : undefined} />
-                <Radios label="Time of day" name="hours" choice={hoursKey} cb={setHours} options={HOURS.map(h => ({ label: hoursLabel(h), data: h.key }))} />
-                <Radios label="Color" name="norm" choice={norm} cb={setNorm} options={NORMS.map(n => ({ label: NORM_LABELS[n], data: n }))} />
-                <Radios label="Palette" name="pal" choice={palette} cb={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ label: PALETTE_LABELS[p], data: p }))} />
-                <Radios label="Color bar picks" name="cbp" choice={pick} cb={setPick} options={PICKS.map(p => ({ label: PICK_LABELS[p], data: p }))} />
-                <Radios label="Cells" name="bin" choice={bin} cb={setBin} options={[
-                    { label: "Days", data: "day" as const },
-                    { label: "Weeks", data: "week" as const },
-                ]} />
-                <Radios label="Columns" name="align" choice={anchor ? "holiday" : align} cb={a => setAlign(a === "holiday" ? holiday : a)} options={[
-                    { label: "By date", data: "date" },
-                    { label: "Weekdays lined up", data: "weekday" },
-                    {
-                        label: <>On{" "}<select className={css.holiday} value={holiday} aria-label="Holiday" onChange={e => { setHoliday(e.target.value); setAlign(e.target.value) }}>
+            {/* Every control is always there (disabled where it doesn't apply) and keeps its size, so the chart below
+                doesn't move as they change; the rarely-needed ones open over the page ("More") */}
+            <div className={css.controls}>
+                <Field label="Count">
+                    <Toggle aria-label="Count" value={q.measure} onChange={setMeasure} options={MeasureKinds.map(m => ({ value: m, label: MeasureKindLabels[m], tip: MeasureKindDefs[m] }))} />
+                </Field>
+                <SeverityDropdown selected={q.sev} onChange={setSev} />
+                <ConditionDropdown defaults={DEFAULT_CONDS} selected={q.conds} onChange={setConds} disabled={q.measure === "people" ? undefined : "For counting people: how badly they were hurt."} />
+                <VictimTypeDropdown measure={q.measure} selected={q.types} onChange={setTypes} disabled={q.measure === "vehicles" ? "Not for counting vehicles." : undefined} />
+                <Field label="Time of day">
+                    <select className={css.select} aria-label="Time of day" value={hoursKey} onChange={e => setHours(e.target.value)}>
+                        {HOURS.map(h => <option key={h.key} value={h.key}>{hoursLabel(h)}</option>)}
+                    </select>
+                </Field>
+                <Field label="Cells">
+                    <Toggle aria-label="Cells" value={bin} onChange={setBin} options={[{ value: "day", label: "Days" }, { value: "week", label: "Weeks" }]} />
+                </Field>
+                <Field label="Columns">
+                    {/* The holiday picker beside the buttons (picking one lines the rows up on it), always there */}
+                    <div className={css.columns}>
+                        <Toggle aria-label="Columns" value={anchor ? "holiday" : align} onChange={a => setAlign(a === "holiday" ? holiday : a)} options={[
+                            { value: "date", label: "Dates", tip: "Each column a date: a weekday moves a column right each year" },
+                            { value: "weekday", label: "Weekdays", tip: "Weekdays lined up: each column one day of the week, so weekends run straight down" },
+                            { value: "holiday", label: "Holiday", tip: "Rows lined up on a holiday (pick it beside)" },
+                        ]} />
+                        <select className={css.select} value={holiday} aria-label="Which holiday" onChange={e => { setHoliday(e.target.value); setAlign(e.target.value) }}>
                             {MOVING_DAYS.map(md => <option key={md.key} value={md.key}>{md.label}</option>)}
-                        </select></>,
-                        data: "holiday",
-                    },
-                ]} />
-                <Radios label="Holiday column" name="hc" choice={hc} cb={setHc} disabled={!anchor} options={[
-                    { label: "Where it usually falls (rows Jan–Dec)", data: "usual" as const },
-                    { label: `In the middle (${HALF_WEEKS} weeks either side)`, data: "middle" as const },
-                ]} />
-                <Radios label="x-axis" name="axis" choice={axis} cb={setAxis} disabled={!anchor} options={[
-                    { label: "Months", data: "months" as const },
-                    { label: "Weeks from the holiday", data: "weeks" as const },
-                ]} />
-                <Radios label="Month lines" name="ml" choice={monthLines} cb={setMonthLines} disabled={!jagged} options={[
-                    { label: "Off", data: "off" as const },
-                    { label: "On each row", data: "rows" as const },
-                ]} />
+                        </select>
+                    </div>
+                </Field>
+                <Field label="Color">
+                    <Toggle aria-label="Color" value={norm} onChange={setNorm} options={NORMS.map(n => ({ value: n, label: NORM_LABELS[n] }))} />
+                </Field>
+                <MoreSettings>
+                    <Field label="Palette">
+                        <Toggle aria-label="Palette" value={palette} onChange={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ value: p, label: PALETTE_LABELS[p] }))} />
+                    </Field>
+                    <Field label="Color bar picks">
+                        <Toggle aria-label="Color bar picks" value={pick} onChange={setPick} options={PICKS.map(p => ({ value: p, label: PICK_LABELS[p] }))} />
+                    </Field>
+                    <Field label="Holiday column">
+                        <Toggle aria-label="Holiday column" value={hc} onChange={setHc} disabled={!anchor} options={[
+                            { value: "usual", label: "Where it usually falls", tip: "Rows still run about Jan–Dec, each starting a few days before or after Jan 1" },
+                            { value: "middle", label: "In the middle", tip: `${HALF_WEEKS} weeks either side of it, into the years before and after` },
+                        ]} />
+                    </Field>
+                    <Field label="x-axis">
+                        <Toggle aria-label="x-axis" value={axis} onChange={setAxis} disabled={!anchor} options={[
+                            { value: "months", label: "Months" },
+                            { value: "weeks", label: "Weeks from the holiday" },
+                        ]} />
+                    </Field>
+                    <Field label="Month lines">
+                        <Toggle aria-label="Month lines" value={monthLines} onChange={setMonthLines} disabled={!jagged} options={[
+                            { value: "off", label: "Off" },
+                            { value: "rows", label: "On each row" },
+                        ]} />
+                    </Field>
+                </MoreSettings>
             </div>
 
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>

@@ -145,8 +145,11 @@ importers:
         specifier: ^0.10.2
         version: 0.10.2
       tk-multi-select:
-        specifier: github:hudcostreets/tk#84f996f&path:/js/packages/tk-multi-select
-        version: https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        specifier: github:hudcostreets/tk#ecd52aeb852592985058aa4b3ac95d7495c1bd85&path:/js/packages/tk-multi-select
+        version: https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+      tk-toggle:
+        specifier: github:hudcostreets/tk#ecd52aeb852592985058aa4b3ac95d7495c1bd85&path:/js/packages/tk-toggle
+        version: https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-toggle(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       use-kbd:
         specifier: ^0.12.0
         version: 0.12.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -2978,8 +2981,15 @@ packages:
     resolution: {integrity: sha512-yau8yJdTt989Mm0Bd/236QnzEiPf2xLLTqUZRUJOo/3CB078LSwzei343DgtJVmfJKJE3TMINY1u42SQsP6mXw==}
     engines: {node: '>=14.0.0'}
 
-  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select:
-    resolution: {path: /js/packages/tk-multi-select, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f}
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-multi-select:
+    resolution: {path: /js/packages/tk-multi-select, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85}
+    version: 0.0.0
+    peerDependencies:
+      react: ^18.2.0 || ^19.0.0
+      react-dom: ^18.2.0 || ^19.0.0
+
+  tk-toggle@https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-toggle:
+    resolution: {path: /js/packages/tk-toggle, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85}
     version: 0.0.0
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -6277,9 +6287,14 @@ snapshots:
 
   tinyrainbow@3.1.1: {}
 
-  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/84f996f#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-multi-select(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+      react: 18.2.0
+      react-dom: 18.2.0(react@18.2.0)
+
+  tk-toggle@https://codeload.github.com/hudcostreets/tk/tar.gz/ecd52aeb852592985058aa4b3ac95d7495c1bd85#path:/js/packages/tk-toggle(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
+    dependencies:
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
 

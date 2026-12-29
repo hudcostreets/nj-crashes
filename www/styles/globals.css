@@ -46,6 +46,19 @@
   --tk-ms-font-size: 14px;
 }
 
+/* tk-toggle's rows of buttons (`/days`), in the site's theme: the option that's on tinted with the link color */
+:root {
+  --tk-tg-bg: var(--input-bg);
+  --tk-tg-fg: var(--text-secondary);
+  --tk-tg-border: var(--input-border);
+  --tk-tg-on-bg: color-mix(in srgb, var(--link-color) 22%, var(--input-bg));
+  --tk-tg-on-fg: var(--text-primary);
+  --tk-tg-on-border: color-mix(in srgb, var(--link-color) 60%, var(--input-border));
+  --tk-tg-hover-bg: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --tk-tg-font-size: 14px;
+  --tk-tg-padding: 0.25em 0.65em;
+}
+
 /* pltly's HTML hover boxes (its `HoverBox`, and the Last 12 Months chart's), in the site's theme; its SVG hover boxes
    take the page's colors themselves. */
 :root {

@@ -7,6 +7,9 @@ import {
 import type { DayQuery } from "./data"
 
 /** Time-of-day presets, `[from, to)` hours. */
+/** People counted unless picked otherwise: everyone killed or injured (not "No Apparent Injury") */
+export const DEFAULT_CONDS: Condition[] = ["f", "s", "m", "p"]
+
 export const HOURS: { key: string, label: string, span: string, hours: [number, number] }[] = [
     { key: "", label: "All day", span: "", hours: [0, 24] },
     { key: "0-6", label: "Night", span: "12–6am", hours: [0, 6] },
@@ -26,7 +29,7 @@ export function useDayQuery() {
     const [measure, setMeasure] = useUrlState("u", enumParam<MeasureKind>("crashes", MeasureKinds))
     const [sevs, setSevs] = useUrlState("s", defStringParam("fip"))
     const [types, setTypes] = useUrlState("v", defStringParam("dopbu"))
-    const [conds, setConds] = useUrlState("c", defStringParam("fsmp"))
+    const [conds, setConds] = useUrlState("c", defStringParam(DEFAULT_CONDS.join("")))
     const [hours, setHours] = useUrlState("h", defStringParam(""))
     const q: DayQuery = useMemo(() => ({
         measure,

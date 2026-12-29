@@ -1,0 +1,28 @@
+// As tall as the other controls' buttons (tk-multi-select's), at the row's bottom
+.button {
+  align-self: flex-end;
+  font: inherit;
+  font-size: 14px;
+  padding: 0.25em 0.65em;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  &:hover { background: color-mix(in srgb, var(--text-primary) 8%, var(--input-bg)); }
+}
+
+// MUI's paper, in the site's theme
+.paper {
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--input-border);
+  max-width: calc(100vw - 16px);
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  padding: 0.8em 1em;
+}

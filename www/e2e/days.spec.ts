@@ -113,7 +113,9 @@ test('a holiday the rows line up on is marked only while its swatch is on', asyn
   await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(50)
 })
 
-test("the heatmap stays put as its controls and legend change", async ({ page }) => {
+/** Changes each control and legend item in turn; the plot mustn't move or resize (on a phone, the controls wrap),
+ *  except in the steps `known` to move it */
+async function staysPut(page: Page, known: string[] = []) {
   await page.goto('/days')
   const chart = page.locator('svg.pltly-svg').first()
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
@@ -123,19 +125,36 @@ test("the heatmap stays put as its controls and legend change", async ({ page })
     return [Math.round(r.top + window.scrollY), Math.round(r.height)]
   })
   const at = await plot()
+  /** Picks a toggle's option (tk-toggle: a fieldset of radios, named by its `aria-label`) */
+  const opt = (group: string, name: string) => page.getByRole('group', { name: group, exact: true }).getByText(name, { exact: true }).click()
+  /** The same, in the "More" popover (closed after) */
+  const more = async (group: string, name: string) => {
+    await page.getByRole('button', { name: /More/ }).click()
+    await opt(group, name)
+    await page.keyboard.press('Escape')
+  }
+  /** Unchecks an item in a dropdown (tk-multi-select), then closes it */
+  const uncheck = async (dropdown: string, item: string) => {
+    await page.getByRole('button', { name: new RegExp(`^${dropdown}:`) }).click()
+    await page.getByRole('checkbox', { name: item, exact: true }).click()
+    await page.keyboard.press('Escape')
+  }
   const steps: [string, () => Promise<unknown>][] = [
     ['label: Thanksgiving', () => click(page, 'Thanksgiving', 'label')],
     ['swatch: Thanksgiving', () => click(page, 'Thanksgiving', 'swatch')],
-    ['select: Memorial Day', () => page.getByLabel('Holiday', { exact: true }).selectOption('memorial')],
-    ['Holiday column: middle', () => page.getByLabel(/^In the middle/).check()],
-    ['Columns: weekday', () => page.getByLabel('Weekdays lined up').check()],
-    ['Month lines: on each row', () => page.getByLabel('On each row').check()],
-    ['Columns: by date', () => page.getByLabel('By date').check()],
-    ['Color: vs. nearby weeks', () => page.getByLabel('vs. nearby weeks').check()],
-    ['Count: People', () => page.getByRole('radio', { name: 'People', exact: true }).check()],
-    ['Count: Vehicles', () => page.getByRole('radio', { name: 'Vehicles', exact: true }).check()],
-    ['Count: Crashes', () => page.getByRole('radio', { name: 'Crashes', exact: true }).check()],
-    ['Cells: weeks', () => page.getByLabel('Weeks', { exact: true }).first().check()],
+    ['select: Memorial Day', () => page.getByLabel('Which holiday').selectOption('memorial')],
+    ['Holiday column: middle', () => more('Holiday column', 'In the middle')],
+    ['Columns: weekday', () => opt('Columns', 'Weekdays')],
+    ['Month lines: on each row', () => more('Month lines', 'On each row')],
+    ['Columns: by date', () => opt('Columns', 'Dates')],
+    ['Color: vs. nearby weeks', () => opt('Color', 'vs. nearby weeks')],
+    ['Count: People', () => opt('Count', 'People')],
+    ['Condition: no fatal', () => uncheck('Conditions', 'Fatal')],
+    ['Count: Vehicles', () => opt('Count', 'Vehicles')],
+    ['Count: Crashes', () => opt('Count', 'Crashes')],
+    ['Severity: no "Other"', () => uncheck('Severities', 'Other')],
+    ['Time of day: evening', () => page.getByLabel('Time of day').selectOption('16-20')],
+    ['Cells: weeks', () => opt('Cells', 'Weeks')],
     ['Hide all', () => clickAll(page)],
   ]
   const moved: string[] = []
@@ -143,14 +162,21 @@ test("the heatmap stays put as its controls and legend change", async ({ page })
     await act()
     await page.waitForTimeout(300)
     const now = await plot()
-    if (now[0] !== at[0] || now[1] !== at[1]) moved.push(`${step}: ${at} → ${now}`)
+    if (now[0] !== at[0] || now[1] !== at[1]) {
+      moved.push(step)
+      console.log(`${step}: plot top, height ${at} → ${now}`)
+    }
   }
-  expect(moved).toEqual([])
-})
+  expect(moved).toEqual(known)
+}
+test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page))
 
 test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7']
   test.use(pixel7)
+  // Lined up on a holiday in the middle, the fall holidays crowd the grid's right edge: pltly flips each one's name
+  // left of its pole, and they stack 6 tiers deep (3 otherwise), pushing the plot down
+  test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page, ['Holiday column: middle']))
   test("tapping a swatch doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
     await page.goto('/days?a=dst-end')
