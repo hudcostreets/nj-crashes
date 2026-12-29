@@ -9,7 +9,7 @@ import { EmptyRegion } from "./EmptyRegion"
 import { useRegisteredParquetDb } from "@/src/tableData"
 import { MonthlyParquet } from "@/src/paths"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotDataTable } from "pltly/react/svg"
+import { useDataTable } from "pltly/react/svg"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -278,6 +278,13 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
 
         return { data, layout }
     }, [monthlyRows, monthlyRowsAll, yearRange, colorScale, plotColors, isDark, legendPosition, selectedTypes, allSelected, avgMode, labelMode])
+    const dataTable = useDataTable({
+        csv: 'rounded',
+        data,
+        layout,
+        name: `${typeTitlePhrase ? `${typeTitlePhrase} fatalities` : 'Fatalities'} by month ${regionLabel ?? county ?? 'NJ'}`,
+        xLabel: 'Month',
+    })
 
 
     if (!data.length) {
@@ -312,6 +319,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
             <ControlsGear
                 open={controlsOpen}
                 onToggle={setControlsOpen}
+                end={dataTable.buttons}
                 extra={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.8em', fontSize: 13 }}>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', opacity: avgMode === 'off' ? 0.6 : 1 }}>
                         <span style={{ display: 'inline-block', width: 18, height: 2, background: avgColors(isDark).line, boxShadow: `0 0 0 1px ${avgColors(isDark).underlay}` }} />
@@ -369,12 +377,7 @@ export function FatalitiesByMonthBarsPlot({ id = "by-month-bars", county, cc = n
                     </select>
                 </div>
             </ControlsGear>
-            <PlotDataTable csv="rounded"
-                data={data}
-                layout={layout}
-                name={`${typeTitlePhrase ? `${typeTitlePhrase} fatalities` : 'Fatalities'} by month ${regionLabel ?? county ?? 'NJ'}`}
-                xLabel="Month"
-            />
+            {dataTable.panel}
         </div>
     )
 }

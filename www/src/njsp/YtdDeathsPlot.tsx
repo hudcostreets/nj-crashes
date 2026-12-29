@@ -8,7 +8,7 @@ import { YtdParquet } from "@/src/paths"
 import { fadeColor } from "pltly/plotly"
 import { useCustomHover } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotDataTable } from "pltly/react/svg"
+import { useDataTable } from "pltly/react/svg"
 import { PlotInfo } from "@/src/icons"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -574,6 +574,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
 
         return { data: traces, layout }
     }, [ytdRows, ytdRowsAll, yearRange, colorScale, plotColors, legendPosition, viewMode, trailing, roll, effectiveFadeOpacity, futureDash])
+    const dataTable = useDataTable({ csv: 'rounded', data, layout, name: `${heading} ${regionLabel ?? county ?? 'NJ'}`, xLabel: 'Date', formatX: monthDay })
 
     const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -728,6 +729,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                         </span>
                     )}
                 </>}
+                end={dataTable.buttons}
                 bottomLegend={legendPosition === 'bottom'}
             >
                 <div>
@@ -800,7 +802,7 @@ export function YtdDeathsPlot({ id = "ytd", county, cc = null, mc = null, region
                     <span style={{ fontSize: 11, minWidth: '2.5em' }}>{Math.round(greyOpacity * 100)}%</span>
                 </div>
             </ControlsGear>
-            <PlotDataTable csv="rounded" data={data} layout={layout} name={`${heading} ${regionLabel ?? county ?? 'NJ'}`} xLabel="Date" formatX={monthDay} />
+            {dataTable.panel}
         </div>
     )
 }

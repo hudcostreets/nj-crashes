@@ -16,6 +16,8 @@ export function Tooltip(
     return <MuiTooltip
         arrow={arrow}
         slotProps={{
+            // MUI's default is 11px; long explanations (e.g. the injury definitions) need body-ish text
+            tooltip: { sx: { fontSize: '0.9rem', lineHeight: 1.4, maxWidth: 440 } },
             popper: {
                 sx: { pointerEvents: interactive ? 'auto' : 'none' },
                 modifiers: [

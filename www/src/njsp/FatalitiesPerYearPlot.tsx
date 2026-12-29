@@ -9,7 +9,7 @@ import { fadeColor, lightenColor } from "pltly/plotly"
 import { contrastText } from "@/src/lib/contrast"
 import { LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotDataTable } from "pltly/react/svg"
+import { useDataTable } from "pltly/react/svg"
 import A from "@/src/lib/a"
 import { loadRundate } from "@/src/lib/data"
 import { PlotInfo, Cyclist, Driver, Pedestrian, Passenger } from "@/src/icons"
@@ -804,6 +804,14 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
 
         return { data: traces, annotations, layout, projectedRemainder }
     }, [ytRows, projections, activeType, highlightProjected, showProjected, projSolidity, projFgOpacity, height, plotColors, containerWidth, isMonthly, monthlyRows, effectivePerCapita, popLookup, propCc, propMc, showPop, enabledTypes])
+    const dataTable = useDataTable({
+        csv: 'rounded',
+        data,
+        layout,
+        name: `Car crash deaths ${regionLabel ?? (county ? `${county} County` : "NJ")} ${isMonthly ? 'by month' : 'by year'}`,
+        xLabel: isMonthly ? 'Month' : 'Year',
+        formatX: isMonthly ? yearMonth : undefined,
+    })
 
     // Compute year totals for summary text
     const yearTotals = useMemo(() => {
@@ -930,6 +938,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                             title="Overlay population (right axis)"
                         >Pop</button>
                     </div>
+                    {dataTable.buttons}
                 </span>
                 const items = <span className={css.rowGroup}>
                     {enabledTypes.map(type => {
@@ -993,7 +1002,7 @@ export function FatalitiesPerYearPlot({ id = "per-year", initialCounty = null, c
                 return <div className={css.rowGroups}>{items}{controls}</div>
                 })()}
             />
-            <PlotDataTable csv="rounded" data={data} layout={layout} name={`Car crash deaths ${countyLabel} ${isMonthly ? 'by month' : 'by year'}`} xLabel={isMonthly ? 'Month' : 'Year'} formatX={isMonthly ? yearMonth : undefined} />
+            {dataTable.panel}
             {!isMonthly && (curYearActual > 0 || curYearProjectedTotal > 0) && (
                 <p className={css.plotStats}>
                     {asOfShort && (

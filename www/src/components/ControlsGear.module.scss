@@ -21,12 +21,17 @@
   }
 }
 
-// Header row: gear icon + any extra content (like info icon)
+// Header row: gear icon + any extra content (like info icon), and `end` at its right end. The row is full width, so
+// only its contents take the pointer (a legend may sit beside or under its empty middle).
 .controlsHeader {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;  // extra controls (e.g. the YTD plot's rolling window) wrap on phones, rather than overflow
   align-items: center;
   gap: 4px 0.5em;
+  pointer-events: none;
+  > * {
+    pointer-events: auto;
+  }
 }
 
 .controls {

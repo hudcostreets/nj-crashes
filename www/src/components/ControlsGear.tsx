@@ -9,13 +9,16 @@ export type ControlsGearProps = {
     contentClassName?: string
     /** Optional element to render next to the gear icon (e.g., info icon) */
     extra?: ReactNode
+    /** At the right end of the gear's row (e.g. pltly's `useDataTable` buttons, which push themselves right); on the
+     *  next line's right end when the row is full */
+    end?: ReactNode
     /** Set to true when the plot has a horizontal legend below - adds space to clear it */
     bottomLegend?: boolean
     /** Set to true to align gear vertically with a bottom legend (pulls gear up) */
     inlineWithLegend?: boolean
 }
 
-export function ControlsGear({ open, onToggle, children, contentClassName, extra, bottomLegend, inlineWithLegend }: ControlsGearProps) {
+export function ControlsGear({ open, onToggle, children, contentClassName, extra, end, bottomLegend, inlineWithLegend }: ControlsGearProps) {
     const detailsRef = useRef<HTMLDetailsElement>(null)
 
     return (
@@ -35,6 +38,7 @@ export function ControlsGear({ open, onToggle, children, contentClassName, extra
                     <summary><span className={css.settingsGear}>⚙️</span></summary>
                 </details>
                 {extra}
+                {end}
             </div>
             {open && (
                 <div className={contentClassName ?? css.controlsContent}>

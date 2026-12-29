@@ -7,7 +7,7 @@ import { lightenColor } from "pltly/plotly"
 import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotDataTable } from "pltly/react/svg"
+import { useDataTable } from "pltly/react/svg"
 import { useParquet } from "@/src/lib/useParquet"
 import { useGeoFilter } from "@/src/GeoFilterContext"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
@@ -959,12 +959,6 @@ export default function CrashPlot({
     // `minHeight`) and the small "loading…" badge in the corner signals
     // activity without a centered black-text block flashing in/out.
 
-    if (error) {
-        return <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'red' }}>
-            Error: {error}
-        </div>
-    }
-
     // Check for empty selections - enumerate all empty facets
     const emptyFacets: string[] = []
     if (counties.length === 0) emptyFacets.push("counties")
@@ -992,6 +986,20 @@ export default function CrashPlot({
             : effectiveStackBy === 'municipality' && pinned ? [pinned] : selectedMunis.map(m => mc2mn[m]).filter(Boolean),
         muniCount: allMunis.length,
     })
+    const dataTable = useDataTable({
+        csv: 'rounded',
+        data: renderTraces as Trace[],
+        layout: renderLayout,
+        name: [description.title, ...description.filters].join(' '),
+        xLabel: timeGranularity === 'month' ? 'Month' : 'Year',
+    })
+    const tableButtons = emptySelection ? null : dataTable.buttons
+
+    if (error) {
+        return <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'red' }}>
+            Error: {error}
+        </div>
+    }
 
 
     // Make, county and town pickers: their own column, or under Severity for People, whose Condition list is wide
@@ -1061,6 +1069,7 @@ export default function CrashPlot({
                 <ControlsGear
                     open={controlsOpen}
                     onToggle={setControlsOpen}
+                    end={tableButtons}
                     contentClassName={css.controlsContent}
                     inlineWithLegend
                     extra={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
@@ -1189,14 +1198,8 @@ export default function CrashPlot({
                     </div>
                 </ControlsGear>
             )}
-            {!emptySelection && (
-                <PlotDataTable csv="rounded"
-                    data={renderTraces as Trace[]}
-                    layout={renderLayout}
-                    name={[description.title, ...description.filters].join(' ')}
-                    xLabel={timeGranularity === 'month' ? 'Month' : 'Year'}
-                />
-            )}
+            {!showControls && tableButtons && <div style={{ display: 'flex' }}>{tableButtons}</div>}
+            {!emptySelection && dataTable.panel}
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
             <div className={css.plotInfo}>
                 {traces.length > 0 && timing && (

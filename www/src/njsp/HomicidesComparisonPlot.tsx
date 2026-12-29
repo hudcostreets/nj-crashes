@@ -7,8 +7,7 @@ import { CrashHomicideParquet, MonthlyParquet, YtcParquet } from "@/src/paths"
 import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
 import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import { PlotDataTable } from "pltly/react/svg"
-import type { DataTable } from "pltly/core"
+import { useDataTable } from "pltly/react/svg"
 import { PlotInfo, DataSource } from "@/src/icons"
 import A from "@/src/lib/a"
 import { FbiCde, NjspUcr } from "@/src/urls"
@@ -389,9 +388,9 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const axisAlignment = smallCounts ? null : aligned
 
     // Build plot data
-    const { data, layout, highlightRow, avgRatio, table } = useMemo(() => {
+    const { data, layout, highlightRow, avgRatio } = useMemo(() => {
         if (!rows.length) {
-            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null, table: null as DataTable | null }
+            return { data: [] as Trace[], layout: {} as Partial<Layout>, highlightRow: null as (CrashHomicideRow & { ratio: number }) | null, avgRatio: null as number | null }
         }
 
         const years = rows.map(r => r.year)
@@ -409,14 +408,16 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         // Each pair of bars is two offset groups; the homicide group is two traces (counted, then estimated stacked on it
         // via `base`), both named "Homicides" so the legend treats them as one.
         const barTrace = (
-            name: string, ys: number[], color: string, offsetgroup: string,
-            { base, hatched, hover, labels }: { base?: number[], hatched?: boolean, hover?: string[], labels?: string[] } = {},
+            name: string, ys: (number | null)[], color: string, offsetgroup: string,
+            { base, hatched, hover, labels, part }: { base?: number[], hatched?: boolean, hover?: string[], labels?: string[], part?: string } = {},
         ): Trace => ({
             type: "bar",
             name,
             x: years,
             y: ys,
             base,
+            // Its own column in the table, beside its series' ("Homicides (estimated)")
+            ...(part && { meta: { table: { part } } }),
             offsetgroup,
             marker: {
                 color,
@@ -469,7 +470,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 hover: trafficDeaths.map(v => `${v} car crash deaths`),
                 labels: trafficDeaths.map(String),
             }),
-            barTrace('Homicides', counted, HOMICIDE_COLOR, 'homicides', {
+            barTrace('Homicides', counted.map((v, i) => noReports[i] ? null : v), HOMICIDE_COLOR, 'homicides', {
                 hover: rows.map((r, i) => {
                     const months = r.homicides_months
                     if (months === 0) return `No homicide reports${r.homicides_source === 'fbi' ? ' yet' : ''}`
@@ -481,9 +482,10 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     return `${filled[i] >= 0.05 ? `${h} (${fmtCount(filled[i])} estimated)` : h}${part}`
                 }),
             }),
-            barTrace('Homicides', filled, HOMICIDE_COLOR, 'homicides', {
+            barTrace('Homicides', filled.map((v, i) => noReports[i] ? null : v), HOMICIDE_COLOR, 'homicides', {
                 base: counted,
                 hatched: true,
+                part: 'estimated',
                 labels: homicides.map(fmtCount),
             }),
             ...(hasBand ? [ratioBand(years)] : []),
@@ -587,33 +589,24 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             layout.annotations = [...(layout.annotations || []), ...annTextEls]
         }
 
-        // The numbers plotted: homicides with their estimated part as its own column, and the ratio
-        const table: DataTable = {
-            columns: ['Year', 'Car crash deaths', 'Homicides', 'Homicides estimated', 'Ratio'],
-            rows: rows.map((r, i) => [
-                r.year, trafficDeaths[i],
-                noReports[i] ? null : round(homicides[i] * 100) / 100,
-                noReports[i] ? null : round(filled[i] * 100) / 100,
-                ratios[i] == null ? null : round(ratios[i]! * 100) / 100,
-            ]),
-        }
-        return { data: traces, layout, highlightRow, avgRatio, table }
+        return { data: traces, layout, highlightRow, avgRatio }
     }, [rows, legend.activeItem, plotColors, axisAlignment, smallCounts, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
 
+    const region = regionLabel ?? (county ? `${county} County` : 'NJ')
+    // Title-cased phrase (e.g. `"Pedestrian"`, `"Pedestrian + Cyclist"`)
+    // used when narrowing the plot to a subset of victim types.
+    const typeTitlePhrase = victimTypeTitlePhrase(selectedTypes)
+    const titleText = typeTitlePhrase ? `${typeTitlePhrase} Deaths vs. Homicides` : 'Car Crash Deaths vs. Homicides'
+    const dataTable = useDataTable({ data, layout, name: `${titleText} ${region}` })
 
     if (!data.length) {
         return <div style={{ height: plotHeight }}>Loading...</div>
     }
 
-    const region = regionLabel ?? (county ? `${county} County` : 'NJ')
     // "Frankford, Sussex County" → "Frankford"
     const town = regionLabel ? townName : region
     const minYear = rows.length ? rows[0].year : 2001
     const maxYear = rows.length ? rows[rows.length - 1].year : 2024
-    // Title-cased phrase (e.g. `"Pedestrian"`, `"Pedestrian + Cyclist"`)
-    // used when narrowing the plot to a subset of victim types.
-    const typeTitlePhrase = victimTypeTitlePhrase(selectedTypes)
-    const titleText = typeTitlePhrase ? `${typeTitlePhrase} Deaths vs. Homicides` : 'Car Crash Deaths vs. Homicides'
     const typeLabels = VICTIM_TYPES.filter(t => selectedTypes.includes(t)).map(t => VICTIM_LABEL_SINGULAR[t])
     // Plural noun (`pedestrians`) for use as the direct object of
     // "crashes killed X ___". When multiple types are selected, we bail
@@ -655,6 +648,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 className="phone-bleed"
                 width={containerWidth}
                 left={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
+                // Wide: at the row's right end. Narrow (LegendRow stacks its sides under the legend): after the legend
+                right={containerWidth > 600 && dataTable.buttons}
                 center={<>
                     <LegendItem color={TRAFFIC_COLOR} label="Car crash deaths" {...legend.getItemProps('Car crash deaths')} />
                     <LegendItem color={HOMICIDE_COLOR} label="Homicides" {...legend.getItemProps('Homicides')} />
@@ -664,6 +659,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                             {RATIO_WINDOWS.map(n => <option key={n} value={n}>{n}y</option>)}
                         </select>}
                     </span>}
+                    {containerWidth <= 600 && dataTable.buttons}
                 </>}
             />
             <AnnotationBody annotations={plotAnnotations} state={annOpen} />
@@ -705,7 +701,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     })()}
                 </p>
             )}
-            {table && <PlotDataTable table={table} name={`${titleText} ${region}`} />}
+            {dataTable.panel}
         </div>
     )
 }
