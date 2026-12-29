@@ -1,9 +1,9 @@
 outs:
 - path: cube
-  md5: 78b4489a20f649001988e26de4f76160.dir
-  size: 21550302
+  md5: f3951604f7edc0c685f7fbb76502c44a.dir
+  size: 30259935
   hash: md5
-  nfiles: 161
+  nfiles: 165
 meta:
   computation:
     cmd: env -u PYTHONPATH njdot cube build && env -u PYTHONPATH njdot cube check
@@ -16,7 +16,7 @@ meta:
       /njdot/data/aashto_supplemented_vehicles.parquet: bbbfe41d2ca202cb67ea7e8cdfb75c27
       ymccmcs: 3a3e4f3def6cc6b8e9473c66affc53d5
     git_deps:
-      /njdot/cube.py: c44ff05da5a07003c8e00051baf436e318d71d45
+      /njdot/cube.py: 346df4db079aa7c4104fcf6e141bfd682552dbcb
       /njdot/agg.py: 4e6249953c8403db24a5ed533063ee3e8b8228b8
       /njdot/makes.py: 277f29b49badf60faef4ba7f79117277401d069a
       yms.parquet: 095e933d218a2d390adc9559468b4639851c4032
