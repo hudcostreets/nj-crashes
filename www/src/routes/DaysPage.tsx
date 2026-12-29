@@ -1,6 +1,6 @@
 /** `/days`: NJDOT crashes by day of the year: a days × years heatmap, the weeks around the DST switches, and the days
  *  around Halloween (`specs/day-of-year-views.md`). Statewide, from the cube's day files (`njdot cube build`). */
-import { useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
 import { boolParam, defStringParam, enumParam, useUrlState } from "use-prms"
@@ -39,6 +39,8 @@ const NORM_TIPS: Record<Norm, string> = {
 export default function DaysPage() {
     const { q, hoursKey, setMeasure, setSev, setTypes, setConds, setHours } = useDayQuery()
     const [norm, setNorm] = useUrlState("n", enumParam<Norm>("year", NORMS))
+    // The heatmap redraws (~0.3s) after its control shows the change, not before
+    const heatNorm = useDeferredValue(norm)
     const [bin, setBin] = useUrlState("b", enumParam<Bin>("day", ["day", "week"]))
     // `date`, `weekday`, or a moving day's key (rows lined up on it)
     const [align, setAlign] = useUrlState("a", defStringParam("date"))
@@ -148,7 +150,7 @@ export default function DaysPage() {
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
-                series={series} unitLabel={label} align={align} bin={bin} norm={norm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
+                series={series} unitLabel={label} align={align} bin={bin} norm={heatNorm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
                 marks={marks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>

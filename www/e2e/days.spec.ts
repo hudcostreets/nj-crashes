@@ -154,6 +154,38 @@ test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7']
   test.use(pixel7)
   test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page))
+  test("a pinched-open grid pans as far as its first and last days, no further", async ({ page, context }) => {
+    await page.goto('/days?n=count')
+    const svg = page.locator('svg.pltly-svg').first()
+    await expect(svg.locator('image')).toHaveCount(1, { timeout: 30_000 })
+    await svg.scrollIntoViewIfNeeded()
+    const box = (await svg.locator('image').boundingBox())!
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2
+    const cdp = await context.newCDPSession(page)
+    /** Two fingers from `from` to `to` (each `[x0, x1]`, at the grid's middle height) */
+    const fingers = async (from: [number, number], to: [number, number]) => {
+      const at = (t: number) => [0, 1].map(k => ({ id: k, x: cx + from[k] + (to[k] - from[k]) * t, y: cy }))
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
+      for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 12) })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    /** The month names under the grid */
+    const months = () => svg.evaluate(svg => {
+      const bottom = svg.querySelector('image')!.getBoundingClientRect().bottom
+      return [...svg.querySelectorAll('text')].filter(t => t.getBoundingClientRect().top > bottom - 2
+        && /^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(t.textContent ?? ''))
+        .map(t => t.textContent)
+    })
+    // Pinched 6× open: 2 months in view, named in full
+    await fingers([-20, 20], [-120, 120])
+    await expect.poll(months).toEqual(['June', 'July'])
+    // Dragged right, far past January: stops at Jan 1
+    for (let i = 0; i < 6; i++) await fingers([-60, 60], [340, 460])
+    await expect.poll(months).toEqual(['January', 'February'])
+    // Dragged left, far past December: stops at Dec 31
+    for (let i = 0; i < 10; i++) await fingers([-60, 60], [-460, -340])
+    await expect.poll(months).toEqual(['November', 'December'])
+  })
   test("tapping a legend item doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
     await page.goto('/days?a=dst-end&mk')

@@ -155,7 +155,15 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     const ncolsNow = numCols(align, bin, hc)
     const [xrCols, setXrCols] = useState(ncolsNow)
     if (xrCols !== ncolsNow) { setXrCols(ncolsNow); setXr(null) }
-    const onXRangeChange = useCallback((r: [number, number] | [Date, Date] | null) => setXr(r && [+r[0], +r[1]]), [])
+    // Kept inside the grid: a pan stops at its first and last columns, and zooming out past them shows it all
+    const onXRangeChange = useCallback((r: [number, number] | [Date, Date] | null) => {
+        if (!r) return setXr(null)
+        const lo = -0.5, hi = ncolsNow - 0.5
+        const w = +r[1] - +r[0]
+        if (w >= hi - lo) return setXr(null)
+        const a = Math.min(Math.max(+r[0], lo), hi - w)
+        setXr([a, a + w])
+    }, [ncolsNow])
     const years = useMemo(() => Array.from({ length: series.y1 - series.y0 + 1 }, (_, i) => series.y0 + i), [series])
     // Where each moving day falls: named in its cells' readouts, and marked (when `marks`) with its legend item over
     // its median column. Unmarked, each day's first line is still drawn, invisible, as its legend item.
@@ -359,8 +367,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
 
         return {
             // Narrow: room under the month names for the color bar
-            height: years.length * rowPx + 80 + (narrow ? 22 : 0),
-            margin: { t: 34, r: 10, b: narrow ? 52 : 30, l: narrow ? 24 : 40 },
+            height: years.length * rowPx + 80 + (narrow ? 8 : 0),
+            margin: { t: 34, r: 10, b: narrow ? 38 : 30, l: narrow ? 24 : 40 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
