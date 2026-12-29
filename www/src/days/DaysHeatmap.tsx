@@ -1,13 +1,13 @@
 /** Days × years: a row per year, a column per day (or week) of the year, colored by a daily series' value, or by its
- *  ratio to a baseline (`specs/day-of-year-views.md`). Each year's moving days (DST switches, holidays) are marked on
- *  its row. */
+ *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
+ *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
 import { useMemo } from "react"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { useContainerWidth } from "pltly/react/svg"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import type { PlotColors } from "@/src/hooks/usePlotColors"
-import { type Align, type Bin, type Cell, colOf, gridCells, type Norm, numCols, type Series } from "./data"
+import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
+import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, type Norm, numCols, type Series } from "./data"
 import { epochDay, fmtDay, fmtSpan, MONTH_STARTS, MONTHS, MOVING_DAYS, weekCol } from "./dates"
 
 const { floor, log2, max, min, round } = Math
@@ -52,30 +52,48 @@ export type DaysHeatmapProps = {
     norm: Norm
     /** `MOVING_DAYS` keys to mark. */
     marks: string[]
+    /** A mark to highlight (the others fade). */
+    hoverMark?: string | null
     isDark: boolean
     colors: PlotColors
     rowPx?: number
 }
 
-export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
+/** Where each marked moving day falls: `[key, row year, column, date]`, for every row its date is in (lined up on a
+ *  moving day, a row spans parts of 2 years). */
+function markCells(marks: string[], years: number[], align: Align, bin: Bin): [string, number, number, number][] {
+    const out: [string, number, number, number][] = []
+    for (const md of MOVING_DAYS.filter(md => marks.includes(md.key))) {
+        for (const y of years) {
+            for (const yy of [y - 1, y, y + 1]) {
+                const e = md.date(yy)
+                const c = colIn(e, y, align, bin)
+                if (c !== null) out.push([md.key, y, c, e])
+            }
+        }
+    }
+    return out
+}
+
+export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, hoverMark, isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
     const { ref, width } = useContainerWidth()
     // Narrow: one-letter months (whole names would rotate into the text below), and a thinner colorbar.
     const narrow = width > 0 && width < 700
-    const { data, layout } = useMemo(() => {
+    const anchor = alignedOn(align)
+    const years = useMemo(() => Array.from({ length: series.y1 - series.y0 + 1 }, (_, i) => series.y0 + i), [series])
+    const marked = useMemo(() => markCells(marks, years, align, bin), [marks, years, align, bin])
+
+    const heat = useMemo(() => {
         const cells = gridCells(series, align, bin, norm)
-        const years = cells.map((_, i) => series.y0 + i)
         const ncols = numCols(align, bin)
         const perDay = bin === "week" ? " a day" : ""
 
-        // Moving days, per (year, column): named in the cell's hover, marked on its row.
-        const marked = MOVING_DAYS.filter(md => marks.includes(md.key))
+        // Moving days, per (year, column): named in the cell's hover.
+        const label = (key: string) => MOVING_DAYS.find(md => md.key === key)!.label
         const cellMarks = new Map<string, string[]>()
-        for (const md of marked) {
-            for (const y of years) {
-                const e = md.date(y)
-                const k = `${y}:${colOf(e, align, bin)}`
-                cellMarks.set(k, [...cellMarks.get(k) ?? [], bin === "week" ? `${md.label} (${fmtDay(e)})` : md.label])
-            }
+        for (const [key, y, c, e] of marked) {
+            const k = `${y}:${c}`
+            cellMarks.set(k, [...cellMarks.get(k) ?? [], bin === "week" ? `${label(key)} (${fmtDay(e)})` : label(key)])
         }
 
         const zOf = (c: Cell): number | null => {
@@ -107,7 +125,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             zmin = -1
         }
 
-        const heat: Partial<Trace> = {
+        return {
             type: "heatmap",
             z,
             x: Array.from({ length: ncols }, (_, i) => i),
@@ -131,23 +149,11 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
                 },
             },
         } as Partial<Trace>
+    }, [series, years, unitLabel, align, bin, norm, marked, isDark, colors, narrow])
 
-        const markTraces: Partial<Trace>[] = marked.map(md => ({
-            type: "scatter",
-            mode: "markers",
-            name: md.label,
-            x: years.map(y => colOf(md.date(y), align, bin)),
-            y: years,
-            marker: {
-                symbol: "line-ns",
-                size: rowPx - 2,
-                line: { width: bin === "week" ? 3 : 2, color: MOVING_DAY_COLORS[md.key][isDark ? "dark" : "light"] },
-            },
-            hoverinfo: "skip",
-            showlegend: true,
-        }) as Partial<Trace>)
-
-        // Month boundaries: one line down the grid by date; by weekday, a tick on each row where its month starts.
+    const layout = useMemo(() => {
+        const ncols = numCols(align, bin)
+        // Month boundaries: one line down the grid by date; otherwise a tick on each row where its months start.
         const div = bin === "week" ? 7 : 1
         const line = { color: isDark ? "#191919" : "#ffffff", width: 1 }
         const shapes: Partial<ShapeLayout>[] = []
@@ -157,30 +163,67 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             }
         } else {
             for (const y of years) {
-                for (let m = 2; m <= 12; m++) {
-                    const x = weekCol(epochDay(y, m, 1)) / div - 0.5
-                    shapes.push({ type: "line", xref: "x", yref: "y", x0: x, x1: x, y0: y - 0.5, y1: y + 0.5, line })
+                for (const yy of anchor ? [y - 1, y, y + 1] : [y]) {
+                    for (let m = anchor ? 1 : 2; m <= 12; m++) {
+                        const e = epochDay(yy, m, 1)
+                        const c = anchor ? colIn(e, y, align, bin) : weekCol(e) / div
+                        if (c === null || (anchor && c === 0)) continue
+                        const x = c - 0.5
+                        shapes.push({ type: "line", xref: "x", yref: "y", x0: x, x1: x, y0: y - 0.5, y1: y + 0.5, line })
+                    }
                 }
             }
         }
-        // Month labels at their middles (by weekday, where they fall in an average year: Jan 1 on a Wednesday).
-        const shift = align === "date" ? 0 : 3
-        const tickvals = MONTHS.map((_, i) => ((MONTH_STARTS[i] + MONTH_STARTS[i + 1]) / 2 + shift) / div - 0.5)
 
-        const layout: Layout = {
-            height: years.length * rowPx + 70,
-            margin: { t: 30, r: 10, b: 24, l: narrow ? 32 : 40 },
+        // Marks: a tick above and below the cell, so its color shows. Lined up on a moving day, its column is outlined.
+        const quarter = 0.25
+        for (const [key, y, c] of marked) {
+            if (anchor?.key === key) continue
+            const color = MOVING_DAY_COLORS[key][isDark ? "dark" : "light"]
+            const opacity = hoverMark && hoverMark !== key ? 0.2 : 1
+            const mline = { color, width: bin === "week" ? 3 : 2 }
+            shapes.push(
+                { type: "line", xref: "x", yref: "y", x0: c, x1: c, y0: y + 0.5, y1: y + 0.5 - quarter, line: mline, opacity },
+                { type: "line", xref: "x", yref: "y", x0: c, x1: c, y0: y - 0.5, y1: y - 0.5 + quarter, line: mline, opacity },
+            )
+        }
+        if (anchor) {
+            const c = bin === "week" ? HALF_WEEKS : HALF_DAYS
+            shapes.push({
+                type: "rect", xref: "x", yref: "paper", x0: c - 0.5, x1: c + 0.5, y0: 0, y1: 1,
+                line: { color: MOVING_DAY_COLORS[anchor.key][isDark ? "dark" : "light"], width: 1.5 },
+                fillcolor: "rgba(0, 0, 0, 0)",
+            })
+        }
+
+        // Ticks: months at their middles (by weekday, where they fall in an average year: Jan 1 on a Wednesday); lined
+        // up on a moving day, every 4 weeks from it.
+        let tickvals: number[], ticktext: string[]
+        if (anchor) {
+            const mid = bin === "week" ? HALF_WEEKS : HALF_DAYS, step = bin === "week" ? 4 : 28
+            const ks = Array.from({ length: 13 }, (_, i) => i - 6)
+            tickvals = ks.map(k => mid + k * step)
+            ticktext = ks.map(k => k === 0 ? anchor.label : narrow && k % 2 ? "" : `${k > 0 ? "+" : "−"}${4 * Math.abs(k)}w`)
+        } else {
+            const shift = align === "date" ? 0 : 3
+            tickvals = MONTHS.map((_, i) => ((MONTH_STARTS[i] + MONTH_STARTS[i + 1]) / 2 + shift) / div - 0.5)
+            ticktext = narrow ? MONTHS.map(m => m[0]) : MONTHS
+        }
+
+        return {
+            height: years.length * rowPx + 46,
+            margin: { t: 6, r: 10, b: 24, l: narrow ? 32 : 40 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "closest",
-            showlegend: marked.length > 0,
-            legend: { orientation: "h", x: 0, y: 1, yanchor: "bottom", font: { size: 11 } },
+            hoverlabel: themedHoverLabel(colors, isDark),
+            showlegend: false,
             xaxis: {
                 range: [-0.5, ncols - 0.5],
                 tickmode: "array",
                 tickvals,
-                ticktext: narrow ? MONTHS.map(m => m[0]) : MONTHS,
+                ticktext,
                 tickangle: 0,
                 showgrid: false,
                 zeroline: false,
@@ -195,8 +238,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             },
             shapes,
         } as Layout
-        return { data: [heat, ...markTraces] as Trace[], layout }
-    }, [series, unitLabel, align, bin, norm, marks, isDark, colors, rowPx, narrow])
+    }, [years, align, bin, anchor, marked, hoverMark, isDark, colors, rowPx, narrow])
 
+    const data = useMemo(() => [heat] as Trace[], [heat])
     return <div ref={ref}><PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo /></div>
 }

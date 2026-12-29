@@ -1,23 +1,23 @@
 /** `/days`: NJDOT crashes by day of the year: a days × years heatmap, the weeks around the DST switches, and the days
  *  around Halloween (`specs/day-of-year-views.md`). Statewide, from the cube's day files (`njdot cube build`). */
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
-import { enumParam, useUrlState } from "use-prms"
+import { defStringParam, enumParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { Radios } from "@/src/njdot/Radios"
-import { Checklist } from "@/src/njdot/Checklist"
-import {
-    Conditions, ConditionLabels, Severities, SeverityLabels, type VictimType, VictimTypeLabels, VictimTypes,
-} from "@/src/njdot/data"
+import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeChecklist } from "@/src/njdot/MeasureControls"
 import ctl from "@/src/njdot/controls.module.css"
-import { type Align, type Bin, dailySeries, type DayRow, dayFile, type Norm, NORMS } from "@/src/days/data"
+import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap, { MOVING_DAY_COLORS } from "@/src/days/DaysHeatmap"
+import DaysHeatmap from "@/src/days/DaysHeatmap"
+import HolidayLegend from "@/src/days/HolidayLegend"
 import DstPlot, { type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
-import HalloweenPlot, { type HalloweenAlign, HALLOWEEN_ALIGN_LABELS } from "@/src/days/HalloweenPlot"
+import HalloweenPlot, {
+    type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
+} from "@/src/days/HalloweenPlot"
 import { HOURS, hoursLabel, marksParam, unitLabel, useDayQuery } from "@/src/days/query"
 import css from "./DaysPage.module.scss"
 
@@ -30,14 +30,18 @@ const NORM_LABELS: Record<Norm, string> = {
 }
 
 export default function DaysPage() {
-    const { q, hoursKey, setUnit, setSev, setRole, setRoles, setConds, setHours } = useDayQuery()
+    const { q, hoursKey, setMeasure, setSev, setTypes, setConds, setHours } = useDayQuery()
     const [norm, setNorm] = useUrlState("n", enumParam<Norm>("count", NORMS))
     const [bin, setBin] = useUrlState("b", enumParam<Bin>("day", ["day", "week"]))
-    const [align, setAlign] = useUrlState("a", enumParam<Align>("date", ["date", "weekday"]))
+    // `date`, `weekday`, or a moving day's key (rows lined up on it)
+    const [align, setAlign] = useUrlState("a", defStringParam("date"))
+    const anchor = alignedOn(align)
     const [marks, setMarks] = useUrlState("mk", marksParam)
+    const [hoverMark, setHoverMark] = useState<string | null>(null)
     const [dst, setDst] = useUrlState("dst", enumParam<Switch>("end", ["end", "start"]))
     const [era, setEra] = useUrlState("era", enumParam<Era>("2007", ["2007", "2001", "all"]))
     const [hAlign, setHAlign] = useUrlState("ha", enumParam<HalloweenAlign>("date", ["date", "sat"]))
+    const [hMeasure, setHMeasure] = useUrlState("hm", enumParam<HalloweenMeasure>("ratio", ["ratio", "count"]))
     const { isDark } = useTheme()
     const colors = usePlotColors()
 
@@ -57,53 +61,36 @@ export default function DaysPage() {
             </p>
 
             <div className={ctl.controlsContent}>
-                <Radios label="Count" name="unit" choice={q.unit} cb={setUnit} options={[
-                    { label: "Crashes", data: "crashes" as const },
-                    { label: "People", data: "people" as const },
-                ]} />
-                {q.unit === "crashes" ? <>
-                    <Checklist label="Severity" cb={setSev} data={Severities.map(s => ({
-                        name: s, label: SeverityLabels[s], data: s, checked: q.sev.includes(s),
-                    }))} />
-                    <Radios label="Involving" name="role" choice={q.role ?? ""} cb={r => setRole(r ? r as VictimType : null)} options={[
-                        { label: "Anyone", data: "" },
-                        { label: "a pedestrian", data: "p" },
-                        { label: "a cyclist", data: "b" },
-                    ]} />
-                </> : <>
-                    <Checklist label="Role" cb={setRoles} data={VictimTypes.map(r => ({
-                        name: r, label: VictimTypeLabels[r], data: r, checked: q.roles.includes(r),
-                    }))} />
-                    <Checklist label="Condition" cb={setConds} data={Conditions.map(c => ({
-                        name: c, label: ConditionLabels[c], data: c, checked: q.conds.includes(c),
-                    }))} />
-                </>}
+                <MeasureRadios measure={q.measure} onChange={setMeasure} />
+                <SeverityChecklist selected={q.sev} onChange={setSev} />
+                {q.measure === "people" && <ConditionChecklist selected={q.conds} onChange={setConds} />}
+                {q.measure !== "vehicles" && <VictimTypeChecklist measure={q.measure} selected={q.types} onChange={setTypes} />}
                 <Radios label="Time of day" name="hours" choice={hoursKey} cb={setHours} options={HOURS.map(h => ({ label: hoursLabel(h), data: h.key }))} />
                 <Radios label="Color" name="norm" choice={norm} cb={setNorm} options={NORMS.map(n => ({ label: NORM_LABELS[n], data: n }))} />
                 <Radios label="Cells" name="bin" choice={bin} cb={setBin} options={[
                     { label: "Days", data: "day" as const },
                     { label: "Weeks", data: "week" as const },
                 ]} />
-                <Radios label="Columns" name="align" choice={align} cb={setAlign} options={[
-                    { label: "By date", data: "date" as const },
-                    { label: "Weekdays lined up", data: "weekday" as const },
+                <Radios label="Columns" name="align" choice={anchor ? "holiday" : align} cb={a => setAlign(a === "holiday" ? marks[0] ?? MOVING_DAYS[0].key : a)} options={[
+                    { label: "By date", data: "date" },
+                    { label: "Weekdays lined up", data: "weekday" },
+                    { label: anchor ? `On ${anchor.label}` : "On a holiday", data: "holiday" },
                 ]} />
-                <Checklist label="Mark" cb={setMarks} data={MOVING_DAYS.map(md => ({
-                    name: md.key, label: md.label, data: md.key, checked: marks.includes(md.key),
-                    color: MOVING_DAY_COLORS[md.key][isDark ? "dark" : "light"],
-                }))} />
             </div>
 
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
-            {series && <DaysHeatmap series={series} unitLabel={label} align={align} bin={bin} norm={norm} marks={marks} isDark={isDark} colors={colors} />}
+            <HolidayLegend marks={marks} setMarks={setMarks} align={align} setAlign={setAlign} setHover={setHoverMark} isDark={isDark} />
+            {series && <DaysHeatmap series={series} unitLabel={label} align={align} bin={bin} norm={norm} marks={marks} hoverMark={hoverMark} isDark={isDark} colors={colors} />}
             <p className={css.note}>
                 {norm === "local" && <>Colored by each {bin}'s ratio to the same weekdays in the 4 weeks before and after it: that takes out the weekly cycle and most of the seasonal one, so a day that stands out from its neighbors shows. </>}
                 {norm === "year" && <>Colored by each {bin}'s ratio to its year's average per day. </>}
                 {norm === "count" && <>The color scale stops at the busiest 0.5% of {bin}s. </>}
-                {align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down. </> :
+                {anchor ? <>Each row is lined up on that year's {anchor.label} (the outlined column), and spans {HALF_WEEKS} weeks either side of it, into the years before and after. </> :
+                    align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
+                Above the grid: a holiday's swatch marks it on each row; its name lines the rows up on it. 
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>
 
@@ -122,19 +109,20 @@ export default function DaysPage() {
                 ]} />
                 <Radios label="Years" name="era" choice={era} cb={setEra} options={(["2007", "2001", "all"] as Era[]).map(e => ({ label: ERA_LABELS[e], data: e }))} />
             </div>
-            {rows && <DstPlot rows={rows} q={q} which={dst} era={era} unitLabel={label} isDark={isDark} colors={colors} />}
+            {rows && <DstPlot rows={rows} q={q} which={dst} era={era} isDark={isDark} colors={colors} />}
 
             <h2 id="halloween">Around Halloween</h2>
             <p>
-                {cap(label)} per day, two weeks either side of Halloween, averaged over the years
+                {cap(label)}, two weeks either side of Halloween, averaged over the years
                 {hoursKey && <>, {HOURS.find(h => h.key === hoursKey)?.span} only</>}.
-                Aligned on Oct 31, each bar mixes weekdays; aligned on the Saturday nearest it (Oct 28 – Nov 3), the bars line up by weekday, so that Saturday compares with the Saturdays a week or two away.
-                The dotted line is the 29 days' average.
+                Each day is compared with the same weekday in the 4 weeks before and after it, so a busy weekday (Fridays are, every week) doesn't look like a spike.
+                Trick-or-treating is on Oct 31 itself, whatever the weekday; parties are often the weekend before, so the chart can also line the years up on the last Saturday of October.
             </p>
             <div className={ctl.controlsContent}>
-                <Radios label="Align on" name="ha" choice={hAlign} cb={setHAlign} options={(["date", "sat"] as HalloweenAlign[]).map(a => ({ label: HALLOWEEN_ALIGN_LABELS[a], data: a }))} />
+                <Radios label="Line up on" name="ha" choice={hAlign} cb={setHAlign} options={(["date", "sat"] as HalloweenAlign[]).map(a => ({ label: HALLOWEEN_ALIGN_LABELS[a], data: a }))} />
+                <Radios label="Show" name="hm" choice={hMeasure} cb={setHMeasure} options={(["ratio", "count"] as HalloweenMeasure[]).map(m => ({ label: HALLOWEEN_MEASURE_LABELS[m], data: m }))} />
             </div>
-            {series && <HalloweenPlot series={series} align={hAlign} unitLabel={label} isDark={isDark} colors={colors} />}
+            {series && <HalloweenPlot series={series} align={hAlign} measure={hMeasure} unitLabel={label} isDark={isDark} colors={colors} />}
         </div>
     )
 }

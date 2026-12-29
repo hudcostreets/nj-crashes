@@ -1,8 +1,10 @@
 /** The day views' shared filter, in the URL, and how to name what it counts. */
 import { useMemo } from "react"
 import { defStringParam, enumParam, stringsParam, useUrlState } from "use-prms"
-import { type Condition, Conditions, type Severity, Severities, type VictimType, VictimTypes } from "@/src/njdot/data"
-import type { DayQuery, Unit } from "./data"
+import {
+    type Condition, Conditions, type MeasureKind, MeasureKinds, type Severity, Severities, type VictimType, VictimTypes,
+} from "@/src/njdot/data"
+import type { DayQuery } from "./data"
 
 /** Time-of-day presets, `[from, to)` hours. */
 export const HOURS: { key: string, label: string, span: string, hours: [number, number] }[] = [
@@ -18,33 +20,34 @@ export const hoursOf = (key: string): [number, number] => HOURS.find(h => h.key 
 
 const codes = <T extends string>(s: string, all: readonly T[]) => all.filter(c => s.includes(c))
 
+/** The query in the URL: `u` (crashes, people, vehicles), `s` (crash severities), `v` (victim types), `c` (people's
+ *  conditions; default: all but uninjured, as on the homepage), `h` (hours). */
 export function useDayQuery() {
-    const [unit, setUnit] = useUrlState("u", enumParam<Unit>("crashes", ["crashes", "people"]))
+    const [measure, setMeasure] = useUrlState("u", enumParam<MeasureKind>("crashes", MeasureKinds))
     const [sevs, setSevs] = useUrlState("s", defStringParam("fip"))
-    const [role, setRole] = useUrlState("r", defStringParam(""))
-    const [roles, setRoles] = useUrlState("pr", defStringParam("dopbu"))
-    const [conds, setConds] = useUrlState("pc", defStringParam("fsmp"))
+    const [types, setTypes] = useUrlState("v", defStringParam("dopbu"))
+    const [conds, setConds] = useUrlState("c", defStringParam("fsmp"))
     const [hours, setHours] = useUrlState("h", defStringParam(""))
     const q: DayQuery = useMemo(() => ({
-        unit,
+        measure,
         sev: codes(sevs, Severities),
-        role: (VictimTypes as string[]).includes(role) ? role as VictimType : null,
-        roles: codes(roles, VictimTypes),
+        types: codes(types, VictimTypes),
         conds: codes(conds, Conditions),
         hours: hoursOf(hours),
-    }), [unit, sevs, role, roles, conds, hours])
+    }), [measure, sevs, types, conds, hours])
     return {
         q, hoursKey: hours,
-        setUnit,
+        setMeasure,
         setSev: (s: Severity[]) => setSevs(Severities.filter(x => s.includes(x)).join("")),
-        setRole: (r: VictimType | null) => setRole(r ?? ""),
-        setRoles: (r: VictimType[]) => setRoles(VictimTypes.filter(x => r.includes(x)).join("")),
+        setTypes: (t: VictimType[]) => setTypes(VictimTypes.filter(x => t.includes(x)).join("")),
         setConds: (c: Condition[]) => setConds(Conditions.filter(x => c.includes(x)).join("")),
         setHours,
     }
 }
 
 export const marksParam = stringsParam(["dst-end", "dst-start", "thanksgiving"], ",")
+
+const or = (xs: string[]) => xs.length < 3 ? xs.join(" or ") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`
 
 const PLURAL: Record<VictimType, string> = { d: "drivers", o: "passengers", p: "pedestrians", b: "cyclists", u: "people of unknown role" }
 const ARTICLE: Record<VictimType, string> = { d: "a driver", o: "a passenger", p: "a pedestrian", b: "a cyclist", u: "someone of unknown role" }
@@ -59,14 +62,18 @@ function condPhrase(conds: Condition[]): string {
     return conds.map(c => ({ f: "killed", s: "seriously injured", m: "with minor injuries", p: "possibly injured", n: "uninjured" })[c]).join(" or ")
 }
 
-/** "crashes", "fatal crashes involving a pedestrian", "pedestrians killed or seriously injured", … */
+/** "crashes", "fatal crashes involving a pedestrian", "pedestrians killed or seriously injured", "vehicles in fatal
+ *  crashes", … */
 export function unitLabel(q: DayQuery): string {
-    if (q.unit === "people") {
-        const who = q.roles.length === VictimTypes.length ? "people" : q.roles.map(r => PLURAL[r]).join(" and ")
-        return [who || "nobody", condPhrase(q.conds)].filter(Boolean).join(" ")
+    const sev = q.sev.length === Severities.length ? "" : or(q.sev.map(s => ({ f: "fatal", i: "injury", p: "property-damage" })[s]))
+    const inSev = sev ? ` in ${sev} crashes` : ""
+    if (!q.sev.length) return `${q.measure} (in no crashes)`
+    if (q.measure === "people") {
+        const who = q.types.length === VictimTypes.length ? "people" : q.types.map(r => PLURAL[r]).join(" and ")
+        return [who || "nobody", condPhrase(q.conds)].filter(Boolean).join(" ") + inSev
     }
-    const sev = q.sev.length === Severities.length ? "" :
-        q.sev.map(s => ({ f: "fatal", i: "injury", p: "property-damage" })[s]).join(" or ")
-    const crashes = [sev, q.sev.length ? "crashes" : "(no crashes)"].filter(Boolean).join(" ")
-    return q.role ? `${crashes} involving ${ARTICLE[q.role]}` : crashes
+    if (q.measure === "vehicles") return `vehicles${inSev || " in crashes"}`
+    const crashes = [sev, "crashes"].filter(Boolean).join(" ")
+    if (q.types.length === VictimTypes.length) return crashes
+    return q.types.length ? `${crashes} involving ${or(q.types.map(t => ARTICLE[t]))}` : "(no crashes)"
 }

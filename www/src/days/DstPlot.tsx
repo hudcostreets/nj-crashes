@@ -4,7 +4,7 @@
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
-import type { PlotColors } from "@/src/hooks/usePlotColors"
+import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
 import { dailySeries, type DayQuery, type DayRow, weeksAround } from "./data"
 import { dstEnd, dstStart, fmtDay } from "./dates"
 import { HOURS, hoursLabel } from "./query"
@@ -25,14 +25,12 @@ const eraYears = (era: Era, y0: number, y1: number) => {
 const BAND_COLORS = [["#257de0", "#338ced"], ["#f47230", "#e76624"], ["#00b894", "#00a888"], ["#f2a600", "#d28e05"], ["#ee7fac", "#e24d8b"]]
 const WEEKS = 4
 
-const weekLabel = (w: number) => w === 0 ? "Switch week" : w < 0 ? `${-w} wk before` : `${w} wk after`
 
-export default function DstPlot({ rows, q, which, era, unitLabel, isDark, colors }: {
+export default function DstPlot({ rows, q, which, era, isDark, colors }: {
     rows: readonly DayRow[]
     q: DayQuery
     which: Switch
     era: Era
-    unitLabel: string
     isDark: boolean
     colors: PlotColors
 }) {
@@ -53,7 +51,6 @@ export default function DstPlot({ rows, q, which, era, unitLabel, isDark, colors
             nYears = years.length
             const before = totals.slice(0, WEEKS).reduce((a, b) => a + b, 0) / WEEKS
             if (!before) continue
-            const first = years[0], last = years[years.length - 1]
             traces.push({
                 type: "scatter",
                 mode: "lines+markers",
@@ -62,9 +59,7 @@ export default function DstPlot({ rows, q, which, era, unitLabel, isDark, colors
                 y: totals.map(t => 100 * t / before),
                 line: { color, width, ...name === "All day" ? { dash: "dot" } : {} },
                 marker: { size: 6, color },
-                hovertext: totals.map((t, i) =>
-                    `${name}, ${weekLabel(xs[i]).toLowerCase()}: ${round(100 * t / before)}% of the 4 weeks before` +
-                    `<br>${fmtVal(t / years.length)} ${unitLabel} a week (${first}–${last} avg)`),
+                hovertext: totals.map(t => `${name}: ${round(100 * t / before)}% (${fmtVal(t / years.length)} a week)`),
                 hovertemplate: "%{hovertext}<extra></extra>",
             } as Partial<Trace>)
         }
@@ -75,7 +70,8 @@ export default function DstPlot({ rows, q, which, era, unitLabel, isDark, colors
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
-            hovermode: "closest",
+            hovermode: "x unified",
+            hoverlabel: themedHoverLabel(colors, isDark),
             legend: { orientation: "h", x: 0, y: -0.18, yanchor: "top", font: { size: 11 } },
             xaxis: {
                 tickmode: "array",
@@ -96,7 +92,7 @@ export default function DstPlot({ rows, q, which, era, unitLabel, isDark, colors
             ],
         } as Layout
         return { data: traces as Trace[], layout, nYears }
-    }, [rows, q, which, era, unitLabel, isDark, colors])
+    }, [rows, q, which, era, isDark, colors])
 
     return <>
         <PlotWrapper data={data} layout={layout} />

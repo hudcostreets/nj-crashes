@@ -1,32 +1,44 @@
 import { describe, expect, it } from "vitest"
-import { baseline, dailySeries, type DayQuery, type DayRow, daysAround, gridCells, numCols, rowValue, weeksAround } from "./data"
-import { epochDay, fromEpochDay } from "./dates"
+import { baseline, colIn, dailySeries, type DayQuery, type DayRow, daysAround, gridCells, numCols, ratiosAround, rowValue, weeksAround } from "./data"
+import { dstEnd, epochDay, fromEpochDay, thanksgiving } from "./dates"
 
-const Q: DayQuery = { unit: "crashes", sev: ["f", "i", "p"], role: null, roles: [], conds: [], hours: [0, 24] }
+const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
+const Q: DayQuery = { measure: "crashes", sev: ["f", "i", "p"], types: ALL, conds: [], hours: [0, 24] }
 const row = (y: number, m: number, d: number, h: number, n: number, rest: Partial<DayRow> = {}): DayRow =>
     ({ val: "", y, m, d, h, s: "p", n, k: n, ...rest })
 
 describe("rowValue", () => {
-    it("filters by severity, role and hour", () => {
-        const r = row(2020, 1, 1, 17, 3, { s: "i", val: "p" })
+    it("counts crashes, by severity, the types involved, and hour", () => {
+        const all = row(2020, 1, 1, 17, 3, { s: "i" })
+        const ped = row(2020, 1, 1, 17, 2, { s: "i", val: "p" })
         expect([
-            rowValue(r, Q),
-            rowValue(r, { ...Q, sev: ["f"] }),
-            rowValue(r, { ...Q, role: "p" }),
-            rowValue(r, { ...Q, role: "b" }),
-            rowValue(r, { ...Q, hours: [16, 20] }),
-            rowValue(r, { ...Q, hours: [6, 10] }),
-        ]).toEqual([3, 0, 3, 0, 3, 0])
+            rowValue(all, Q),
+            rowValue(all, { ...Q, sev: ["f"] }),
+            rowValue(ped, { ...Q, types: ["p"] }),
+            rowValue(ped, { ...Q, types: ["b"] }),
+            rowValue(ped, { ...Q, types: ["p", "b"] }),
+            rowValue(all, { ...Q, hours: [16, 20] }),
+            rowValue(all, { ...Q, hours: [6, 10] }),
+        ]).toEqual([3, 0, 2, 0, 2, 3, 0])
     })
 
-    it("sums people by role × condition, any crash severity", () => {
-        const q: DayQuery = { ...Q, unit: "people", sev: [], roles: ["p", "b"], conds: ["f", "s"] }
+    it("sums people by type × condition, in crashes of the selected severities", () => {
+        const q: DayQuery = { ...Q, measure: "people", sev: ["f", "i"], types: ["p", "b"], conds: ["f", "s"] }
         expect([
-            rowValue(row(2020, 1, 1, 0, 1, { val: "pf", k: 2 }), q),
+            rowValue(row(2020, 1, 1, 0, 1, { val: "pf", k: 2, s: "f" }), q),
             rowValue(row(2020, 1, 1, 0, 1, { val: "bs", k: 1, s: "i" }), q),
-            rowValue(row(2020, 1, 1, 0, 1, { val: "pm", k: 4 }), q),
-            rowValue(row(2020, 1, 1, 0, 1, { val: "df", k: 1 }), q),
-        ]).toEqual([2, 1, 0, 0])
+            rowValue(row(2020, 1, 1, 0, 1, { val: "ps", k: 1, s: "p" }), q),
+            rowValue(row(2020, 1, 1, 0, 1, { val: "pm", k: 4, s: "i" }), q),
+            rowValue(row(2020, 1, 1, 0, 1, { val: "df", k: 1, s: "f" }), q),
+        ]).toEqual([2, 1, 0, 0, 0])
+    })
+
+    it("counts vehicles from the crash totals", () => {
+        const q: DayQuery = { ...Q, measure: "vehicles" }
+        expect([
+            rowValue(row(2020, 1, 1, 0, 2, { val: "tv", k: 5 }), q),
+            rowValue(row(2020, 1, 1, 0, 1, { val: "tk", k: 1 }), q),
+        ]).toEqual([5, 0])
     })
 })
 
@@ -90,6 +102,40 @@ describe("gridCells", () => {
     })
 })
 
+describe("gridCells on a moving day", () => {
+    // 2019–2020: 1 a day, plus 10 on each DST end (Nov 3, 2019; Nov 1, 2020).
+    const rows: DayRow[] = []
+    for (let e = epochDay(2019, 1, 1); e <= epochDay(2020, 12, 31); e++) {
+        const { y, m, d } = fromEpochDay(e)
+        rows.push(row(y, m, d, 12, 1 + (e === dstEnd(y) ? 10 : 0)))
+    }
+    const s = dailySeries(rows, Q)!
+
+    it("puts each year's date in the middle column", () => {
+        const [r19, r20] = gridCells(s, "dst-end", "day", "count")
+        expect([r19.length, r19[182]?.value, r20[182]?.value, r19[181]?.value]).toEqual([365, 11, 11, 1])
+        expect([r19[182]!.e0, r20[182]!.e0]).toEqual([dstEnd(2019), dstEnd(2020)])
+        // 2020's row runs past the series' end (May 2021): those columns are empty.
+        expect([r20[364], r19[364]?.value]).toEqual([null, 1])
+    })
+
+    it("bins weeks from the week of the date", () => {
+        const [r19] = gridCells(s, "dst-end", "week", "count")
+        expect([r19.length, r19[26]?.e0, r19[26]?.value, r19[25]?.value]).toEqual([53, dstEnd(2019), 17 / 7, 1])
+    })
+
+    it("finds other days' columns in a row", () => {
+        // Thanksgiving 2019 (Nov 28) is 25 days after DST ended (Nov 3); Thanksgiving 2018 isn't in 2019's row.
+        expect([
+            colIn(thanksgiving(2019), 2019, "dst-end", "day"),
+            colIn(thanksgiving(2018), 2019, "dst-end", "day"),
+            colIn(thanksgiving(2019), 2019, "dst-end", "week"),
+            colIn(thanksgiving(2019), 2019, "date", "day"),
+            colIn(thanksgiving(2019), 2020, "date", "day"),
+        ]).toEqual([182 + 25, null, 26 + 3, 332, null])
+    })
+})
+
 describe("around a date", () => {
     // 2019–2020: 1 a day, plus 10 on each Oct 31.
     const rows: DayRow[] = []
@@ -115,12 +161,30 @@ describe("around a date", () => {
 })
 
 describe("halloweenSaturday", () => {
-    it("finds the Saturday nearest Oct 31", async () => {
+    it("finds the last Saturday of October", async () => {
         const { halloweenSaturday } = await import("./HalloweenPlot")
-        // 2026: a Saturday itself; 2024: a Thursday (Nov 2); 2025: a Friday (Nov 1); 2023: a Tuesday (Oct 28).
-        expect([2026, 2024, 2025, 2023].map(y => {
+        // Oct 31 2026: a Saturday itself; 2024: a Thursday; 2025: a Friday; 2023: a Tuesday; 2021: a Sunday.
+        expect([2026, 2024, 2025, 2023, 2021].map(y => {
             const { m, d } = fromEpochDay(halloweenSaturday(y))
             return `${m}/${d}`
-        })).toEqual(["10/31", "11/2", "11/1", "10/28"])
+        })).toEqual(["10/31", "10/26", "10/25", "10/28", "10/30"])
+    })
+})
+
+describe("ratiosAround", () => {
+    // 2019: 1 a day, but 2 on Saturdays, and 4 on Thu Oct 31.
+    const rows: DayRow[] = []
+    for (let e = epochDay(2019, 1, 1); e <= epochDay(2019, 12, 31); e++) {
+        const { y, m, d } = fromEpochDay(e)
+        rows.push(row(y, m, d, 12, m === 10 && d === 31 ? 4 : new Date(e * 864e5).getUTCDay() === 6 ? 2 : 1))
+    }
+    const s = dailySeries(rows, Q)!
+
+    it("compares each day with its own weekday", () => {
+        // Oct 31: 4 against Thursdays of 1; the Saturday before: 2 against Saturdays of 2; Nov 7, a Thursday a week
+        // later, has Oct 31 among its 8 baseline Thursdays: 1 / (11/8).
+        const { means, years } = ratiosAround(s, [2019], y => epochDay(y, 10, 31), 7)
+        expect(years).toEqual([2019])
+        expect([means[7], means[5], means[14]]).toEqual([4, 1, 8 / 11])
     })
 })

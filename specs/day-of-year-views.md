@@ -32,11 +32,18 @@ If the days × years grid turns out generic (any daily series: day-of-year colum
 - **`/days`** (statewide NJDOT):
   - **Heatmap**: count crashes (by severity, optionally only those involving a pedestrian or cyclist) or people (role × condition); a time-of-day filter; color by count, by ratio to the year's mean, or by ratio to the same weekdays 4 weeks either side (diverging, ½× to 2×); day or week cells; columns by date (Feb 29 its own) or with weekdays lined up; each year's DST switches, Thanksgiving, Memorial Day and Labor Day marked on its row.
   - **DST chart**: each year aligned on its own switch, weeks −4…+4, one line per time-of-day band, each as a share of its own 4 weeks before. 2007 on, 2001–2006, or all.
-  - **Halloween chart**: each day ±14, averaged over years, aligned on Oct 31 or on the Saturday nearest it (Oct 28 – Nov 3).
+  - **Halloween chart**: each day ±14, averaged over years, aligned on Oct 31 or on a Saturday near it (revised below).
 - **Findings** (2007–2025, fall back):
   - Crashes from 4 to 8pm are 10% above the 4 weeks before in the week of the switch, and those from 6 to 10am 15% below.
   - For crashes involving a pedestrian: evenings go from 107% (the week before) to 129%, and mornings from 107% to 72%.
   - Spring forward mirrors this.
   - Halloween: about 19 pedestrian crashes on Oct 31 against about 15 on the days around it, and from 4 to 8pm it's the highest of the 29 days.
+- **After review (2026-12-28)**:
+  - **Same measure as the homepage**: `/days` dropped its own "Involving" radio and role list for `CrashPlot`'s controls, now shared (`njdot/MeasureControls.tsx`): Count = crashes, people or vehicles; Severity filters every measure; Condition (people); Victim Type (people: who's counted; crashes: those involving them). Vehicles read `total`'s `tv`. URL: `u`, `s`, `v`, `c`, `h`.
+  - **Lined up on a holiday**: Columns can be "On a holiday": each row is that year's DST switch, Thanksgiving, Memorial Day or Labor Day ±26 weeks (into the years either side), the day's column outlined, ticks every 4 weeks. A legend above the grid has two targets per day, as awair's does: the swatch shows or hides its marks, the name lines the rows up on it (again: back to dates), and hovering highlights its marks.
+  - **Marks** are ticks above and below the cell, so the day's own color shows (the filled markers hid it).
+  - **Halloween** compares each day with the same weekday 4 weeks either side by default (bars up or down from 100%), so Fridays, busy every week, no longer look like a spike; counts per day are the other option. The second alignment is the last Saturday of October (on or before Oct 31), when parties tend to be, rather than the nearest Saturday.
+  - **Hover**: the DST and Halloween charts use one unified, page-colored box (`themedHoverLabel`, also `CrashPlot`'s); pltly's default per-trace boxes had the line's color behind light text.
+- **Findings, compared with the same weekday 4 weeks either side** (2001–2025): Oct 31 is +36% for pedestrians killed or injured, and +36% for crashes involving a pedestrian. The last Saturday of October is +26% (pedestrians), the Friday before it −6%. By Halloween's weekday (3–4 years each, so noisy): the Saturday before is +54% and +61% when Halloween is a Monday or Tuesday, +3% when it's a Wednesday.
 - **YTD**: its rolling mode already counts per day or per week (`?yv=1d`, `?yv=1w`, "Deaths per Week": the deaths in the day or week up to each date, one line per year), so there's no separate mode. Calendar-aligned weekly bins only if that turns out not to be enough.
 - **Not yet**: county scope; more holidays (New Year's, July 4, Super Bowl Sunday); children (`data-cube.md` phase 3's age bands); a generic days × years plot in pltly.

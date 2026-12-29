@@ -1,40 +1,46 @@
 /** NJDOT crashes by day and hour (the cube's statewide `d.parquet` files, `njdot cube build`), summed into daily series,
  *  baselines and the cells of a days × years grid (`specs/day-of-year-views.md`). */
-import type { Condition, Severity, VictimType } from "@/src/njdot/data"
-import { dateCol, epochDay, fromEpochDay, isLeap, weekCol } from "./dates"
+import { type Condition, type MeasureKind, type Severity, type VictimType, VictimTypes } from "@/src/njdot/data"
+import { dateCol, epochDay, fromEpochDay, isLeap, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
+
+const { floor } = Math
 
 /** A `d.parquet` row: `n` crashes with at least one unit of `val`, `k` units, on day `y-m-d` in hour `h` (0–23). */
 export type DayRow = { val: string, y: number, m: number, d: number, h: number, s: Severity, n: number, k: number }
 
-export type Unit = "crashes" | "people"
-
+/** What's counted, as `CrashPlot`'s "Count" and filters (`MeasureControls`) mean it. */
 export type DayQuery = {
-    unit: Unit
-    /** Crashes: their severities. */
+    measure: MeasureKind
+    /** Crash severities, for every measure. */
     sev: Severity[]
-    /** Crashes: `null` for all, else those with at least one person in this role. */
-    role: VictimType | null
-    /** People: roles and conditions (the `victim` dim's codes are their pairs, e.g. `pf`, pedestrians killed). */
-    roles: VictimType[]
+    /** People: who's counted. Crashes: those involving someone of these types (each crash once per type it involves);
+     *  all of them: every crash. Vehicles: unused. */
+    types: VictimType[]
+    /** People: their conditions (the `victim` dim's codes pair them with types, e.g. `pf`, pedestrians killed). */
     conds: Condition[]
     /** Hours `[from, to)`, 0–24. */
     hours: [number, number]
 }
 
-/** The cube dim a query reads: crashes from `all` (or `role`, for crashes involving one), people from `victim`. */
-export const dayDim = (q: Pick<DayQuery, "unit" | "role">) => q.unit === "people" ? "victim" : q.role ? "role" : "all"
-export const dayFile = (q: Pick<DayQuery, "unit" | "role">) => `/data/njdot/cube/${dayDim(q)}/d.parquet`
+const allTypes = (q: Pick<DayQuery, "types">) => VictimTypes.every(t => q.types.includes(t))
 
-/** Whether a row counts toward a query (of the dim `dayDim` names), and its contribution. */
+/** The cube dim a query reads: people from `victim`, vehicles from `total` (`tv`), crashes from `all` (or `role`, for
+ *  crashes involving some types). */
+export const dayDim = (q: Pick<DayQuery, "measure" | "types">) =>
+    q.measure === "people" ? "victim" : q.measure === "vehicles" ? "total" : allTypes(q) ? "all" : "role"
+export const dayFile = (q: Pick<DayQuery, "measure" | "types">) => `/data/njdot/cube/${dayDim(q)}/d.parquet`
+
+/** A row's contribution to a query (rows of the dim `dayDim` names). */
 export function rowValue(r: DayRow, q: DayQuery, hours = q.hours): number {
     if (r.h < hours[0] || r.h >= hours[1]) return 0
-    if (q.unit === "people") {
-        const [role, cond] = r.val as unknown as [VictimType, Condition]
-        return q.roles.includes(role) && q.conds.includes(cond) ? r.k : 0
-    }
     if (!q.sev.includes(r.s)) return 0
-    if (q.role && r.val !== q.role) return 0
-    return r.n
+    if (q.measure === "people") {
+        const [role, cond] = r.val as unknown as [VictimType, Condition]
+        return q.types.includes(role) && q.conds.includes(cond) ? r.k : 0
+    }
+    if (q.measure === "vehicles") return r.val === "tv" ? r.k : 0
+    if (allTypes(q)) return r.n
+    return q.types.includes(r.val as VictimType) ? r.n : 0
 }
 
 /** Values per day, `v[i]` for epoch day `e0 + i`, from Jan 1 of the first year to Dec 31 of the last. Days without
@@ -89,26 +95,63 @@ export function baseline(s: Series, a: number, b: number, norm: Exclude<Norm, "c
     return means.length ? means.reduce((x, y) => x + y, 0) / means.length : undefined
 }
 
-export type Align = "date" | "weekday"
+/** Columns: dates, weekdays, or a moving day (a `MOVING_DAYS` key): each row then spans the half year either side of
+ *  that year's date, so that day is one column. */
+export type Align = "date" | "weekday" | string
 export type Bin = "day" | "week"
+
+/** Lined up on a moving day: days (weeks) either side of it. */
+export const HALF_DAYS = 182
+export const HALF_WEEKS = 26
+
+export const alignedOn = (align: Align): MovingDay | undefined => MOVING_DAYS.find(md => md.key === align)
 
 /** One cell of the grid: days `[e0, e1]` of year `y`, their mean per day, and its baseline (with `norm`). */
 export type Cell = { y: number, col: number, e0: number, e1: number, value: number, base?: number }
 
-/** A day's column: by date (`dateCol`, Feb 29 its own) or weekday (`weekCol`); `week` bins group 7 columns. */
-export function colOf(e: number, align: Align, bin: Bin): number {
+/** A day's column in its own year's row: by date (`dateCol`, Feb 29 its own) or weekday (`weekCol`); `week` bins
+ *  group 7 columns. */
+export function colOf(e: number, align: "date" | "weekday", bin: Bin): number {
     const { m, d } = fromEpochDay(e)
     const c = align === "date" ? dateCol(m, d) : weekCol(e)
-    return bin === "week" ? Math.floor(c / 7) : c
+    return bin === "week" ? floor(c / 7) : c
 }
 
 /** Columns in a row: by date, 366 days (53 weeks, the last of 1 or 2 days); by weekday, 372 (a leap year starting on a
- *  Saturday ends in column 6 + 365), 54 weeks. */
+ *  Saturday ends in column 6 + 365), 54 weeks; on a moving day, 365 days (53 weeks: its own, Sunday to Saturday, and
+ *  26 either side). */
 export const numCols = (align: Align, bin: Bin) =>
-    align === "date" ? (bin === "week" ? 53 : 366) : (bin === "week" ? 54 : 372)
+    alignedOn(align) ? (bin === "week" ? 2 * HALF_WEEKS + 1 : 2 * HALF_DAYS + 1)
+        : align === "date" ? (bin === "week" ? 53 : 366) : (bin === "week" ? 54 : 372)
+
+/** Row `y`'s first day, on a moving day: `HALF_DAYS` before it, or the Sunday `HALF_WEEKS` before its week's. */
+function rowStart(md: MovingDay, y: number, bin: Bin): number {
+    const a = md.date(y)
+    return bin === "day" ? a - HALF_DAYS : a - weekday(a) - 7 * HALF_WEEKS
+}
+
+/** Day `e`'s column in year `y`'s row, or `null` if it's not in that row. */
+export function colIn(e: number, y: number, align: Align, bin: Bin): number | null {
+    const md = alignedOn(align)
+    if (!md) return fromEpochDay(e).y === y ? colOf(e, align as "date" | "weekday", bin) : null
+    const i = e - rowStart(md, y, bin)
+    const c = bin === "week" ? floor(i / 7) : i
+    return i >= 0 && c < numCols(align, bin) ? c : null
+}
+
+/** Year `y`'s row: its days and their columns. */
+export function rowDays(y: number, align: Align, bin: Bin): [number, number][] {
+    const md = alignedOn(align)
+    if (md) {
+        const e0 = rowStart(md, y, bin), n = bin === "week" ? 7 * numCols(align, bin) : numCols(align, bin)
+        return Array.from({ length: n }, (_, i) => [e0 + i, bin === "week" ? floor(i / 7) : i])
+    }
+    const jan1 = epochDay(y, 1, 1)
+    return Array.from({ length: isLeap(y) ? 366 : 365 }, (_, i) => [jan1 + i, colOf(jan1 + i, align as "date" | "weekday", bin)])
+}
 
 /** The grid's rows (one per year, `y0` first) of cells; `null` where a column has no day (Feb 29 in other years, the
- *  ends of weekday-aligned rows). */
+ *  ends of weekday-aligned rows, days outside the series). */
 export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm): (Cell | null)[][] {
     const ncols = numCols(align, bin)
     const rows: (Cell | null)[][] = []
@@ -116,10 +159,8 @@ export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm): (Cell 
         const row: (Cell | null)[] = Array(ncols).fill(null)
         const sums: number[] = Array(ncols).fill(0), counts: number[] = Array(ncols).fill(0)
         const firsts: number[] = Array(ncols).fill(Infinity), lasts: number[] = Array(ncols).fill(-Infinity)
-        const ndays = isLeap(y) ? 366 : 365
-        const jan1 = epochDay(y, 1, 1)
-        for (let e = jan1; e < jan1 + ndays; e++) {
-            const c = colOf(e, align, bin)
+        for (const [e, c] of rowDays(y, align, bin)) {
+            if (e < s.e0 || e >= s.e0 + s.v.length) continue
             sums[c] += s.v[e - s.e0]
             counts[c]++
             firsts[c] = Math.min(firsts[c], e)
@@ -160,4 +201,22 @@ export function daysAround(s: Series, years: number[], anchor: (y: number) => nu
         for (let i = -n; i <= n; i++) means[i + n] += s.v[a + i] / used.length
     }
     return { means, years: used }
+}
+
+/** Each day around a date as a ratio to the same weekday in the `LOCAL_WEEKS` weeks either side (`baseline`'s
+ *  `local`), averaged over years: `means[i + n]` for day `anchor(y) + i`, over the `years` the span fits in the series
+ *  (and has baselines for), which are also returned. */
+export function ratiosAround(s: Series, years: number[], anchor: (y: number) => number, n: number): { means: number[], years: number[] } {
+    const used = years.filter(y => anchor(y) - n >= s.e0 && anchor(y) + n < s.e0 + s.v.length)
+    const sums: number[] = Array(2 * n + 1).fill(0), counts: number[] = Array(2 * n + 1).fill(0)
+    for (const y of used) {
+        for (let i = -n; i <= n; i++) {
+            const e = anchor(y) + i
+            const b = baseline(s, e, e, "local")
+            if (!b) continue
+            sums[i + n] += s.v[e - s.e0] / b
+            counts[i + n]++
+        }
+    }
+    return { means: sums.map((t, i) => counts[i] ? t / counts[i] : NaN), years: used }
 }
