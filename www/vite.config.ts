@@ -63,11 +63,26 @@ function tuneWriterPlugin(): Plugin {
   }
 }
 
+/**
+ * A client's dropped connection (a phone's browser resetting it, ECONNRESET) mustn't stop the dev server. Node
+ * handles errors on its HTTP sockets until a request asks to upgrade; with `NO_HMR=1` nothing answers an old page's
+ * HMR reconnect, so that socket hangs with no `error` listener, and its reset was thrown, killing the server.
+ */
+function survivesResetsPlugin(): Plugin {
+  return {
+    name: 'survives-resets',
+    configureServer(server) {
+      server.httpServer?.on('connection', socket => socket.on('error', () => socket.destroy()))
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     vanillaExtractPlugin(),
     pdsPlugin(),
+    survivesResetsPlugin(),
     tuneWriterPlugin(),
     // `/raw/*`: the file browser's pages are named for their files
     missingFiles404Plugin([/^\/raw\//]),
