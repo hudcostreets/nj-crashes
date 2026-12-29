@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { baseline, colIn, dailySeries, type DayQuery, type DayRow, daysAround, gridCells, numCols, ratiosAround, rowValue, weeksAround } from "./data"
+import { baseline, colIn, dailySeries, type DayQuery, type DayRow, daysAround, gridCells, monthTicks, numCols, ratiosAround, rowValue, weeksAround } from "./data"
 import { dstEnd, epochDay, fromEpochDay, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -186,5 +186,27 @@ describe("ratiosAround", () => {
         const { means, years } = ratiosAround(s, [2019], y => epochDay(y, 10, 31), 7)
         expect(years).toEqual([2019])
         expect([means[7], means[5], means[14]]).toEqual([4, 1, 8 / 11])
+    })
+})
+
+describe("monthTicks", () => {
+    const years = Array.from({ length: 25 }, (_, i) => 2001 + i)
+    it("lined up on Memorial Day (column 182), by day: each month where its 15th falls in the middle year (May 28's)", () => {
+        expect(monthTicks(years, "memorial", "day")).toEqual([
+            [18, "Dec"], [49, "Jan"], [80, "Feb"], [108, "Mar"], [139, "Apr"], [169, "May"],
+            [200, "Jun"], [230, "Jul"], [261, "Aug"], [292, "Sep"], [322, "Oct"], [353, "Nov"],
+        ])
+    })
+    it("by week", () => {
+        expect(monthTicks(years, "memorial", "week")).toEqual([
+            [2, "Dec"], [7, "Jan"], [11, "Feb"], [15, "Mar"], [20, "Apr"], [24, "May"],
+            [28, "Jun"], [33, "Jul"], [37, "Aug"], [41, "Sep"], [46, "Oct"], [50, "Nov"],
+        ])
+    })
+    it("lined up on Halloween, a date: Oct 15 is 16 days before it", () => {
+        expect(monthTicks(years, "halloween", "day")).toEqual([
+            [13, "May"], [44, "Jun"], [74, "Jul"], [105, "Aug"], [136, "Sep"], [166, "Oct"],
+            [197, "Nov"], [227, "Dec"], [258, "Jan"], [289, "Feb"], [317, "Mar"], [348, "Apr"],
+        ])
     })
 })

@@ -7,7 +7,7 @@ import { useContainerWidth } from "pltly/react/svg"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors, themedHoverLabel } from "@/src/hooks/usePlotColors"
-import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, type Norm, numCols, type Series } from "./data"
+import { type Align, alignedOn, type Bin, type Cell, colIn, gridCells, HALF_DAYS, HALF_WEEKS, monthTicks, type Norm, numCols, type Series } from "./data"
 import { epochDay, fmtDay, fmtSpan, MONTH_STARTS, MONTHS, MOVING_DAYS, weekCol } from "./dates"
 
 const { floor, log2, max, min, round } = Math
@@ -25,6 +25,7 @@ const DIV_DARK: [number, string][] = [[0, "#338ced"], [0.25, "#1f4f86"], [0.5, "
 export const MOVING_DAY_COLORS: Record<string, { light: string, dark: string }> = {
     "dst-end": { light: "#f47230", dark: "#e76624" },
     "dst-start": { light: "#00b894", dark: "#00a888" },
+    "halloween": { light: "#f2a600", dark: "#d28e05" },
     "thanksgiving": { light: "#6a4ce2", dark: "#9887ef" },
     "memorial": { light: "#ee7fac", dark: "#e24d8b" },
     "labor": { light: "#008a17", dark: "#0aac23" },
@@ -43,6 +44,9 @@ export const NORM_BASE_LABEL: Record<Exclude<Norm, "count">, string> = {
     local: "the same weekdays, 4 weeks either side",
 }
 
+export type DaysAxis = "months" | "weeks"
+export const DAYS_AXES: DaysAxis[] = ["months", "weeks"]
+
 export type DaysHeatmapProps = {
     series: Series
     /** "crashes", "pedestrians killed or injured", … */
@@ -54,6 +58,9 @@ export type DaysHeatmapProps = {
     marks: string[]
     /** A mark to highlight (the others fade). */
     hoverMark?: string | null
+    /** Lined up on a moving day, the x-axis: months (labels at their middles, and a line on each row where its months
+     *  start), or weeks from it (every 4, with straight lines). */
+    axis?: DaysAxis
     isDark: boolean
     colors: PlotColors
     rowPx?: number
@@ -75,7 +82,7 @@ function markCells(marks: string[], years: number[], align: Align, bin: Bin): [s
     return out
 }
 
-export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, hoverMark, isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
+export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks, hoverMark, axis = "months", isDark, colors, rowPx = 14 }: DaysHeatmapProps) {
     const { ref, width } = useContainerWidth()
     // Narrow: one-letter months (whole names would rotate into the text below), and a thinner colorbar.
     const narrow = width > 0 && width < 700
@@ -153,11 +160,20 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
 
     const layout = useMemo(() => {
         const ncols = numCols(align, bin)
-        // Month boundaries: one line down the grid by date; otherwise a tick on each row where its months start.
+        // Month boundaries: one line down the grid by date; otherwise a tick on each row where its months start. Lined up
+        // on a moving day with weeks on the x-axis, a line every 4 weeks instead.
         const div = bin === "week" ? 7 : 1
         const line = { color: isDark ? "#191919" : "#ffffff", width: 1 }
         const shapes: Partial<ShapeLayout>[] = []
-        if (align === "date") {
+        const mid = bin === "week" ? HALF_WEEKS : HALF_DAYS, step = bin === "week" ? 4 : 28
+        const weekKs = Array.from({ length: 13 }, (_, i) => i - 6)
+        if (anchor && axis === "weeks") {
+            for (const k of weekKs) {
+                if (k === 0) continue
+                const x = mid + k * step - 0.5
+                if (x > -0.5 && x < ncols - 0.5) shapes.push({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: 0, y1: 1, line })
+            }
+        } else if (align === "date") {
             for (const c of MONTH_STARTS.slice(1, -1)) {
                 shapes.push({ type: "line", xref: "x", yref: "paper", x0: c / div - 0.5, x1: c / div - 0.5, y0: 0, y1: 1, line })
             }
@@ -197,13 +213,16 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
         }
 
         // Ticks: months at their middles (by weekday, where they fall in an average year: Jan 1 on a Wednesday); lined
-        // up on a moving day, every 4 weeks from it.
+        // up on a moving day, months where their 15ths fall on the middle row (a month shown in at least half the rows),
+        // or every 4 weeks from it.
         let tickvals: number[], ticktext: string[]
-        if (anchor) {
-            const mid = bin === "week" ? HALF_WEEKS : HALF_DAYS, step = bin === "week" ? 4 : 28
-            const ks = Array.from({ length: 13 }, (_, i) => i - 6)
-            tickvals = ks.map(k => mid + k * step)
-            ticktext = ks.map(k => k === 0 ? anchor.label : narrow && k % 2 ? "" : `${k > 0 ? "+" : "−"}${4 * Math.abs(k)}w`)
+        if (anchor && axis === "weeks") {
+            tickvals = weekKs.map(k => mid + k * step)
+            ticktext = weekKs.map(k => k === 0 ? anchor.label : narrow && k % 2 ? "" : `${k > 0 ? "+" : "−"}${4 * Math.abs(k)}w`)
+        } else if (anchor) {
+            const ticks = monthTicks(years, align, bin)
+            tickvals = ticks.map(([c]) => c)
+            ticktext = ticks.map(([, m]) => narrow ? m[0] : m)
         } else {
             const shift = align === "date" ? 0 : 3
             tickvals = MONTHS.map((_, i) => ((MONTH_STARTS[i] + MONTH_STARTS[i + 1]) / 2 + shift) / div - 0.5)
@@ -238,7 +257,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             },
             shapes,
         } as Layout
-    }, [years, align, bin, anchor, marked, hoverMark, isDark, colors, rowPx, narrow])
+    }, [years, align, bin, anchor, axis, marked, hoverMark, isDark, colors, rowPx, narrow])
 
     const data = useMemo(() => [heat] as Trace[], [heat])
     return <div ref={ref}><PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo /></div>

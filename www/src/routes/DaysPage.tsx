@@ -12,7 +12,7 @@ import { ConditionChecklist, MeasureRadios, SeverityChecklist, VictimTypeCheckli
 import ctl from "@/src/njdot/controls.module.css"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap from "@/src/days/DaysHeatmap"
+import DaysHeatmap, { DAYS_AXES, type DaysAxis } from "@/src/days/DaysHeatmap"
 import HolidayLegend from "@/src/days/HolidayLegend"
 import DstPlot, { type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
@@ -37,6 +37,8 @@ export default function DaysPage() {
     const [align, setAlign] = useUrlState("a", defStringParam("date"))
     const anchor = alignedOn(align)
     const [marks, setMarks] = useUrlState("mk", marksParam)
+    // Lined up on a holiday: months or weeks from it on the x-axis
+    const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
     const [hoverMark, setHoverMark] = useState<string | null>(null)
     const [dst, setDst] = useUrlState("dst", enumParam<Switch>("end", ["end", "start"]))
     const [era, setEra] = useUrlState("era", enumParam<Era>("2007", ["2007", "2001", "all"]))
@@ -76,21 +78,29 @@ export default function DaysPage() {
                     { label: "Weekdays lined up", data: "weekday" },
                     { label: anchor ? `On ${anchor.label}` : "On a holiday", data: "holiday" },
                 ]} />
+                {anchor && <Radios label="x-axis" name="axis" choice={axis} cb={setAxis} options={[
+                    { label: "Months", data: "months" as const },
+                    { label: `Weeks from ${anchor.label}`, data: "weeks" as const },
+                ]} />}
             </div>
 
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
             <HolidayLegend marks={marks} setMarks={setMarks} align={align} setAlign={setAlign} setHover={setHoverMark} isDark={isDark} />
-            {series && <DaysHeatmap series={series} unitLabel={label} align={align} bin={bin} norm={norm} marks={marks} hoverMark={hoverMark} isDark={isDark} colors={colors} />}
+            {series && <DaysHeatmap series={series} unitLabel={label} align={align} bin={bin} norm={norm} marks={marks} hoverMark={hoverMark} axis={axis} isDark={isDark} colors={colors} />}
             <p className={css.note}>
                 {norm === "local" && <>Colored by each {bin}'s ratio to the same weekdays in the 4 weeks before and after it: that takes out the weekly cycle and most of the seasonal one, so a day that stands out from its neighbors shows. </>}
                 {norm === "year" && <>Colored by each {bin}'s ratio to its year's average per day. </>}
                 {norm === "count" && <>The color scale stops at the busiest 0.5% of {bin}s. </>}
-                {anchor ? <>Each row is lined up on that year's {anchor.label} (the outlined column), and spans {HALF_WEEKS} weeks either side of it, into the years before and after. </> :
+                {anchor ? <>
+                    Each row is lined up on that year's {anchor.label} (the outlined column), and spans {HALF_WEEKS} weeks either side of it, into the years before and after.
+                    {anchor.key === "halloween" ? " Halloween is a date, so its weekday moves and weekdays don't line up (the Halloween chart below compares it with the same weekday)." : " It's always the same weekday, so weekdays line up too."}
+                    {axis === "months" ? " The lines mark where each row's months start; month names sit where their middles fall in a typical year. " : " A line every 4 weeks. "}
+                </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
-                Above the grid: a holiday's swatch marks it on each row; its name lines the rows up on it. 
+                Above the grid: a holiday's swatch marks it on each row; its name lines the rows up on it.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>
 

@@ -1,7 +1,7 @@
 /** NJDOT crashes by day and hour (the cube's statewide `d.parquet` files, `njdot cube build`), summed into daily series,
  *  baselines and the cells of a days × years grid (`specs/day-of-year-views.md`). */
 import { type Condition, type MeasureKind, type Severity, type VictimType, VictimTypes } from "@/src/njdot/data"
-import { dateCol, epochDay, fromEpochDay, isLeap, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
+import { dateCol, epochDay, fromEpochDay, isLeap, MONTHS, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
 
 const { floor } = Math
 
@@ -137,6 +137,22 @@ export function colIn(e: number, y: number, align: Align, bin: Bin): number | nu
     const i = e - rowStart(md, y, bin)
     const c = bin === "week" ? floor(i / 7) : i
     return i >= 0 && c < numCols(align, bin) ? c : null
+}
+
+/** Lined up on a moving day: a tick per month, `[column, "Jan"]`, where its 15th falls on the middle row (of the rows
+ *  it's in; a month in fewer than half the rows gets none), in column order. */
+export function monthTicks(years: number[], align: Align, bin: Bin): [number, string][] {
+    const ticks: [number, string][] = []
+    for (const off of [-1, 0, 1]) {
+        for (let m = 1; m <= 12; m++) {
+            const cols = years
+                .map(y => colIn(epochDay(y + off, m, 15), y, align, bin))
+                .filter((c): c is number => c !== null)
+                .sort((a, b) => a - b)
+            if (cols.length * 2 >= years.length) ticks.push([cols[floor(cols.length / 2)], MONTHS[m - 1]])
+        }
+    }
+    return ticks.sort((a, b) => a[0] - b[0])
 }
 
 /** Year `y`'s row: its days and their columns. */

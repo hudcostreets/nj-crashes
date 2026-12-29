@@ -59,12 +59,15 @@ export const thanksgiving = (y: number) => nthWeekday(y, 11, 4, 4)
 export const memorialDay = (y: number) => nthWeekday(y, 5, 1, -1)
 /** The first Monday of September. */
 export const laborDay = (y: number) => nthWeekday(y, 9, 1, 1)
+/** October 31: a date, so its weekday moves. */
+export const halloween = (y: number) => epochDay(y, 10, 31)
 
-/** Days that move from year to year, marked on each year's row. */
+/** Days marked on each year's row: holidays and DST switches, which move from year to year (Halloween's weekday does). */
 export type MovingDay = { key: string, label: string, date: (y: number) => number }
 export const MOVING_DAYS: MovingDay[] = [
     { key: "dst-end", label: "DST ends", date: dstEnd },
     { key: "dst-start", label: "DST begins", date: dstStart },
+    { key: "halloween", label: "Halloween", date: halloween },
     { key: "thanksgiving", label: "Thanksgiving", date: thanksgiving },
     { key: "memorial", label: "Memorial Day", date: memorialDay },
     { key: "labor", label: "Labor Day", date: laborDay },
