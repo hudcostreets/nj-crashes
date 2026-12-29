@@ -13,7 +13,6 @@ import ctl from "@/src/njdot/controls.module.css"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
 import DaysHeatmap, { DAYS_AXES, type DaysAxis } from "@/src/days/DaysHeatmap"
-import HolidayLegend from "@/src/days/HolidayLegend"
 import DstPlot, { type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
@@ -87,8 +86,10 @@ export default function DaysPage() {
             <h2>{cap(label)} per day{bin === "week" ? ", by week" : ""}</h2>
             {error && <p className={css.error}>{error}</p>}
             {loading && <p className={css.note}>Loading…</p>}
-            <HolidayLegend marks={marks} setMarks={setMarks} align={align} setAlign={setAlign} setHover={setHoverMark} isDark={isDark} />
-            {series && <DaysHeatmap series={series} unitLabel={label} align={align} bin={bin} norm={norm} marks={marks} hoverMark={hoverMark} axis={axis} isDark={isDark} colors={colors} />}
+            {series && <DaysHeatmap
+                series={series} unitLabel={label} align={align} bin={bin} norm={norm} axis={axis} isDark={isDark} colors={colors}
+                marks={marks} setMarks={setMarks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
+            />}
             <p className={css.note}>
                 {norm === "local" && <>Colored by each {bin}'s ratio to the same weekdays in the 4 weeks before and after it: that takes out the weekly cycle and most of the seasonal one, so a day that stands out from its neighbors shows. </>}
                 {norm === "year" && <>Colored by each {bin}'s ratio to its year's average per day. </>}

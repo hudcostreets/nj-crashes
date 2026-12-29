@@ -48,6 +48,11 @@ export type Props = {
     unifiedHoverY?: number
     /** What the figure needs from `pltly/svg/modules` (e.g. `heatmap`). */
     modules?: SvgBackendProps['modules']
+    /** Every legend item event (a click or hover on its swatch or label); `false` skips pltly's own action. */
+    onLegendItem?: SvgBackendProps['onLegendItem']
+    /** Legend items toggled off (controlled), and their changes. */
+    hiddenTraces?: SvgBackendProps['hiddenTraces']
+    onHiddenTracesChange?: SvgBackendProps['onHiddenTracesChange']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -77,6 +82,9 @@ export default function PlotWrapper({
     strict,
     unifiedHoverY,
     modules,
+    onLegendItem,
+    hiddenTraces,
+    onHiddenTracesChange,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
 
@@ -85,6 +93,9 @@ export default function PlotWrapper({
             strict={strict}
             unifiedHoverY={unifiedHoverY}
             modules={modules}
+            onLegendItem={onLegendItem}
+            hiddenTraces={hiddenTraces}
+            onHiddenTracesChange={onHiddenTracesChange}
             data={data as any}
             layout={layout as any}
             style={{
