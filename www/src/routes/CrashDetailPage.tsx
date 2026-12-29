@@ -9,6 +9,7 @@ import { loadCC2MC2MN } from "@/src/lib/data"
 import { ConditionMap } from "@/src/use-njdot-crashes"
 import { codeLabel } from "@/src/njdot/codes"
 import css from "@/src/home.module.scss"
+import RepresentedBy from "@/src/components/RepresentedBy"
 
 type Crash = {
     id: number
@@ -237,6 +238,11 @@ export default function CrashDetailPage() {
                     </li>
                 )}
             </ul>
+
+            {lat != null && lon != null && <>
+                <h2 id="represented">Represented by</h2>
+                <RepresentedBy lat={lat} lon={lon} crashYear={crash.year} />
+            </>}
 
             <h2 id="conditions">Conditions</h2>
             <ul>

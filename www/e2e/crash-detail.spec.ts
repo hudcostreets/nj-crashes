@@ -23,10 +23,16 @@ test.describe('Crash detail navigation', () => {
       { timeout: 15_000 },
     )
 
-    // The always-present section headings, in order (counts stripped).
+    // The section headings, in order (counts stripped); "Represented by" where the crash has coordinates.
+    const hasCoords = await page.locator('main li', { hasText: 'Coordinates:' }).count() > 0
     const sections = await page.locator('main h2').allTextContents()
-    expect(sections.slice(0, 4).map(s => s.replace(/\s*\(\d+\)\s*$/, ''))).toEqual(
-      ['Location', 'Conditions', 'Casualties', 'Vehicles'],
-    )
+    const expected = ['Location', ...hasCoords ? ['Represented by'] : [], 'Conditions', 'Casualties', 'Vehicles']
+    expect(sections.slice(0, expected.length).map(s => s.replace(/\s*\(\d+\)\s*$/, ''))).toEqual(expected)
+
+    // Its legislative district, from electeds' `/point`: one line, with a senator and Assembly members.
+    if (hasCoords) {
+      await expect(page.locator('#represented + ul > li').filter({ hasText: /^Legislative District \d+: State Senate .+ · Assembly .+, .+$/ }))
+        .toHaveCount(1, { timeout: 15_000 })
+    }
   })
 })
