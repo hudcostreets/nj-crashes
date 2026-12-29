@@ -4,6 +4,7 @@
 import { useCallback, useMemo } from "react"
 import type { Layout, ShapeLayout, Trace } from "pltly/svg"
 import { useContainerWidth } from "pltly/react/svg"
+import type { LegendTipFn } from "pltly/interaction"
 import { heatmap } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
@@ -115,6 +116,12 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
             return false
         }
     }, [anchor, setAlign, setHoverMark])
+    const legendTip: LegendTipFn = useCallback(({ legendgroup: key, hidden }, target) => {
+        const md = MOVING_DAYS.find(md => md.key === key)
+        if (!md) return null
+        if (target === "swatch") return hidden ? `Mark ${md.label} on each row` : `Unmark ${md.label}`
+        return anchor?.key === key ? "Back to columns by date" : `Line the rows up on ${md.label}`
+    }, [anchor])
 
     const heat = useMemo(() => {
         const cells = gridCells(series, align, bin, norm)
@@ -295,6 +302,6 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, marks
     const data = useMemo(() => [heat] as Trace[], [heat])
     return <div ref={ref}>
         <PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo
-            hiddenTraces={hiddenTraces} onHiddenTracesChange={onHiddenTracesChange} onLegendItem={onLegendItem} />
+            hiddenTraces={hiddenTraces} onHiddenTracesChange={onHiddenTracesChange} onLegendItem={onLegendItem} legendTip={legendTip} />
     </div>
 }

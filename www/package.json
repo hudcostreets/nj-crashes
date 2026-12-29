@@ -48,7 +48,7 @@
     "maplibre-gl": "^5.0.0",
     "moment-timezone": "^0.5.45",
     "nodes2ts": "^4.0.2",
-    "pltly": "https://github.com/runsascoded/pltly#cbb94bb4a1804fba6fe76b2d65f7b804b8cf53c5",
+    "pltly": "https://github.com/runsascoded/pltly#98659629ff4193e971f71c9ee149dde333078a35",
     "react": "^18",
     "react-dom": "^18",
     "react-helmet-async": "^2.0.4",

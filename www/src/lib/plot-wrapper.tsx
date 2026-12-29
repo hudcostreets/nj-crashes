@@ -1,6 +1,7 @@
 import React from "react"
 import type { Layout, Trace } from "pltly/svg"
 import { SvgBackend, type SvgBackendProps } from "pltly/react/svg"
+import { pan } from "pltly/svg/modules"
 import type { StyleFn } from "pltly/interaction"
 
 export type LegendHandlers = {
@@ -46,10 +47,12 @@ export type Props = {
     strict?: boolean
     /** With `hovermode: 'x unified'`: keep the hover box's top here, px from the figure's top. */
     unifiedHoverY?: number
-    /** What the figure needs from `pltly/svg/modules` (e.g. `heatmap`). */
+    /** What the figure needs from `pltly/svg/modules` (e.g. `heatmap`); drag-to-zoom needs `pan` (without it, `dragmode` defaults to `false`). */
     modules?: SvgBackendProps['modules']
     /** Every legend item event (a click or hover on its swatch or label); `false` skips pltly's own action. */
     onLegendItem?: SvgBackendProps['onLegendItem']
+    /** A legend item's tip over its swatch or its label (null: none). */
+    legendTip?: SvgBackendProps['legendTip']
     /** Legend items toggled off (controlled), and their changes. */
     hiddenTraces?: SvgBackendProps['hiddenTraces']
     onHiddenTracesChange?: SvgBackendProps['onHiddenTracesChange']
@@ -83,10 +86,13 @@ export default function PlotWrapper({
     unifiedHoverY,
     modules,
     onLegendItem,
+    legendTip,
     hiddenTraces,
     onHiddenTracesChange,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
+    // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
+    const fullLayout = layout.dragmode === undefined && !modules?.includes(pan) ? { ...layout, dragmode: false as const } : layout
 
     return (
         <SvgBackend
@@ -94,10 +100,11 @@ export default function PlotWrapper({
             unifiedHoverY={unifiedHoverY}
             modules={modules}
             onLegendItem={onLegendItem}
+            legendTip={legendTip}
             hiddenTraces={hiddenTraces}
             onHiddenTracesChange={onHiddenTracesChange}
             data={data as any}
-            layout={layout as any}
+            layout={fullLayout as any}
             style={{
                 width: "100%",
                 height: `${height}px`,

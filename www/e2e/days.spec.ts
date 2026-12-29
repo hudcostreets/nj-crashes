@@ -60,3 +60,39 @@ test('holiday legend: swatches mark, labels line rows up, "Hide all" / "Show all
     query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial,labor',
   })
 })
+
+test('holiday legend tips: say what a click does, and change with it', async ({ page }) => {
+  await page.goto('/days?a=thanksgiving')
+  await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+  const part = (name: string, p: 'swatch' | 'label') =>
+    legend(page).locator(`g.pltly-legend-item[data-name="${name}"] rect.pltly-legend-${p}-hit`)
+  const tip = async (name: string, p: 'swatch' | 'label') => {
+    await part(name, p).hover()
+    const t = page.locator('.pltly-legend-tip')
+    await expect(t).toHaveCount(1)
+    return t.textContent()
+  }
+  expect([
+    await tip('Halloween', 'swatch'),
+    await tip('Memorial Day', 'swatch'),
+    await tip('Halloween', 'label'),
+    await tip('Thanksgiving ⇤⇥', 'label'),
+  ]).toEqual([
+    'Unmark Halloween',
+    'Mark Memorial Day on each row',
+    'Line the rows up on Halloween',
+    'Back to columns by date',
+  ])
+
+  await tip('Memorial Day', 'swatch')
+  await part('Memorial Day', 'swatch').click()
+  await expect(page.locator('.pltly-legend-tip')).toHaveText('Unmark Memorial Day')
+
+  // Screen readers: pressed while marked
+  const pressed = await legend(page).locator('g.pltly-legend-item:not(.pltly-legend-all)').evaluateAll(gs =>
+    gs.map(g => [g.getAttribute('data-name'), g.getAttribute('aria-pressed')]))
+  expect(pressed).toEqual([
+    ['DST ends', 'true'], ['DST begins', 'true'], ['Halloween', 'true'], ['Thanksgiving ⇤⇥', 'true'],
+    ['Memorial Day', 'true'], ['Labor Day', 'false'],
+  ])
+})
