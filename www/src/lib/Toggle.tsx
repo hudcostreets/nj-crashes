@@ -1,8 +1,12 @@
-/** tk-toggle's row of radios (as path's controls), with the site's tooltips. */
+/** tk-toggle's row of radios (as path's controls), with the site's tooltips, and its icons or text site-wide. */
 import { type ReactElement, type ReactNode } from "react"
-import { Toggle as TkToggle, type ToggleProps } from "tk-toggle"
+import { showSetting, Toggle as TkToggle, type ToggleProps } from "tk-toggle"
 import "tk-toggle/style.css"
 import { Tooltip } from "@/src/tooltip"
+
+/** Whether toggles show their icons or their text, site-wide: Shift+I, or the SpeedDial's "Aa" action. Kept in
+ *  `localStorage`, and followed by other tabs. */
+export const show = showSetting("nj-crashes:control-style", "icons")
 
 /** tk's tip slot (tk-toggle's and tk-multi-select's `Tip`), as the site's MUI tooltip */
 export function Tip({ content, children }: { content: ReactNode, children: ReactElement }) {
@@ -11,5 +15,5 @@ export function Tip({ content, children }: { content: ReactNode, children: React
 }
 
 export function Toggle<V extends string>(props: ToggleProps<V>) {
-    return <TkToggle Tip={Tip} show="text" {...props} />
+    return <TkToggle Tip={Tip} show={show.useShow()} {...props} />
 }

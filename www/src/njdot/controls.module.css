@@ -145,7 +145,13 @@
 /* A dropdown's button one width, whatever it shows (its text cut short to fit), so a row of them doesn't reflow as
    they change */
 .dropdown {
-    width: 10em;
+    width: 8.6em;
+}
+.dropdown.condition {
+    width: 10.4em;
+}
+.dropdown.victims {
+    width: 10.6em;
 }
 .summary {
     flex: 1;
@@ -153,4 +159,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: left;
+}
+/* The control's name, before its value */
+.summaryName {
+    color: var(--text-secondary);
+}
+/* A dropdown's note, over its items */
+.dropdownHelp {
+    margin: 0.3em 0.6em 0.4em;
+    max-width: 18em;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-secondary);
 }

@@ -57,6 +57,9 @@
   --tk-tg-hover-bg: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --tk-tg-font-size: 14px;
   --tk-tg-padding: 0.25em 0.65em;
+  --tk-tg-icon-padding: 0.25em 0.5em;
+  --tk-tg-legend-fg: var(--text-secondary);
+  --tk-tg-legend-font-size: 13px;
 }
 
 /* pltly's HTML hover boxes (its `HoverBox`, and the Last 12 Months chart's), in the site's theme; its SVG hover boxes

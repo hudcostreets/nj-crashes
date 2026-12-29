@@ -15,55 +15,40 @@ const click = (page: Page, name: string, part: 'swatch' | 'label') =>
   legend(page).locator(`g.pltly-legend-item[data-name="${name}"] rect.pltly-legend-${part}-hit`).click()
 const clickAll = (page: Page) => legend(page).locator('g.pltly-legend-all rect.pltly-legend-hit').click()
 
-test('holiday legend: swatches mark, labels line rows up, "Hide all" / "Show all"', async ({ page }) => {
+test('holiday legend: swatches mark, labels line rows up, "Show all" / "Hide all"', async ({ page }) => {
   await page.goto('/days')
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
-  // Items stand over their days' columns, in date order, after "Hide all" (at the left)
+  // Items stand over their days' columns, in date order, after "Show all" (at the left); none marked at first
   const DAYS = ['DST begins', 'Memorial Day', 'Labor Day', 'Halloween', 'DST ends', 'Thanksgiving']
-  const days = (off: string[], order = DAYS) => order.map(d => `${d}${off.includes(d) ? ' (off)' : ''}`)
+  const days = (on: string[], order = DAYS) => order.map(d => `${d}${on.includes(d) ? '' : ' (off)'}`)
 
-  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(['Memorial Day', 'Labor Day'])], query: '' })
+  await expect.poll(() => state(page)).toEqual({ items: ['Show all', ...days([])], query: '' })
 
   await click(page, 'Memorial Day', 'swatch')
-  await expect.poll(() => state(page)).toEqual({
-    items: ['Hide all', ...days(['Labor Day'])],
-    query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial',
-  })
+  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(['Memorial Day'])], query: '?mk=memorial' })
 
   await click(page, 'DST ends', 'swatch')
-  await expect.poll(() => state(page)).toEqual({
-    items: ['Hide all', ...days(['DST ends', 'Labor Day'])],
-    query: '?mk=dst-start,halloween,thanksgiving,memorial',
-  })
+  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(['Memorial Day', 'DST ends'])], query: '?mk=dst-end,memorial' })
 
   await click(page, 'Thanksgiving', 'label')
   await expect.poll(() => state(page)).toEqual({
     // Lined up on Thanksgiving, DST ends' median column is a little left of Halloween's
-    items: ['Hide all', ...days(['DST ends', 'Labor Day'], ['DST begins', 'Memorial Day', 'Labor Day', 'DST ends', 'Halloween', 'Thanksgiving'])],
-    query: '?mk=dst-start,halloween,thanksgiving,memorial&a=thanksgiving',
+    items: ['Hide all', ...days(['Memorial Day', 'DST ends'], ['DST begins', 'Memorial Day', 'Labor Day', 'DST ends', 'Halloween', 'Thanksgiving'])],
+    query: '?mk=dst-end,memorial&a=thanksgiving',
   })
 
   await click(page, 'Thanksgiving', 'label')
-  await expect.poll(() => state(page)).toEqual({
-    items: ['Hide all', ...days(['DST ends', 'Labor Day'])],
-    query: '?mk=dst-start,halloween,thanksgiving,memorial',
-  })
+  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(['Memorial Day', 'DST ends'])], query: '?mk=dst-end,memorial' })
 
   await clickAll(page)
-  await expect.poll(() => state(page)).toEqual({
-    items: ['Show all', ...days(DAYS)],
-    query: '?mk',
-  })
+  await expect.poll(() => state(page)).toEqual({ items: ['Show all', ...days([])], query: '' })
 
   await clickAll(page)
-  await expect.poll(() => state(page)).toEqual({
-    items: ['Hide all', ...days([])],
-    query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial,labor',
-  })
+  await expect.poll(() => state(page)).toEqual({ items: ['Hide all', ...days(DAYS)], query: '?mk=dst-end,dst-start,halloween,thanksgiving,memorial,labor' })
 })
 
 test('holiday legend tips: say what a click does, and change with it', async ({ page }) => {
-  await page.goto('/days?a=thanksgiving')
+  await page.goto('/days?a=thanksgiving&mk=halloween,dst-end')
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
   const part = (name: string, p: 'swatch' | 'label') =>
     legend(page).locator(`g.pltly-legend-item[data-name="${name}"] rect.pltly-legend-${p}-hit`)
@@ -93,8 +78,8 @@ test('holiday legend tips: say what a click does, and change with it', async ({ 
   const pressed = await legend(page).locator('g.pltly-legend-item:not(.pltly-legend-all)').evaluateAll(gs =>
     gs.map(g => [g.getAttribute('data-name'), g.getAttribute('aria-pressed')]))
   expect(pressed).toEqual([
-    ['DST begins', 'true'], ['Memorial Day', 'true'], ['Labor Day', 'false'],
-    ['DST ends', 'true'], ['Halloween', 'true'], ['Thanksgiving', 'true'],
+    ['DST begins', 'false'], ['Memorial Day', 'true'], ['Labor Day', 'false'],
+    ['DST ends', 'true'], ['Halloween', 'true'], ['Thanksgiving', 'false'],
   ])
 })
 
@@ -125,8 +110,10 @@ async function staysPut(page: Page, known: string[] = []) {
     return [Math.round(r.top + window.scrollY), Math.round(r.height)]
   })
   const at = await plot()
-  /** Picks a toggle's option (tk-toggle: a fieldset of radios, named by its `aria-label`) */
-  const opt = (group: string, name: string) => page.getByRole('group', { name: group, exact: true }).getByText(name, { exact: true }).click()
+  /** Picks a toggle's option (tk-toggle: a fieldset of radios, named by its legend or `aria-label`; an option shows
+   *  its icon or its name) */
+  const opt = (group: string, name: string) => page.getByRole('group', { name: group, exact: true }).getByRole('radio', { name, exact: true }).check()
+  const align = (value: string) => page.getByLabel('Align', { exact: true }).selectOption(value)
   /** The same, in the "More" popover (closed after) */
   const more = async (group: string, name: string) => {
     await page.getByRole('button', { name: /More/ }).click()
@@ -142,12 +129,13 @@ async function staysPut(page: Page, known: string[] = []) {
   const steps: [string, () => Promise<unknown>][] = [
     ['label: Thanksgiving', () => click(page, 'Thanksgiving', 'label')],
     ['swatch: Thanksgiving', () => click(page, 'Thanksgiving', 'swatch')],
-    ['select: Memorial Day', () => page.getByLabel('Which holiday').selectOption('memorial')],
+    ['Align: Memorial Day', () => align('memorial')],
     ['Holiday column: middle', () => more('Holiday column', 'In the middle')],
-    ['Columns: weekday', () => opt('Columns', 'Weekdays')],
+    ['Align: weekdays', () => align('weekday')],
     ['Month lines: on each row', () => more('Month lines', 'On each row')],
-    ['Columns: by date', () => opt('Columns', 'Dates')],
-    ['Color: vs. nearby weeks', () => opt('Color', 'vs. nearby weeks')],
+    ['Align: dates', () => align('date')],
+    ['Color: vs. nearby', () => opt('Color', 'vs. nearby')],
+    ['Color: count', () => opt('Color', 'Count')],
     ['Count: People', () => opt('Count', 'People')],
     ['Condition: no fatal', () => uncheck('Conditions', 'Fatal')],
     ['Count: Vehicles', () => opt('Count', 'Vehicles')],
@@ -179,7 +167,7 @@ test.describe('on a phone', () => {
   test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page, ['Holiday column: middle']))
   test("tapping a swatch doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
-    await page.goto('/days?a=dst-end')
+    await page.goto('/days?a=dst-end&mk=dst-start,halloween,thanksgiving,dst-end')
     await expect(legend(page)).toBeAttached({ timeout: 30_000 })
     const faded = () => page.locator('svg.pltly-svg').first().evaluate(svg =>
       [...svg.querySelectorAll('g[class*=shapes] path')].filter(p => Number(p.getAttribute('opacity') ?? 1) < 0.5).length)

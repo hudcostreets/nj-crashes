@@ -10,9 +10,9 @@ import { epochDay, fromEpochDay, MONTHS, weekday, WEEKDAYS } from "./dates"
 import { fmtVal } from "./DaysHeatmap"
 
 export type HalloweenAlign = "date" | "sat"
-export const HALLOWEEN_ALIGN_LABELS: Record<HalloweenAlign, string> = { date: "Oct 31", sat: "The last Saturday of October" }
+export const HALLOWEEN_ALIGN_LABELS: Record<HalloweenAlign, string> = { date: "Oct 31", sat: "Last Sat. of Oct." }
 export type HalloweenMeasure = "ratio" | "count"
-export const HALLOWEEN_MEASURE_LABELS: Record<HalloweenMeasure, string> = { ratio: "vs. the same weekday nearby", count: "Per day" }
+export const HALLOWEEN_MEASURE_LABELS: Record<HalloweenMeasure, string> = { ratio: "vs. weekday nearby", count: "Per day" }
 
 const SPAN = 14
 const halloween = (y: number) => epochDay(y, 10, 31)

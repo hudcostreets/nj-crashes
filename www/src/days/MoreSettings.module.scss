@@ -1,6 +1,6 @@
-// As tall as the other controls' buttons (tk-multi-select's), at the row's bottom
+// As the other controls' buttons (tk-multi-select's)
 .button {
-  align-self: flex-end;
+  flex-shrink: 0;
   font: inherit;
   font-size: 14px;
   padding: 0.25em 0.65em;

@@ -48,7 +48,8 @@ export function useDayQuery() {
     }
 }
 
-export const marksParam = stringsParam(["dst-end", "dst-start", "halloween", "thanksgiving"], ",")
+/** The holidays marked on each row (`?mk=`): none, until picked in the legend */
+export const marksParam = stringsParam([], ",")
 
 const or = (xs: string[]) => xs.length < 3 ? xs.join(" or ") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`
 

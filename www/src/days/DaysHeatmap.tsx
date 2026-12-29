@@ -328,7 +328,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
 
         return {
             height: years.length * rowPx + 80,
-            margin: { t: 34, r: 10, b: 30, l: narrow ? 32 : 40 },
+            margin: { t: 34, r: 10, b: 30, l: narrow ? 24 : 40 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
@@ -359,7 +359,12 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             yaxis: {
                 range: [years[0] - 0.5, years[years.length - 1] + 0.5],
                 fixedrange: true,
-                dtick: years.length > 16 ? 2 : 1,
+                // On a phone, "’24" for 2024
+                ...narrow ? {
+                    tickmode: "array" as const,
+                    tickvals: years.filter(y => years.length <= 16 || (years[years.length - 1] - y) % 2 === 0),
+                    ticktext: years.filter(y => years.length <= 16 || (years[years.length - 1] - y) % 2 === 0).map(y => `’${String(y).slice(2)}`),
+                } : { dtick: years.length > 16 ? 2 : 1 },
                 showgrid: false,
                 zeroline: false,
                 tickfont: { size: 10 },

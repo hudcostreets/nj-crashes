@@ -3,6 +3,8 @@
   max-width: 1400px;
   margin: 0 auto;
   padding: 1em 1.5em 4em;
+  // A phone: the chart as wide as it can be
+  @media (max-width: 600px) { padding: 0.8em 0.6em 4em; }
   font-family: system-ui, -apple-system, sans-serif;
   h1 { font-size: 1.5em; margin: 0 0 0.5em; }
   h2 { font-size: 1.1em; margin: 1.2em 0 0.3em; }
@@ -21,18 +23,33 @@
 
 .error { color: salmon; }
 
-// "Columns": its buttons, then the holiday picker
-.columns {
+// The heatmap's title, its settings ("More") at the right
+.chartHead {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8em;
+  margin: 1.2em 0 0.3em;
+  h2 { margin: 0 !important; flex: 1; min-width: 0; }
+}
+
+// A select with its name before it ("Align")
+.inline {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4em;
+}
+.name {
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 // The heatmap's controls: one row of names over buttons (wrapping on a phone)
 .controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.7em 0.8em;
+  align-items: center;
+  gap: 0.5em 0.8em;
   margin: 0.8em 0 0.4em;
 }
 

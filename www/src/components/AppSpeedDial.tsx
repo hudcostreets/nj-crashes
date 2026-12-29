@@ -7,9 +7,11 @@
 import { useMemo } from "react"
 import { FaGithub } from "react-icons/fa"
 import { MdBrightnessAuto, MdDarkMode, MdLightMode } from "react-icons/md"
-import { SpeedDial, type SpeedDialAction } from "use-kbd"
+import { SpeedDial, type SpeedDialAction, useAction } from "use-kbd"
 import { useTheme } from "@/src/contexts/ThemeContext"
 import { GitHub } from "@/src/socials"
+import { show } from "@/src/lib/Toggle"
+import { ControlStyleIcon } from "@/src/days/controlIcons"
 
 export function AppSpeedDial() {
     const { theme, setTheme } = useTheme()
@@ -17,6 +19,15 @@ export function AppSpeedDial() {
         theme === "light" ? <MdLightMode /> :
         theme === "dark"  ? <MdDarkMode /> :
                             <MdBrightnessAuto />
+    // Toggles' icons or text (`Toggle`'s `show`): here, and Shift+I
+    const to = show.useShow() === "icons" ? "text" : "icons"
+    useAction("controls:show", {
+        label: "Buttons: icons / text",
+        group: "Controls",
+        keywords: ["icons", "text", "labels", "buttons", "toggles"],
+        defaultBindings: ["shift+i"],
+        handler: show.toggle,
+    })
     const themeLabel =
         theme === "light" ? "Light" :
         theme === "dark"  ? "Dark" :
@@ -35,6 +46,12 @@ export function AppSpeedDial() {
             icon: themeIcon,
             onClick: () => setTheme(theme === "light" ? "dark" : theme === "dark" ? "system" : "light"),
         },
-    ], [theme, themeIcon, themeLabel, setTheme])
+        {
+            key: "controls",
+            label: `Show button ${to} (Shift+I)`,
+            icon: <ControlStyleIcon to={to} />,
+            onClick: show.toggle,
+        },
+    ], [theme, themeIcon, themeLabel, setTheme, to])
     return <SpeedDial actions={actions} />
 }

@@ -4,6 +4,7 @@
  *  switch, and the morning one down (`specs/day-of-year-views.md`). */
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
+import { useContainerWidth } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { dailySeries, dayRatiosAround, type DayQuery, type DayRow, trailingMean, weeksAround } from "./data"
@@ -15,9 +16,9 @@ const { round } = Math
 
 export type Switch = "end" | "start"
 export type DstUnit = "week" | "day"
-export const DST_UNIT_LABELS: Record<DstUnit, string> = { week: "Weeks", day: "Days (7-day average)" }
+export const DST_UNIT_LABELS: Record<DstUnit, string> = { week: "Week", day: "Day (7-day avg.)" }
 export type Era = "2007" | "2001" | "all"
-export const ERA_LABELS: Record<Era, string> = { "2007": "2007 on", "2001": "2001–2006", all: "All years" }
+export const ERA_LABELS: Record<Era, string> = { "2007": "2007–", "2001": "2001–06", all: "All" }
 const eraYears = (era: Era, y0: number, y1: number) => {
     const ys: number[] = []
     for (let y = y0; y <= y1; y++) if (era === "all" || (era === "2007") === (y >= 2007)) ys.push(y)
@@ -39,6 +40,9 @@ export default function DstPlot({ rows, q, which, era, unit = "week", isDark, co
     isDark: boolean
     colors: PlotColors
 }) {
+    // On a phone: the legend in 2 columns, not 3
+    const { ref, width } = useContainerWidth()
+    const narrow = width > 0 && width < 600
     const { data, layout, nYears } = useMemo(() => {
         const anchor = which === "end" ? dstEnd : dstStart
         const bands = HOURS.slice(1)
@@ -100,12 +104,13 @@ export default function DstPlot({ rows, q, which, era, unit = "week", isDark, co
         const weekTicks = Array.from({ length: 2 * WEEKS + 1 }, (_, i) => i - WEEKS)
         const layout: Layout = {
             height: 380,
-            margin: { t: 10, r: 15, b: 50, l: 50 },
+            margin: { t: 10, r: 15, b: 40, l: 45 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
             font: { color: colors.textColor },
             hovermode: "x unified",
-            legend: { orientation: "h", x: 0, y: -0.18, yanchor: "top", font: { size: 11 } },
+            // Above the plot, in columns (2 on a phone, 3 wider), so nothing under the plot can run into it
+            legend: { orientation: "h", x: 0, xanchor: "left", y: 1.02, yanchor: "bottom", entrywidth: narrow ? 0.5 : 0.33, entrywidthmode: "fraction", font: { size: 11 } },
             xaxis: {
                 tickmode: "array",
                 tickvals: byDay ? weekTicks.map(w => 7 * w) : weekTicks,
@@ -113,8 +118,8 @@ export default function DstPlot({ rows, q, which, era, unit = "week", isDark, co
                 ...byDay ? { unifiedhovertitle: { text: "Day %{x}" } } : {},
                 title: {
                     text: byDay
-                        ? `Days from the switch (e.g. ${fmtDay(example)}); each day vs. its weekday in the 4 weeks before, faint; lines, the average of it and the 6 days before`
-                        : `Weeks from the switch (Sunday to Saturday; e.g. ${fmtDay(example)})`,
+                        ? `Days from the switch (e.g. ${fmtDay(example)})`
+                        : `Weeks from the switch (e.g. ${fmtDay(example)})`,
                     font: { size: 11 },
                 },
                 zeroline: false,
@@ -131,10 +136,10 @@ export default function DstPlot({ rows, q, which, era, unit = "week", isDark, co
             ],
         } as Layout
         return { data: traces as Trace[], layout, nYears }
-    }, [rows, q, which, era, unit, isDark, colors])
+    }, [rows, q, which, era, unit, isDark, colors, narrow])
 
     return <>
-        <PlotWrapper data={data} layout={layout} />
+        <div ref={ref}><PlotWrapper data={data} layout={layout} /></div>
         <p style={{ fontSize: "0.85em", opacity: 0.8 }}>{nYears} years aligned on their own switch.</p>
     </>
 }
