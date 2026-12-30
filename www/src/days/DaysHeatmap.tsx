@@ -147,10 +147,20 @@ function withAlpha(color: string, alpha: number): string {
 }
 
 /** Without a mouse, the hover readout sits under the grid (pltly's dock, `hover: 'auto'`): its head is the tapped
- *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. */
+ *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. A tap on
+ *  the average (the line under the grid) shows its column instead. */
 const DOCK: NonNullable<SvgBackendProps["dock"]> = {
     rest: "Tap a day for its numbers. Press and hold, then drag, to compare others with it; drag to pan, pinch to zoom.",
-    render: ({ cells, label }) => {
+    render: ({ cells, label, points }) => {
+        // The average's line, under the grid: its column over its numbers
+        const text = !cells && points?.[0]?.text
+        if (text) {
+            const [head, ...rest] = text.split("<br>").map(l => l.replace(/<[^>]*>/g, ""))
+            return <>
+                <div>{head}</div>
+                {rest.length > 0 && <div className={css.vs}>{rest.join(" · ")}</div>}
+            </>
+        }
         const { pinned, hovered } = cells ?? { pinned: null, hovered: null }
         return <>
             <div>{pinned?.label ?? hovered?.label ?? label}</div>
