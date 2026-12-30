@@ -350,18 +350,27 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await now()).scrollY).toBeGreaterThan(scrollY + 50)
   })
 
-  test("a tapped day doesn't carry over to another day when the rows line up on something else", async ({ page, context }) => {
+  test("a tapped day stays tapped, the same day, when the rows line up on something else, or the cells become weeks", async ({ page, context }) => {
     await page.goto('/days')
     const { tap } = await touches(page, context)
     const dock = page.locator('.pltly-dock')
-    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.'
+    /** The readout's first line's date, and the strip's keyed year */
+    const now = async () => ({
+      day: (await dock.locator(':scope > div').first().textContent())?.match(/^(.*?) · /)?.[1] ?? null,
+      year: await page.locator('svg.pltly-svg').first().evaluate(svg => [...svg.querySelectorAll('text')].map(t => t.textContent ?? '').find(t => /^\d{4}$/.test(t)) ?? null),
+    })
     await tap([0, 0])
-    await expect.poll(() => dock.locator(':scope > div').first().textContent()).toMatch(/^Mon Jul 1, 2013 · /)
-    // Lined up on Thanksgiving, the same row and column is Fri Jul 5, 2013: no day stays tapped, nor its year's line
+    await expect.poll(now).toEqual({ day: 'Mon Jul 1, 2013', year: '2013' })
+    // Lined up on Thanksgiving, the same row and column is Fri Jul 5, 2013; the pin moves with the day
     await legend(page).locator('g.pltly-legend-item[data-name="Thanksgiving"] rect.pltly-legend-label-hit').tap()
     await expect.poll(() => new URL(page.url()).search).toBe('?a=thanksgiving')
-    await expect(dock).toHaveText(REST)
-    expect(await page.locator('svg.pltly-svg').first().evaluate(svg => [...svg.querySelectorAll('text')].map(t => t.textContent ?? '').filter(t => /^\d{4}$/.test(t)))).toEqual([])
+    await expect.poll(now).toEqual({ day: 'Mon Jul 1, 2013', year: '2013' })
+    // In weeks (lined up on Thursday's Thanksgiving: Sunday to Saturday), the week it's in; a tap on a control keeps it
+    await page.getByRole('group', { name: 'Cols', exact: true }).getByRole('radio', { name: '7d', exact: true }).check()
+    await expect.poll(now).toEqual({ day: 'Jun 30 – Jul 6, 2013', year: '2013' })
+    // The dock's ×: none
+    await dock.locator('.pltly-dock-unpin').tap()
+    await expect.poll(now).toEqual({ day: null, year: null })
   })
 
   test("a long press on a filter's dropdown shows its tip, selects nothing, and doesn't open it; a tap opens it", async ({ page, context }) => {
@@ -403,7 +412,7 @@ test.describe('on a phone', () => {
     await expect.poll(strip).toEqual({ keys: ['2014'], line: true })
   })
 
-  test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; an outline adds rails", async ({ page, context }) => {
+  test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; an outline adds rails; a tap off the chart lets it go", async ({ page, context }) => {
     await page.goto('/days')
     const { svg, tap } = await touches(page, context)
     /** How much the column is drawn wider than a day (px), and how many rails edge it and the row */
@@ -419,16 +428,16 @@ test.describe('on a phone', () => {
     await tap([0, 0])
     await expect.poll(cross).toEqual({ veils: 4, widen: 8, rails: 0 })
 
-    // An outline (2px) set in the settings; the tap on their button let the day go (a tap off the plot does)
+    // An outline (2px) set in the settings: the day stays tapped (taps on the page's controls keep it), now outlined
     await page.getByRole('button', { name: 'More settings' }).tap()
     await page.getByRole('dialog', { name: 'More settings' }).getByRole('slider', { name: 'Outline' }).fill('2')
     await page.keyboard.press('Escape')
     await expect.poll(() => new URL(page.url()).searchParams.get('co')).toBe('2')
-    // (until it's gone, its backdrop takes taps)
     await expect(page.locator('.MuiPopover-root')).toHaveCount(0)
-    await expect.poll(cross).toEqual({ veils: 0, widen: null, rails: 0 })
-    // The day tapped again
-    await (await touches(page, context)).tap([0, 0])
     await expect.poll(cross).toEqual({ veils: 4, widen: 8, rails: 4 })
+    // A tap on the page beside the chart lets it go
+    const box = (await svg.boundingBox())!
+    await page.touchscreen.tap(box.x + 3, box.y - 30)
+    await expect.poll(cross).toEqual({ veils: 0, widen: null, rails: 0 })
   })
 })

@@ -2,7 +2,7 @@
  *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
  *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
 import { useCallback, useMemo, useState } from "react"
-import { alignIcon, type CellsShown, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
+import { alignIcon, type CellRef, type CellsShown, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from "pltly/react/svg"
 import { heatmap, pan, strip } from "pltly/svg/modules"
 import { CROSS_DEFAULTS, hovercross } from "./cross"
@@ -208,8 +208,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     const [xrCols, setXrCols] = useState(ncolsNow)
     if (xrCols !== ncolsNow) { setXrCols(ncolsNow); setXr(null) }
     // (pltly keeps it inside the grid and a row's width either side of it: `xaxis.minallowed` / `maxallowed`). At most a
-    // row's width (a year: 3 would be a third of a pixel a day on a phone), about the same middle; `null` (a double
-    // click or tap): back to the rows' own columns, not autorange's 3 rows' widths.
+    // row's width (a year: 3 would be a third of a pixel a day on a phone), about the same middle. A double click or
+    // tap asks for the layout's own range: the rows' own columns.
     const onXRangeChange = useCallback((r: [number, number] | [Date, Date] | null) => setXr(r && (() => {
         const [a, b] = [+r[0], +r[1]], n = ncolsNow
         if (b - a <= n) return [a, b]
@@ -223,11 +223,9 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         const cell = hovered ?? pinned
         setRow(cell && cell.trace === 0 ? cell.cell[0] : null)
     }, [])
-    // What the columns are: when it changes, a tapped day's pin (pltly's, by row and column) would point at another
-    // day, so the plot starts afresh (keyed on it: no pin, no hover), and the strip drops its year
-    const colsKey = `${align}:${bin}:${hc}`
-    const [rowCols, setRowCols] = useState(colsKey)
-    if (rowCols !== colsKey) { setRowCols(colsKey); setRow(null) }
+    // The tapped day, kept by its date and its row's year: pltly pins a cell by row and column, which once the columns
+    // change (lined up on something else, days or weeks, the holiday's column) would be another day
+    const [pin, setPin] = useState<{ y: number, e: number } | null>(null)
     // Where each moving day falls: named in its cells' readouts, and marked (when `marks`) with its legend item over
     // its median column. Unmarked, each day's first line is still drawn, invisible, as its legend item.
     const allMarked = useMemo(() => markCells(ALL_DAYS, years, align, bin, hc), [years, align, bin, hc])
@@ -270,6 +268,20 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     const n = ncolsNow
     const wide = useMemo(() => wrapRows(cells, n), [cells, n])
     const home = useMemo(() => [-0.5, n - 0.5] as [number, number], [n])
+    const onPinnedCellChange = useCallback((ref: CellRef | null) => {
+        const c = ref && ref.trace === 0 ? wide[ref.cell[0]]?.[ref.cell[1]] : null
+        setPin(ref && c ? { y: years[ref.cell[0]], e: c.e0 } : null)
+    }, [wide, years])
+    // Its cell now: where the day is in the same row (its own columns, or the year before's or after's either side),
+    // else in its own year's row; none while no cell has it (filtered out), the day kept for when one does
+    const pinnedCell = useMemo((): CellRef | null => {
+        if (!pin) return null
+        const has = (c: Cell | null) => !!c && c.e0 <= pin.e && pin.e <= c.e1
+        const i = years.indexOf(pin.y), col = i < 0 ? -1 : wide[i].findIndex(has)
+        if (col >= 0) return { trace: 0, cell: [i, col] }
+        const own = cells.findIndex(r => r.some(has))
+        return own < 0 ? null : { trace: 0, cell: [own, cells[own].findIndex(has) + n] }
+    }, [pin, years, wide, cells, n])
     const heat = useMemo(() => {
         const ncols = numCols(align, bin, hc)
         const perDay = bin === "week" ? " a day" : ""
@@ -659,9 +671,9 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
 
     const data = useMemo(() => [heat, ...avg, ...rowLine] as Trace[], [heat, avg, rowLine])
     return <div ref={ref} className={css.heatmap}>
-        <PlotWrapper key={colsKey} data={data} layout={shown} modules={MODULES} disableSolo
+        <PlotWrapper data={data} layout={shown} modules={MODULES} disableSolo
             onLegendItem={onLegendItem} legendButtons={legendButtons} hover="auto" dock={DOCK}
-            onCellsChange={onCellsChange}
+            onCellsChange={onCellsChange} pinnedCell={pinnedCell} onPinnedCellChange={onPinnedCellChange}
             xRange={xr ?? home} onXRangeChange={onXRangeChange}
             onColorbarHover={setPicked} colorbarLabel={colorbarLabel} config={CONFIG} />
         {/* One line, always there, so nothing below moves as it changes */}

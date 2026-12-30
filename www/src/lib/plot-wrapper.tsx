@@ -74,6 +74,10 @@ export type Props = {
     onXRangeChange?: SvgBackendProps['onXRangeChange']
     /** A heatmap's hovered and pinned cells (as the dock shows them, docked), when either changes. */
     onCellsChange?: SvgBackendProps['onCellsChange']
+    /** A heatmap's pinned cell, controlled (`null`: none; left out, the chart keeps its own), and the pin a tap,
+     *  click, key or the dock's × asks for. */
+    pinnedCell?: SvgBackendProps['pinnedCell']
+    onPinnedCellChange?: SvgBackendProps['onPinnedCellChange']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -116,6 +120,8 @@ export default function PlotWrapper({
     xRange,
     onXRangeChange,
     onCellsChange,
+    pinnedCell,
+    onPinnedCellChange,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -139,6 +145,8 @@ export default function PlotWrapper({
             xRange={xRange}
             onXRangeChange={onXRangeChange}
             onCellsChange={onCellsChange}
+            pinnedCell={pinnedCell}
+            onPinnedCellChange={onPinnedCellChange}
             data={data as any}
             layout={fullLayout as any}
             style={{

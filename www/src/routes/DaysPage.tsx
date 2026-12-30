@@ -103,10 +103,11 @@ export default function DaysPage() {
                 {series && <> {series.y0}–{series.y1}.</>}
             </p>
 
-            {/* Every control is always there (disabled where it doesn't apply) and keeps its size, so the chart below
-                doesn't move as they change; the rarely-needed ones open over the page ("More"). Toggles show icons or
-                text, site-wide (Shift+I, or the SpeedDial's "Aa"). */}
-            <div className={css.controls}>
+            {/* The controls keep their size, so the chart below doesn't move as they change (Injury and Involving show
+                only where they apply); the rarely-needed ones open over the page ("More"). Toggles show icons or text,
+                site-wide (Shift+I, or the SpeedDial's "Aa"). A tap on them keeps a tapped day (`data-pltly-keep-pin`);
+                one elsewhere off the chart lets go of it. */}
+            <div className={css.controls} data-pltly-keep-pin="">
                 <Toggle legend="Count" value={q.measure} onChange={setMeasure} options={[
                     { value: "crashes", label: "Crashes", icon: <CrashIcon />, tip: <>Crashes: {MeasureKindDefs.crashes}</> },
                     { value: "people", label: "People", icon: <PeopleIcon />, tip: <>People: {MeasureKindDefs.people}</> },
@@ -148,7 +149,7 @@ export default function DaysPage() {
             <div className={css.chartHead}>
                 {/* One title whatever the cells (a longer one would wrap beside the buttons, moving the chart) */}
                 <h2>{cap(label)} per day</h2>
-                <div className={css.chartButtons}>
+                <div className={css.chartButtons} data-pltly-keep-pin="">
                     <PicksButton pick={pick} setPick={setPick} />
                     {/* Lined up on a holiday: it in the middle, or where it usually falls; weeks from it on the x-axis */}
                     {anchor && <MiddleButton middle={hc === "middle"} setMiddle={m => setHc(m ? "middle" : "usual")} holiday={anchor.label} halfWeeks={HALF_WEEKS} />}
@@ -224,7 +225,7 @@ export default function DaysPage() {
                 Some change happens anyway: evenings darken all through the fall.
                 This chart splits the day itself, so it ignores the time-of-day filter above.
             </p>
-            <div className={css.controls}>
+            <div className={css.controls} data-pltly-keep-pin="">
                 <Toggle aria-label="Switch" value={dst} onChange={setDst} options={[
                     { value: "end", label: "Fall back", tip: "DST ends (November; October until 2006)" },
                     { value: "start", label: "Spring forward", tip: "DST begins (March; April until 2006)" },
@@ -241,7 +242,7 @@ export default function DaysPage() {
                 Each day is compared with the same weekday in the 4 weeks before and after it, so a busy weekday (Fridays are, every week) doesn't look like a spike.
                 Trick-or-treating is on Oct 31 itself, whatever the weekday; parties are often the weekend before, so the chart can also line the years up on the last Saturday of October.
             </p>
-            <div className={css.controls}>
+            <div className={css.controls} data-pltly-keep-pin="">
                 <Toggle legend="Align" value={hAlign} onChange={setHAlign} options={(["date", "sat"] as HalloweenAlign[]).map(a => ({ value: a, label: HALLOWEEN_ALIGN_LABELS[a] }))} />
                 <Toggle legend="Show" value={hMeasure} onChange={setHMeasure} options={(["ratio", "count"] as HalloweenMeasure[]).map(m => ({ value: m, label: HALLOWEEN_MEASURE_LABELS[m] }))} />
             </div>

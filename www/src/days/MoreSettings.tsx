@@ -20,7 +20,7 @@ export function MoreSettings({ children, label = "More" }: { children: ReactNode
         <Popover
             open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}
             anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-            slotProps={{ paper: { className: css.paper } }}
+            slotProps={{ root: { "data-pltly-keep-pin": "" } as object, paper: { className: css.paper } }}
         >
             <div role="dialog" aria-label={`${label} settings`} className={css.content}>{children}</div>
         </Popover>
