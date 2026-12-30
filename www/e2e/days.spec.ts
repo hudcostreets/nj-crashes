@@ -157,6 +157,100 @@ async function staysPut(page: Page, known: string[] = []) {
 }
 test("the heatmap stays put as its controls and legend change", ({ page }) => staysPut(page))
 
+/** The heatmap's years' labels (each row's band of them picks it) and the strip under the grid (its columns' averages:
+ *  a drag along it picks columns): points to press, px on the page, and a spot off the chart */
+const pickPoints = async (page: Page) => {
+  const svg = page.locator('svg.pltly-svg').first()
+  await expect(svg.locator('.pltly-heatmap')).toHaveCount(1, { timeout: 30_000 })
+  await svg.scrollIntoViewIfNeeded()
+  const heat = (await svg.locator('.pltly-heatmap').boundingBox())!
+  const strip = (await svg.locator('.pltly-plot-bg[data-subplot="xy2"]').boundingBox())!
+  return {
+    svg,
+    /** A year's label (25 rows, 2025's at the top) */
+    year: (yr: number) => ({ x: heat.x - 15, y: heat.y + (2025 - yr + 0.5) * heat.height / 25 }),
+    /** A fraction `f` of the way along the strip */
+    onStrip: (f: number) => ({ x: strip.x + f * strip.width, y: strip.y + strip.height / 2 }),
+    off: { x: heat.x + heat.width + 40, y: heat.y - 70 },
+  }
+}
+
+/** What picking shows: the keys at the strip's top left (the picked years' average and all years', or one year's line),
+ *  and how many rows and columns are picked out */
+const picked = (page: Page) => page.locator('svg.pltly-svg').first().evaluate(svg => {
+  const ys = new Set<number>(), xs = new Set<number>()
+  for (const r of svg.querySelectorAll('.pltly-heatmap-picks .pltly-heatmap-cross-row')) ys.add(Math.round(r.getBoundingClientRect().y))
+  for (const c of svg.querySelectorAll('.pltly-heatmap-picks .pltly-heatmap-cross-column')) xs.add(Math.round(c.getBoundingClientRect().x))
+  return {
+    keys: [...svg.querySelectorAll('.pltly-annotation text')].map(t => t.textContent ?? '').filter(t => /^(\d{4}([–,].*)?|all years|\d+ years)$/.test(t)),
+    rows: ys.size,
+    cols: xs.size,
+  }
+})
+
+/** The month names under the grid */
+const monthsShown = (page: Page) => page.locator('svg.pltly-svg').first().evaluate(svg => {
+  const bottom = svg.querySelector('.pltly-heatmap')!.getBoundingClientRect().bottom
+  return [...svg.querySelectorAll('text')].filter(t => t.getBoundingClientRect().top > bottom - 2
+    && /^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(t.textContent ?? ''))
+    .map(t => t.textContent)
+})
+
+test.describe('with a mouse', () => {
+  test("a year's label: hovered, its line on the strip; a click picks its row (and keeps its line); a drag picks a run, which the strip then averages (all years', dotted); Escape lets them go", async ({ page }) => {
+    await page.goto('/days?a=dst-end&b=week')
+    const { year, off } = await pickPoints(page)
+    const steps = []
+    await page.mouse.move(year(2013).x, year(2013).y)
+    steps.push(await picked(page))
+    await page.mouse.move(off.x, off.y)
+    steps.push(await picked(page))
+    await page.mouse.click(year(2013).x, year(2013).y)
+    await page.mouse.move(off.x, off.y)
+    steps.push(await picked(page))
+    await page.mouse.move(year(2007).x, year(2007).y)
+    await page.mouse.down()
+    for (const yr of [2010, 2015, 2020, 2025]) await page.mouse.move(year(yr).x, year(yr).y, { steps: 4 })
+    await page.mouse.up()
+    await page.mouse.move(off.x, off.y)
+    steps.push(await picked(page))
+    // Cmd-click adds one; the strip names them as runs
+    await page.keyboard.down('Meta')
+    await page.mouse.click(year(2002).x, year(2002).y)
+    await page.keyboard.up('Meta')
+    await page.mouse.move(off.x, off.y)
+    steps.push(await picked(page))
+    await page.keyboard.press('Escape')
+    steps.push(await picked(page))
+    expect(steps).toEqual([
+      { keys: ['2013'], rows: 0, cols: 0 },
+      { keys: [], rows: 0, cols: 0 },
+      { keys: ['2013'], rows: 1, cols: 0 },
+      { keys: ['2007–25', 'all years'], rows: 19, cols: 0 },
+      { keys: ['2002, 2007–25', 'all years'], rows: 20, cols: 0 },
+      { keys: [], rows: 0, cols: 0 },
+    ])
+  })
+
+  test("a drag along the strip picks its columns, and doesn't zoom; they stay on the same days as the cells become days, and weeks again", async ({ page }) => {
+    await page.goto('/days?a=dst-end&b=week')
+    const { onStrip, off } = await pickPoints(page)
+    const months = await monthsShown(page)
+    await page.mouse.move(onStrip(0.40).x, onStrip(0.40).y)
+    await page.mouse.down()
+    await page.mouse.move(onStrip(0.52).x, onStrip(0.52).y, { steps: 6 })
+    await page.mouse.up()
+    await page.mouse.move(off.x, off.y)
+    await expect.poll(() => picked(page)).toEqual({ keys: [], rows: 0, cols: 7 })
+    expect(await monthsShown(page)).toEqual(months)
+    const cols = page.getByRole('group', { name: 'Cols', exact: true })
+    await cols.getByRole('radio', { name: '1d', exact: true }).check()
+    await expect.poll(() => picked(page)).toEqual({ keys: [], rows: 0, cols: 49 })
+    await cols.getByRole('radio', { name: '7d', exact: true }).check()
+    await expect.poll(() => picked(page)).toEqual({ keys: [], rows: 0, cols: 7 })
+  })
+})
+
 test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7']
   test.use(pixel7)
@@ -238,7 +332,7 @@ test.describe('on a phone', () => {
     const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
       .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
       .replace(/[−+]?[\d,]+%?/g, '<n>')))
-    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.'
+    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Tap years to pick them out (hold one, then drag, for a run). Pinch to zoom; drag the months, or two fingers, to pan.'
     await expect(dock).toHaveText(REST)
 
     await tap([0, 0])
@@ -439,5 +533,39 @@ test.describe('on a phone', () => {
     const box = (await svg.boundingBox())!
     await page.touchscreen.tap(box.x + 3, box.y - 30)
     await expect.poll(cross).toEqual({ veils: 0, widen: null, rails: 0 })
+  })
+  test("a tap on a year picks its row (again lets it go), and a long press, then a drag, adds a run, the page staying put; two or more, the strip averages them; a tap beside the chart lets them go", async ({ page, context }) => {
+    await page.goto('/days')
+    const { svg, year } = await pickPoints(page)
+    const cdp = await context.newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number, y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ id: 0, ...p }] : [] })
+    const tap = async (yr: number) => { await touch('touchStart', year(yr)); await touch('touchEnd'); await page.waitForTimeout(400) }
+    const scrollY = await page.evaluate(() => Math.round(scrollY))
+    const steps = []
+    await tap(2013)
+    steps.push(await picked(page))
+    await tap(2015)
+    steps.push(await picked(page))
+    await tap(2013)
+    steps.push(await picked(page))
+    // Held past a long press on 2010, then dragged down to 2005
+    await touch('touchStart', year(2010))
+    await page.waitForTimeout(500)
+    for (let i = 1; i <= 10; i++) await touch('touchMove', { x: year(2010).x, y: year(2010).y + (year(2005).y - year(2010).y) * i / 10 })
+    await touch('touchEnd')
+    await page.waitForTimeout(400)
+    steps.push({ ...await picked(page), scrolled: await page.evaluate(() => Math.round(scrollY)) - scrollY })
+    const box = (await svg.boundingBox())!
+    await page.touchscreen.tap(box.x + 3, box.y - 30)
+    await page.waitForTimeout(400)
+    steps.push(await picked(page))
+    expect(steps).toEqual([
+      { keys: ['2013'], rows: 1, cols: 0 },
+      { keys: ['2013, 2015', 'all years'], rows: 2, cols: 0 },
+      { keys: ['2015'], rows: 1, cols: 0 },
+      { keys: ['2005–10, 2015', 'all years'], rows: 7, cols: 0, scrolled: 0 },
+      { keys: [], rows: 0, cols: 0 },
+    ])
   })
 })

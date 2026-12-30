@@ -78,6 +78,12 @@ export type Props = {
      *  click, key or the dock's × asks for. */
     pinnedCell?: SvgBackendProps['pinnedCell']
     onPinnedCellChange?: SvgBackendProps['onPinnedCellChange']
+    /** A heatmap's picked rows and columns, controlled (`null`: none; left out, the chart keeps its own), and the picks a
+     *  click, tap or drag on its y axis's labels or the line under it asks for. */
+    picks?: SvgBackendProps['picks']
+    onPicksChange?: SvgBackendProps['onPicksChange']
+    /** A heatmap's row (its y label) or column (on the line under it) under the mouse, on its own. */
+    onBandHover?: SvgBackendProps['onBandHover']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -122,6 +128,9 @@ export default function PlotWrapper({
     onCellsChange,
     pinnedCell,
     onPinnedCellChange,
+    picks,
+    onPicksChange,
+    onBandHover,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -147,6 +156,9 @@ export default function PlotWrapper({
             onCellsChange={onCellsChange}
             pinnedCell={pinnedCell}
             onPinnedCellChange={onPinnedCellChange}
+            picks={picks}
+            onPicksChange={onPicksChange}
+            onBandHover={onBandHover}
             data={data as any}
             layout={fullLayout as any}
             style={{

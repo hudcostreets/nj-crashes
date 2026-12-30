@@ -395,3 +395,15 @@ export function ratiosAround(s: Series, years: number[], anchor: (y: number) => 
     }
     return { means: sums.map((t, i) => counts[i] ? t / counts[i] : NaN), years: used }
 }
+
+/** Years as runs: "2001–06, 2019"; more than `most` runs, "8 years" */
+export function yearRuns(years: number[], most = 3): string {
+    const ys = [...years].sort((a, b) => a - b), runs: [number, number][] = []
+    for (const y of ys) {
+        const last = runs[runs.length - 1]
+        if (last && y === last[1] + 1) last[1] = y
+        else runs.push([y, y])
+    }
+    if (runs.length > most) return `${ys.length} years`
+    return runs.map(([a, b]) => a === b ? String(a) : `${a}–${String(b).slice(floor(a / 100) === floor(b / 100) ? 2 : 0)}`).join(", ")
+}

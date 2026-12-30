@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround, wrapRows } from "./data"
+import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround, wrapRows, yearRuns } from "./data"
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -394,5 +394,27 @@ describe("ratioTicks", () => {
             ratioTicks([0.4, 1.4]),
             ratioTicks([0.99, 1.01]),
         ]).toEqual([[1, 1.1, 1.2], [0.8, 1, 1.2], [0.5, 1], [1]])
+    })
+})
+
+describe("yearRuns", () => {
+    it("joins consecutive years into runs, in order, the century shortened within one", () => {
+        expect([
+            yearRuns([2007, 2008, 2009, 2010]),
+            yearRuns([2019, 2001, 2002, 2003, 2004, 2005, 2006]),
+            yearRuns([2013]),
+            yearRuns([1999, 2000, 2001]),
+            yearRuns([2001, 2003, 2005]),
+            yearRuns([2001, 2003, 2005, 2007]),
+            yearRuns([2001, 2003, 2005, 2007], 4),
+        ]).toEqual([
+            "2007–10",
+            "2001–06, 2019",
+            "2013",
+            "1999–2001",
+            "2001, 2003, 2005",
+            "4 years",
+            "2001, 2003, 2005, 2007",
+        ])
     })
 })
