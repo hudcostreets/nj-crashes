@@ -329,6 +329,28 @@ test.describe('on a phone', () => {
     expect(await faded()).toBe(0)
   })
 
+  test("a long press on a filter's dropdown shows its tip, selects nothing, and doesn't open it; a tap opens it", async ({ page, context }) => {
+    await page.goto('/days')
+    const button = page.getByRole('button', { name: /^Severities:/ })
+    const b = (await button.boundingBox())!
+    const cdp = await context.newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchEnd') =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 0, x: b.x + b.width / 3, y: b.y + b.height / 2 }] })
+    const now = () => page.evaluate(() => ({
+      tip: document.querySelector('[role=tooltip]')?.textContent ?? null,
+      selected: getSelection()?.toString() ?? '',
+      open: !!document.querySelector('.tk-ms-panel'),
+    }))
+    await touch('touchStart')
+    await expect.poll(now).toEqual({ tip: 'Which crashes are counted, by severity: fatal, injury, property damage only', selected: '', open: false })
+    await page.waitForTimeout(300)
+    await touch('touchEnd')
+    await page.waitForTimeout(400)
+    expect((await now()).open).toBe(false)
+    await button.tap()
+    await expect.poll(async () => (await now()).open).toBe(true)
+  })
+
   test("a tapped day's year draws its line on the average's strip, keyed by the year; a tap on another row moves it", async ({ page, context }) => {
     await page.goto('/days')
     const { svg, tap } = await touches(page, context)

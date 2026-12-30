@@ -9,7 +9,7 @@ import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
 import { MeasureKindDefs } from "@/src/njdot/data"
-import { Tip, Toggle, ToggleButton } from "@/src/lib/Toggle"
+import { Toggle, ToggleButton } from "@/src/lib/Toggle"
 import { CROSS_SHOWS, CROSS_STYLES, type CrossShow, crossShow as showOf, type CrossStrengths, hovercross } from "@/src/days/cross"
 import { MiddleButton, PicksButton, WeeksAxisButton } from "@/src/days/HeadButtons"
 import { Slider } from "@/src/days/Slider"
@@ -25,6 +25,7 @@ import HalloweenPlot, {
 } from "@/src/days/HalloweenPlot"
 import { DEFAULT_CONDS, HOURS, unitLabel, useDayQuery } from "@/src/days/query"
 import { HoursDropdown } from "@/src/days/HoursDropdown"
+import { Tipped } from "@/src/days/Tipped"
 import css from "./DaysPage.module.scss"
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -112,19 +113,19 @@ export default function DaysPage() {
                     { value: "vehicles", label: "Vehicles", icon: <VehicleIcon />, tip: <>Vehicles: {MeasureKindDefs.vehicles}</> },
                 ]} />
                 {/* A long press (or hover) on each dropdown says what it filters */}
-                <Tip content="Which crashes are counted, by severity: fatal, injury, property damage only">
-                    <span className={css.tipped}><SeverityDropdown selected={q.sev} onChange={setSev} /></span>
-                </Tip>
+                <Tipped tip="Which crashes are counted, by severity: fatal, injury, property damage only">
+                    <SeverityDropdown selected={q.sev} onChange={setSev} />
+                </Tipped>
                 {/* Only where they apply: how badly people were hurt (counting people), who was involved (not vehicles) */}
-                {q.measure === "people" && <Tip content="Which people are counted, by how badly they were hurt">
-                    <span className={css.tipped}><ConditionDropdown defaults={DEFAULT_CONDS} selected={q.conds} onChange={setConds} /></span>
-                </Tip>}
-                {q.measure !== "vehicles" && <Tip content={q.measure === "crashes" ? "Crashes involving a driver, passenger, pedestrian or cyclist" : "Who's counted: drivers, passengers, pedestrians, cyclists"}>
-                    <span className={css.tipped}><VictimTypeDropdown measure={q.measure} selected={q.types} onChange={setTypes} /></span>
-                </Tip>}
-                <Tip content="The times of day counted">
-                    <span className={css.tipped}><HoursDropdown selected={hours} onChange={setHours} /></span>
-                </Tip>
+                {q.measure === "people" && <Tipped tip="Which people are counted, by how badly they were hurt">
+                    <ConditionDropdown defaults={DEFAULT_CONDS} selected={q.conds} onChange={setConds} />
+                </Tipped>}
+                {q.measure !== "vehicles" && <Tipped tip={q.measure === "crashes" ? "Crashes involving a driver, passenger, pedestrian or cyclist" : "Who's counted: drivers, passengers, pedestrians, cyclists"}>
+                    <VictimTypeDropdown measure={q.measure} selected={q.types} onChange={setTypes} />
+                </Tipped>}
+                <Tipped tip="The times of day counted">
+                    <HoursDropdown selected={hours} onChange={setHours} />
+                </Tipped>
                 {/* What each row's columns line up on: dates, weekdays, or a holiday */}
                 <label className={css.inline}>
                     <span className={css.name}>Align</span>
