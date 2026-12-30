@@ -215,6 +215,18 @@ export default function DaysPage() {
                 Under the grid, a line averages each column over the years, and its band is how far chance alone would move that average (95%). Counting all crashes, a day varies about ±19% from the same weekdays around it, so an effect of a few percent (the Monday after DST ends: about +6%) is lost in one row, but shows in the average of {series ? series.y1 - series.y0 + 1 : 25}.
                 Above the grid, each holiday stands over its usual column; a click lines the rows up on it (again: back to dates). The eye marks them all on each row: a line either side of each one's day.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
+                {anchor?.key === "dst-end" && <>
+                    {" "}Falling back moves crashes from the morning to the evening: in the 4 weeks after, 4–8pm has about 10% more crashes than in the 4 weeks before, and 6–10am about 7% fewer (pedestrians killed or injured: 29% more, 24% fewer), while the whole day stays about even
+                    {hours.length === HOURS.length ? <>; so with every hour counted, the grid barely changes at the switch (pick Evening in Hours, or see the chart below).</> : "."}
+                    {" "}Since 2007, Halloween falls in the week before it (until 2006, in the week after), lifting that week's evenings.
+                </>}
+                {anchor?.key === "dst-start" && <>
+                    {" "}Springing forward lightens the evening: pedestrians killed or injured 4–8pm fall about a fifth in the 4 weeks after (all crashes, less than March's swings from week to week), while the whole day stays about even
+                    {hours.length === HOURS.length ? <>; so with every hour counted, the grid barely changes at the switch (pick Evening in Hours, or see the chart below).</> : "."}
+                </>}
+                {anchor?.key.startsWith("dst-") && norm === "local" && <>
+                    {" "}Coloring "vs. ±wks" blurs a change that lasts, too: each day is compared with the 4 weeks either side, so a step shows as blue before and red after, fading out over those weeks; Count and "vs. year" show it as a step.
+                </>}
             </p>
 
             <h2 id="dst">Around the DST switch</h2>
