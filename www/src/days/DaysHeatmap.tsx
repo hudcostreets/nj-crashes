@@ -16,8 +16,8 @@ const { abs, ceil, floor, log2, max, min, round } = Math
 // `pan`: zooming the days (x) in the plot, not the page: a box dragged with the mouse, two fingers' pinch
 const MODULES = [heatmap, pan, strip]
 // Touch: one finger dragged sideways scrubs the days (or the average under them; the readout under the grid follows,
-// and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days, a tap pins a day; a double
-// tap or click shows them all again
+// and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days (one finger on the month
+// names pans them too), a tap pins a day; a double tap or click shows them all again
 const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
 
 type Scale = [number, string][]
@@ -149,7 +149,7 @@ function withAlpha(color: string, alpha: number): string {
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. A tap on
  *  the average (the line under the grid) shows its column instead. */
 const DOCK: NonNullable<SvgBackendProps["dock"]> = {
-    rest: "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom, two fingers to pan.",
+    rest: "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.",
     render: ({ cells, label, points }) => {
         // The average's line, under the grid: its column over its numbers
         const text = !cells && points?.[0]?.text
@@ -284,6 +284,9 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             ...norm === "count" ? {} : { zmid: 0 },
             hoverongaps: false,
             ygap: 1,
+            // The hovered or tapped day's row and column show past a light veil over the rest, the column on through
+            // the average (whose point there gets a dot); a point tapped or scrubbed on the average shows its column
+            hovercross: "row+column" as const,
             // Narrow: along the figure's foot, under the month names, so the grid runs to the right edge
             colorbar: {
                 ...narrow

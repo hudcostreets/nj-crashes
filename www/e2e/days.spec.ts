@@ -94,11 +94,11 @@ async function staysPut(page: Page, known: string[] = []) {
   await page.goto('/days')
   const chart = page.locator('svg.pltly-svg').first()
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
-  // (until its first image is ready, the heatmap is a live canvas)
-  await expect(chart.locator('image')).toHaveCount(1, { timeout: 30_000 })
+  // (the heatmap: a live canvas, `foreignObject.pltly-heatmap`)
+  await expect(chart.locator('.pltly-heatmap')).toHaveCount(1, { timeout: 30_000 })
   /** The plot area's top and height, in page px */
   const plot = () => chart.evaluate(svg => {
-    const r = svg.querySelector('image')!.getBoundingClientRect()
+    const r = svg.querySelector('.pltly-heatmap')!.getBoundingClientRect()
     return [Math.round(r.top + window.scrollY), Math.round(r.height)]
   })
   const at = await plot()
@@ -159,9 +159,9 @@ test.describe('on a phone', () => {
   /** Touches on the heatmap's grid (CDP): each finger `[dx, dy]` from the grid's middle */
   const touches = async (page: Page, context: BrowserContext) => {
     const svg = page.locator('svg.pltly-svg').first()
-    await expect(svg.locator('image')).toHaveCount(1, { timeout: 30_000 })
+    await expect(svg.locator('.pltly-heatmap')).toHaveCount(1, { timeout: 30_000 })
     await svg.scrollIntoViewIfNeeded()
-    const box = (await svg.locator('image').boundingBox())!
+    const box = (await svg.locator('.pltly-heatmap').boundingBox())!
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2
     const cdp = await context.newCDPSession(page)
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: [number, number][]) =>
@@ -179,12 +179,13 @@ test.describe('on a phone', () => {
     return { svg, gesture, tap }
   }
 
-  test("a pinch zooms the grid; two fingers pan it, as far as its first and last days and no further; one finger doesn't", async ({ page, context }) => {
+  test("a pinch zooms the grid; two fingers pan it, or one on the months, as far as its first and last days and no further; one finger on the days doesn't", async ({ page, context }) => {
     await page.goto('/days?n=count')
     const { svg, gesture } = await touches(page, context)
+    const box = (await svg.locator('.pltly-heatmap').boundingBox())!
     /** The month names under the grid */
     const months = () => svg.evaluate(svg => {
-      const bottom = svg.querySelector('image')!.getBoundingClientRect().bottom
+      const bottom = svg.querySelector('.pltly-heatmap')!.getBoundingClientRect().bottom
       return [...svg.querySelectorAll('text')].filter(t => t.getBoundingClientRect().top > bottom - 2
         && /^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(t.textContent ?? ''))
         .map(t => t.textContent)
@@ -201,6 +202,13 @@ test.describe('on a phone', () => {
     // Two fingers dragged left, far past December: stops at Dec 31
     for (let i = 0; i < 10; i++) await gesture([[120, 0], [160, 0]], [[-160, 0], [-120, 0]])
     await expect.poll(months).toEqual(['November', 'December'])
+    // One finger on the month names, dragged right, far past January: stops at Jan 1
+    const dy = await svg.evaluate(svg => {
+      const r = [...svg.querySelectorAll('text')].find(t => t.textContent === 'November')!.getBoundingClientRect()
+      return r.y + r.height / 2
+    }) - (box.y + box.height / 2)
+    for (let i = 0; i < 6; i++) await gesture([[-140, dy]], [[140, dy]])
+    await expect.poll(months).toEqual(['January', 'February'])
   })
 
   test("a tap shows a day in the readout under the grid; a drag across the days compares each with it", async ({ page, context }) => {
@@ -211,7 +219,7 @@ test.describe('on a phone', () => {
     const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
       .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
       .replace(/[−+]?[\d,]+%?/g, '<n>')))
-    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom, two fingers to pan.'
+    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.'
     await expect(dock).toHaveText(REST)
 
     await tap([0, 0])
@@ -231,7 +239,7 @@ test.describe('on a phone', () => {
     await page.goto('/days?a=dst-end&n=local')
     const { svg, gesture, tap } = await touches(page, context)
     const dock = page.locator('.pltly-dock')
-    const box = (await svg.locator('image').boundingBox())!
+    const box = (await svg.locator('.pltly-heatmap').boundingBox())!
     // The line's point at the aligned holiday's column (its tick, the thin mark under the grid), from the grid's middle
     const at = await svg.evaluate((s, b) => {
       const tick = [...s.querySelectorAll('.pltly-shapes-above path, .pltly-shapes-above line')].map(e => e.getBoundingClientRect())
@@ -264,6 +272,13 @@ test.describe('on a phone', () => {
     await tap([-box.width * 0.2, 0])
     await expect.poll(lines).toEqual(["<date> · <n> crashes · <n> vs. the same weekdays, <n> weeks either side (<n>)"])
     await expect.poll(dots).toEqual([])
+    // The day's column, linked down to the average: a dot on its point there
+    const linked = await svg.locator('.pltly-point-mark--linked').evaluateAll(es => es.map(e => {
+      const r = e.getBoundingClientRect()
+      return r.x + r.width / 2
+    }))
+    expect(linked.length).toBe(1)
+    expect(Math.abs(linked[0] - (box.x + box.width * 0.3))).toBeLessThanOrEqual(1)
 
     await tap([at.dx, at.dy])
     await expect.poll(lines).toEqual(LINE)
