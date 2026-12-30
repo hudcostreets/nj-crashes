@@ -15,11 +15,10 @@ const { abs, ceil, floor, log2, max, min, round } = Math
 
 // `pan`: zooming the days (x) in the plot, not the page: a box dragged with the mouse, two fingers' pinch
 const MODULES = [heatmap, pan, strip]
-// Touch: one finger dragged sideways moves the hover (it stays on lift), a vertical swipe scrolls the page, two fingers
-// pinch the days; a double tap or click shows them all again
-// Touch: one finger sideways pans, a pinch zooms, a tap pins a day; a long press then a drag scrubs, a loupe above the
-// finger showing the days under it
-const CONFIG = { touch: "pan", loupe: true, doubleClick: "reset" } as const
+// Touch: one finger dragged sideways scrubs the days (or the average under them; the readout under the grid follows,
+// and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days, a tap pins a day; a double
+// tap or click shows them all again
+const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
 
 type Scale = [number, string][]
 
@@ -150,7 +149,7 @@ function withAlpha(color: string, alpha: number): string {
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. A tap on
  *  the average (the line under the grid) shows its column instead. */
 const DOCK: NonNullable<SvgBackendProps["dock"]> = {
-    rest: "Tap a day for its numbers. Press and hold, then drag, to compare others with it; drag to pan, pinch to zoom.",
+    rest: "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom, two fingers to pan.",
     render: ({ cells, label, points }) => {
         // The average's line, under the grid: its column over its numbers
         const text = !cells && points?.[0]?.text

@@ -179,7 +179,7 @@ test.describe('on a phone', () => {
     return { svg, gesture, tap }
   }
 
-  test("a pinch zooms the grid; one finger pans it, as far as its first and last days and no further", async ({ page, context }) => {
+  test("a pinch zooms the grid; two fingers pan it, as far as its first and last days and no further; one finger doesn't", async ({ page, context }) => {
     await page.goto('/days?n=count')
     const { svg, gesture } = await touches(page, context)
     /** The month names under the grid */
@@ -192,35 +192,34 @@ test.describe('on a phone', () => {
     // Pinched 6× open: 2 months in view, named in full
     await gesture([[-20, 0], [20, 0]], [[-120, 0], [120, 0]])
     await expect.poll(months).toEqual(['June', 'July'])
-    // Dragged right, far past January: stops at Jan 1
-    for (let i = 0; i < 6; i++) await gesture([[-150, 0]], [[150, 0]])
+    // One finger dragged sideways scrubs; the days stay put
+    await gesture([[-100, 0]], [[100, 0]])
+    await expect.poll(months).toEqual(['June', 'July'])
+    // Two fingers dragged right, far past January: stops at Jan 1
+    for (let i = 0; i < 6; i++) await gesture([[-160, 0], [-120, 0]], [[120, 0], [160, 0]])
     await expect.poll(months).toEqual(['January', 'February'])
-    // Dragged left, far past December: stops at Dec 31
-    for (let i = 0; i < 10; i++) await gesture([[150, 0]], [[-150, 0]])
+    // Two fingers dragged left, far past December: stops at Dec 31
+    for (let i = 0; i < 10; i++) await gesture([[120, 0], [160, 0]], [[-160, 0], [-120, 0]])
     await expect.poll(months).toEqual(['November', 'December'])
   })
 
-  test("a tap shows a day in the readout under the grid; a long press, then a drag, compares another, magnified under the finger", async ({ page, context }) => {
+  test("a tap shows a day in the readout under the grid; a drag across the days compares each with it", async ({ page, context }) => {
     await page.goto('/days')
-    const { svg, gesture, tap } = await touches(page, context)
+    const { gesture, tap } = await touches(page, context)
     const dock = page.locator('.pltly-dock')
     /** The readout's lines, numbers and dates as placeholders */
     const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
       .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
       .replace(/[−+]?[\d,]+%?/g, '<n>')))
-    const REST = 'Tap a day for its numbers. Press and hold, then drag, to compare others with it; drag to pan, pinch to zoom.'
+    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom, two fingers to pan.'
     await expect(dock).toHaveText(REST)
 
     await tap([0, 0])
     await expect.poll(lines).toEqual(["<date> · <n> crashes · <n> vs. its year's average (<n>)"])
     const pinned = await dock.locator(':scope > div').first().textContent()
 
-    // Held still, then dragged: the loupe shows while it scrubs, and the readout compares the day under it with the
-    // pinned one, which stays
-    let loupes = -1
-    await gesture([[-40, 30]], [[10, 30]], { hold: 450, during: async () => { loupes = await svg.locator('g.pltly-loupe').count() } })
-    expect(loupes).toBe(1)
-    await expect(svg.locator('g.pltly-loupe')).toHaveCount(0)
+    // Dragged sideways: the readout compares the day under the finger with the pinned one, which stays
+    await gesture([[-40, 30]], [[10, 30]])
     await expect.poll(lines).toEqual([
       "<date> · <n> crashes · <n> vs. its year's average (<n>)",
       "vs. <date> · <n> crashes · <n> vs. its year's average (<n>)",
@@ -228,9 +227,9 @@ test.describe('on a phone', () => {
     expect(await dock.locator(':scope > div').first().textContent()).toBe(pinned)
   })
 
-  test("a tap on the average under the grid shows its column in the readout, and a dot on its point; a tap on a day replaces it", async ({ page, context }) => {
+  test("a tap on the average under the grid shows its column in the readout, and a dot on its point; a tap on a day replaces it; a drag along it moves both", async ({ page, context }) => {
     await page.goto('/days?a=dst-end&n=local')
-    const { svg, tap } = await touches(page, context)
+    const { svg, gesture, tap } = await touches(page, context)
     const dock = page.locator('.pltly-dock')
     const box = (await svg.locator('image').boundingBox())!
     // The line's point at the aligned holiday's column (its tick, the thin mark under the grid), from the grid's middle
@@ -267,6 +266,20 @@ test.describe('on a phone', () => {
     await expect.poll(dots).toEqual([])
 
     await tap([at.dx, at.dy])
+    await expect.poll(lines).toEqual(LINE)
+    await expect.poll(dots).toEqual(dot)
+
+    // Dragged along it, 40px left (flat: a finger doesn't trace its ups and downs; left: the page's SpeedDial is over
+    // the right edge): the column there, its dot under the finger
+    await gesture([[at.dx, at.dy]], [[at.dx - 40, at.dy]])
+    await expect.poll(async () => (await lines()).map(l => l.replace(/\((Mon|Tue|Wed|Thu|Fri|Sat|Sun)\)/, '(<weekday>)'))).toEqual([
+      '<n> days before DST ends (<weekday>)',
+      LINE[1],
+    ])
+    const [moved] = await dots()
+    expect(Math.abs(moved.x - (at.x - 40))).toBeLessThanOrEqual(1)
+    // And back
+    await gesture([[at.dx - 40, at.dy]], [[at.dx, at.dy]])
     await expect.poll(lines).toEqual(LINE)
     await expect.poll(dots).toEqual(dot)
   })
