@@ -112,8 +112,8 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2
       pltly:
-        specifier: https://github.com/runsascoded/pltly#6bd74387be37f826f409cf46937e6d9cf434d2c1
-        version: https://codeload.github.com/runsascoded/pltly/tar.gz/6bd74387be37f826f409cf46937e6d9cf434d2c1(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        specifier: https://github.com/runsascoded/pltly#911bdb41badc524458dd2d91b690d626470498be
+        version: https://codeload.github.com/runsascoded/pltly/tar.gz/911bdb41badc524458dd2d91b690d626470498be(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       react:
         specifier: ^18
         version: 18.2.0
@@ -2668,9 +2668,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  pltly@https://codeload.github.com/runsascoded/pltly/tar.gz/6bd74387be37f826f409cf46937e6d9cf434d2c1:
-    resolution: {tarball: https://codeload.github.com/runsascoded/pltly/tar.gz/6bd74387be37f826f409cf46937e6d9cf434d2c1}
-    version: 0.1.0-dist.150d887
+  pltly@https://codeload.github.com/runsascoded/pltly/tar.gz/911bdb41badc524458dd2d91b690d626470498be:
+    resolution: {tarball: https://codeload.github.com/runsascoded/pltly/tar.gz/911bdb41badc524458dd2d91b690d626470498be}
+    version: 0.1.0-dist.9b57842
     peerDependencies:
       plotly.js: '>=2'
       react: '>=17'
@@ -5927,7 +5927,7 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.2
 
-  pltly@https://codeload.github.com/runsascoded/pltly/tar.gz/6bd74387be37f826f409cf46937e6d9cf434d2c1(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
+  pltly@https://codeload.github.com/runsascoded/pltly/tar.gz/911bdb41badc524458dd2d91b690d626470498be(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
     dependencies:
       d3-format: 3.1.2
       d3-time-format: 4.1.0

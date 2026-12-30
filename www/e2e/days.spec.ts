@@ -329,6 +329,27 @@ test.describe('on a phone', () => {
     expect(await faded()).toBe(0)
   })
 
+  test("a finger dragged up or down the days scrubs them (the strip's year follows), and the page stays put; a swipe on the years scrolls it", async ({ page, context }) => {
+    await page.goto('/days')
+    const { svg, gesture } = await touches(page, context)
+    const box = (await svg.locator('.pltly-heatmap').boundingBox())!
+    /** The strip's keyed year, and the page's scroll */
+    const now = () => svg.evaluate(svg => ({
+      year: [...svg.querySelectorAll('text')].map(t => t.textContent ?? '').find(t => /^\d{4}$/.test(t)) ?? null,
+      scrollY: Math.round(scrollY),
+    }))
+    const { scrollY } = await now()
+    // From 2013's row (the middle of 25), up ~3 rows (11.2px each on this phone) to 2016's
+    await gesture([[0, 0]], [[0, -34]])
+    await expect.poll(now).toEqual({ year: '2016', scrollY })
+    // And down past 2013, to 2011's
+    await gesture([[0, -34]], [[0, 22]])
+    await expect.poll(now).toEqual({ year: '2011', scrollY })
+    // On the years, left of the days: the page scrolls
+    await gesture([[-box.width / 2 - 12, 40]], [[-box.width / 2 - 12, -60]])
+    await expect.poll(async () => (await now()).scrollY).toBeGreaterThan(scrollY + 50)
+  })
+
   test("a long press on a filter's dropdown shows its tip, selects nothing, and doesn't open it; a tap opens it", async ({ page, context }) => {
     await page.goto('/days')
     const button = page.getByRole('button', { name: /^Severities:/ })

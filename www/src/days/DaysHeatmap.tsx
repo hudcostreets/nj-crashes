@@ -1,8 +1,8 @@
 /** Days × years: a row per year, a column per day (or week) of the year, colored by a daily series' value, or by its
  *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
  *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { alignIcon, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
+import { useCallback, useMemo, useState } from "react"
+import { alignIcon, type CellsShown, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from "pltly/react/svg"
 import { heatmap, pan, strip } from "pltly/svg/modules"
 import { CROSS_DEFAULTS, hovercross } from "./cross"
@@ -16,10 +16,11 @@ const { abs, ceil, floor, log2, max, min, round } = Math
 
 // `pan`: zooming the days (x) in the plot, not the page: a box dragged with the mouse, two fingers' pinch
 const MODULES = [heatmap, pan, strip]
-// Touch: one finger dragged sideways scrubs the days (or the average under them; the readout under the grid follows,
-// and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days (one finger on the month
-// names pans them too), a tap pins a day; a double tap or click shows them all again
-const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
+// Touch: one finger dragged any way across the days scrubs them (or along the average under them; the readout under the
+// grid follows, and stays on lift); the page scrolls from outside them (the margins, the years, the month names); two
+// fingers pinch and pan the days (one finger on the month names pans them too), a tap pins a day; a double tap or
+// click shows them all again
+const CONFIG = { touch: "scrub", scrub: "any", doubleClick: "reset" } as const
 const DEFAULT_CROSS = hovercross("rc", CROSS_DEFAULTS)
 
 type Scale = [number, string][]
@@ -129,14 +130,6 @@ export const MARK_STYLES: MarkStyle[] = ["edges", "cover"]
 /** The hovered or tapped day's year, on the average's strip: its line */
 const ROW_COLOR = { dark: "#f2a93b", light: "#b8620a" }
 
-/** Reports the dock's day's row up (a phone's: the one under the finger, else the tapped one; `null` when the dock
- *  empties), so the strip draws that year's line */
-function RowSync({ row, onRow }: { row: number | null, onRow: (row: number | null) => void }) {
-    useEffect(() => { onRow(row) }, [row, onRow])
-    useEffect(() => () => onRow(null), [onRow])
-    return null
-}
-
 /** Where each marked moving day falls: `[key, row year, column, date]`, for every row its date is in (lined up on a
  *  moving day, a row spans parts of 2 years). */
 function markCells(marks: string[], years: number[], align: Align, bin: Bin, hc: HolidayCol): [string, number, number, number][] {
@@ -171,9 +164,9 @@ function withAlpha(color: string, alpha: number): string {
 /** Without a mouse, the hover readout sits under the grid (pltly's dock, `hover: 'auto'`): its head is the tapped
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. A tap on
  *  the average (the line under the grid) shows its column instead. */
-type Dock = NonNullable<SvgBackendProps["dock"]>
-const DOCK_REST = "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan."
-const dockContent: NonNullable<Dock["render"]> = ({ cells, label, points }) => {
+const DOCK: NonNullable<SvgBackendProps["dock"]> = {
+    rest: "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.",
+    render: ({ cells, label, points }) => {
         // The average's line, under the grid: its column over its numbers
         const text = !cells && points?.[0]?.text
         if (text) {
@@ -188,6 +181,7 @@ const dockContent: NonNullable<Dock["render"]> = ({ cells, label, points }) => {
             <div>{pinned?.label ?? hovered?.label ?? label}</div>
             {pinned && hovered && hovered.label !== pinned.label && <div className={css.vs}>vs. {hovered.label}</div>}
         </>
+    },
 }
 
 /** pltly's align icon; pressed (the rows lined up on its day), a square in the day's color with the arrows cut out of
@@ -223,21 +217,12 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         return [lo, lo + n]
     })()), [ncolsNow])
     const years = useMemo(() => Array.from({ length: series.y1 - series.y0 + 1 }, (_, i) => series.y0 + i), [series])
-    // The hovered (or tapped) day's row, its year's line drawn on the average's strip: with a mouse, from hover events;
-    // docked (a phone), from the dock's cells (`RowSync`), as the dock takes the plot's hover events
+    // The hovered (or scrubbed, else pinned) day's row: its year's line drawn on the average's strip
     const [row, setRow] = useState<number | null>(null)
-    const onHover = useCallback((e: { points?: { curveNumber: number, pointNumber: number | number[] }[] }) => {
-        const p = e.points?.find(p => p.curveNumber === 0)
-        if (p && Array.isArray(p.pointNumber)) setRow(p.pointNumber[0])
+    const onCellsChange = useCallback(({ hovered, pinned }: CellsShown) => {
+        const cell = hovered ?? pinned
+        setRow(cell && cell.trace === 0 ? cell.cell[0] : null)
     }, [])
-    const onUnhover = useCallback(() => setRow(null), [])
-    const dock: Dock = useMemo(() => ({
-        rest: DOCK_REST,
-        render: readout => {
-            const cell = readout.cells?.hovered ?? readout.cells?.pinned
-            return <><RowSync row={cell && cell.trace === 0 ? cell.cell[0] : null} onRow={setRow} />{dockContent(readout)}</>
-        },
-    }), [])
     // Where each moving day falls: named in its cells' readouts, and marked (when `marks`) with its legend item over
     // its median column. Unmarked, each day's first line is still drawn, invisible, as its legend item.
     const allMarked = useMemo(() => markCells(ALL_DAYS, years, align, bin, hc), [years, align, bin, hc])
@@ -670,8 +655,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     const data = useMemo(() => [heat, ...avg, ...rowLine] as Trace[], [heat, avg, rowLine])
     return <div ref={ref} className={css.heatmap}>
         <PlotWrapper data={data} layout={shown} modules={MODULES} disableSolo
-            onLegendItem={onLegendItem} legendButtons={legendButtons} hover="auto" dock={dock}
-            onHover={onHover} onUnhover={onUnhover}
+            onLegendItem={onLegendItem} legendButtons={legendButtons} hover="auto" dock={DOCK}
+            onCellsChange={onCellsChange}
             xRange={xr ?? home} onXRangeChange={onXRangeChange}
             onColorbarHover={setPicked} colorbarLabel={colorbarLabel} config={CONFIG} />
         {/* One line, always there, so nothing below moves as it changes */}

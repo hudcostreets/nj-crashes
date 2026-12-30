@@ -72,6 +72,8 @@ export type Props = {
     /** The x range shown (`null`: all of it), and the range a pan, zoom or double-click asks for. */
     xRange?: SvgBackendProps['xRange']
     onXRangeChange?: SvgBackendProps['onXRangeChange']
+    /** A heatmap's hovered and pinned cells (as the dock shows them, docked), when either changes. */
+    onCellsChange?: SvgBackendProps['onCellsChange']
 } & LegendHandlers & OtherHandlers
 
 export const DEFAULT_MARGIN: Layout['margin'] = { t: 0, r: 15, b: 0, l: 0 }
@@ -113,6 +115,7 @@ export default function PlotWrapper({
     dock,
     xRange,
     onXRangeChange,
+    onCellsChange,
 }: Props) {
     const height = layout.height ?? DEFAULT_HEIGHT
     // Dragging zooms only on a chart given pltly's `pan` module; on the rest it does nothing, so say so.
@@ -135,6 +138,7 @@ export default function PlotWrapper({
             dock={dock}
             xRange={xRange}
             onXRangeChange={onXRangeChange}
+            onCellsChange={onCellsChange}
             data={data as any}
             layout={fullLayout as any}
             style={{
