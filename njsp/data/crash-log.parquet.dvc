@@ -15,4 +15,4 @@ meta:
     # self-referential input (its own output was its only record of where it left
     # off), which is what made it unbuildable on a fresh checkout in reproc round 5.
     git_log_deps:
-      /data/FAUQStats*.xml: b0b0ae9f2e9fd67e12004e7ae1fde3babdbd163d
+      /data/FAUQStats*.xml: 6ef745c091e2590daccc3c74e2e20f210613e66d
