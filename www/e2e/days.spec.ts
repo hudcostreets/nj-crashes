@@ -125,7 +125,7 @@ async function staysPut(page: Page, known: string[] = []) {
     ['align button: Thanksgiving', () => click(page, 'Thanksgiving', 'align')],
     ['marks on', () => eye(page).click()],
     ['Align: Memorial Day', () => align('memorial')],
-    ['Holiday column: middle', () => more('Holiday column', 'In the middle')],
+    ['Holiday in the middle', () => page.getByRole('button', { name: 'Memorial Day in the middle' }).click()],
     ['Align: weekdays', () => align('weekday')],
     ['Month lines: on each row', () => more('Month lines', 'On each row')],
     ['Align: dates', () => align('date')],
@@ -314,7 +314,7 @@ test.describe('on a phone', () => {
     expect(await faded()).toBe(0)
   })
 
-  test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; Outline adds rails", async ({ page, context }) => {
+  test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; an outline adds rails", async ({ page, context }) => {
     await page.goto('/days')
     const { svg, tap } = await touches(page, context)
     /** How much the column is drawn wider than a day (px), and how many rails edge it and the row */
@@ -328,18 +328,18 @@ test.describe('on a phone', () => {
       }
     })
     await tap([0, 0])
-    await expect.poll(cross).toEqual({ veils: 4, widen: 5, rails: 0 })
+    await expect.poll(cross).toEqual({ veils: 4, widen: 8, rails: 0 })
 
-    // Outline pressed in the settings; the tap on their button let the day go (a tap off the plot does)
+    // An outline (2px) set in the settings; the tap on their button let the day go (a tap off the plot does)
     await page.getByRole('button', { name: 'More settings' }).tap()
-    await page.getByRole('dialog', { name: 'More settings' }).getByRole('button', { name: 'Outline' }).tap()
+    await page.getByRole('dialog', { name: 'More settings' }).getByRole('slider', { name: 'Outline' }).fill('2')
     await page.keyboard.press('Escape')
-    await expect.poll(() => new URL(page.url()).searchParams.get('xf')).toBe('o')
+    await expect.poll(() => new URL(page.url()).searchParams.get('co')).toBe('2')
     // (until it's gone, its backdrop takes taps)
     await expect(page.locator('.MuiPopover-root')).toHaveCount(0)
     await expect.poll(cross).toEqual({ veils: 0, widen: null, rails: 0 })
     // The day tapped again
     await (await touches(page, context)).tap([0, 0])
-    await expect.poll(cross).toEqual({ veils: 4, widen: 5, rails: 4 })
+    await expect.poll(cross).toEqual({ veils: 4, widen: 8, rails: 4 })
   })
 })

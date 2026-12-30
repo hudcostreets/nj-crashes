@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react"
 import { alignIcon, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from "pltly/react/svg"
 import { heatmap, pan, strip } from "pltly/svg/modules"
-import { CROSS_FLAGS, hovercross } from "./cross"
+import { CROSS_DEFAULTS, hovercross } from "./cross"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { type Align, alignedOn, anchorCol, type Bin, type Cell, avgRange, colIn, type ColumnMean, columnMeans, gridCells, type HolidayCol, monthSpans, monthTicks, type Norm, numCols, ratioTicks, type Series } from "./data"
@@ -20,7 +20,7 @@ const MODULES = [heatmap, pan, strip]
 // and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days (one finger on the month
 // names pans them too), a tap pins a day; a double tap or click shows them all again
 const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
-const DEFAULT_CROSS = hovercross("rc", CROSS_FLAGS)
+const DEFAULT_CROSS = hovercross("rc", CROSS_DEFAULTS)
 
 type Scale = [number, string][]
 
@@ -80,7 +80,6 @@ export const NORM_BASE_LABEL: Record<Exclude<Norm, "count">, string> = {
 /** What a value on the colorbar picks out (the rest fade): the cells near it, at or above it, or at or below it. */
 export type Pick = "near" | "above" | "below"
 export const PICKS: Pick[] = ["near", "above", "below"]
-export const PICK_LABELS: Record<Pick, string> = { near: "Near a value", above: "At or above", below: "At or below" }
 
 export type DaysAxis = "months" | "weeks"
 export const DAYS_AXES: DaysAxis[] = ["months", "weeks"]

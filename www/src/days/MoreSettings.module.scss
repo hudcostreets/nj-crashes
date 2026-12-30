@@ -35,3 +35,39 @@
   gap: 0.8em;
   padding: 0.8em 1em;
 }
+
+// A text glyph as a button's icon ("≈", "±w"), as tall as the SVG ones
+.glyph {
+  display: block;
+  min-width: 1.15em;
+  font-size: 1.05em;
+  line-height: 1.1em;
+  text-align: center;
+  font-weight: 600;
+}
+
+// A strength (`Slider`): its name and value, ↺ once changed, the range under them
+.slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.1em 0.5em;
+  min-width: 14em;
+  input { grid-column: 1 / -1; width: 100%; margin: 0; }
+  &[data-disabled] { opacity: 0.5; }
+}
+.sliderName {
+  font-size: 13px;
+  color: var(--text-secondary);
+  b { color: var(--text-primary); font-weight: 600; }
+}
+.reset {
+  font: inherit;
+  font-size: 12px;
+  padding: 0 0.4em;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  cursor: pointer;
+}

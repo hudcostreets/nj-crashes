@@ -33,11 +33,14 @@
   h2 { margin: 0 !important; flex: 1; min-width: 0; }
 }
 
-// The heatmap's buttons, at its title's right
+// The heatmap's buttons, at its title's right (wrapping under each other, right-aligned, if they don't fit)
 .chartButtons {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.4em;
   flex-shrink: 0;
+  max-width: 70%;
 }
 
 // A select with its name before it ("Align")
@@ -84,4 +87,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* A tapped day's styles' strengths: a slider each */
+.crossSliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
 }

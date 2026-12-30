@@ -3,20 +3,22 @@
 import { useDeferredValue, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
-import { boolParam, defStringParam, enumParam, flagPackParam, useUrlState } from "use-prms"
+import { boolParam, defStringParam, enumParam, intParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
 import { MeasureKindDefs } from "@/src/njdot/data"
 import { Tip, Toggle, ToggleButton } from "@/src/lib/Toggle"
-import { CROSS_FLAGS, CROSS_SHOWS, CROSS_STYLES, type CrossShow, hovercross } from "@/src/days/cross"
+import { CROSS_SHOWS, CROSS_STYLES, type CrossShow, crossShow as showOf, type CrossStrengths, hovercross } from "@/src/days/cross"
+import { MiddleButton, PicksButton, WeeksAxisButton } from "@/src/days/HeadButtons"
+import { Slider } from "@/src/days/Slider"
 import { MoreSettings } from "@/src/days/MoreSettings"
 import { MarksToggle } from "@/src/days/MarksToggle"
 import { CrashIcon, PeopleIcon, VehicleIcon } from "@/src/days/controlIcons"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICK_LABELS, PICKS } from "@/src/days/DaysHeatmap"
+import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICKS } from "@/src/days/DaysHeatmap"
 import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
@@ -57,10 +59,17 @@ export default function DaysPage() {
     const [pick, setPick] = useUrlState("cbp", enumParam<Pick>("near", PICKS))
     // Where rows don't line up by date, a line on each row where its months start
     const [monthLines, setMonthLines] = useUrlState("ml", enumParam<"off" | "rows">("off", ["off", "rows"]))
-    // The tapped (or hovered) day's row and column: which stand out, and how (fade the rest, brighten, widen, outline)
+    // The tapped (or hovered) day's row and column: which stand out, and how much (the rest faded, them brightened,
+    // widened, outlined)
     const [crossShow, setCrossShow] = useUrlState("xs", enumParam<CrossShow>("rc", CROSS_SHOWS))
-    const [crossFlags, setCrossFlags] = useUrlState("xf", flagPackParam(CROSS_FLAGS))
-    const cross = useMemo(() => hovercross(crossShow, crossFlags), [crossShow, crossFlags])
+    const [fade, setFade] = useUrlState(CROSS_STYLES[0].param, intParam(CROSS_STYLES[0].def))
+    const [brighten, setBrighten] = useUrlState(CROSS_STYLES[1].param, intParam(CROSS_STYLES[1].def))
+    const [widen, setWiden] = useUrlState(CROSS_STYLES[2].param, intParam(CROSS_STYLES[2].def))
+    const [outline, setOutline] = useUrlState(CROSS_STYLES[3].param, intParam(CROSS_STYLES[3].def))
+    const strengths: CrossStrengths = { fade, brighten, widen, outline }
+    const setStrength: Record<keyof CrossStrengths, (v: number) => void> = { fade: setFade, brighten: setBrighten, widen: setWiden, outline: setOutline }
+    const cross = useMemo(() => hovercross(crossShow, { fade, brighten, widen, outline }), [crossShow, fade, brighten, widen, outline])
+    const crossRow = crossShow === "rc" || crossShow === "r", crossCol = crossShow === "rc" || crossShow === "c"
     const jagged = align !== "date" && !(anchor && axis === "weeks")
     const [hoverMark, setHoverMark] = useState<string | null>(null)
     const [dst, setDst] = useUrlState("dst", enumParam<Switch>("end", ["end", "start"]))
@@ -135,54 +144,42 @@ export default function DaysPage() {
             <div className={css.chartHead}>
                 {/* One title whatever the cells (a longer one would wrap beside the buttons, moving the chart) */}
                 <h2>{cap(label)} per day</h2>
-                    <div className={css.chartButtons}>
-                        <MarksToggle on={marks} set={setMarks} />
+                <div className={css.chartButtons}>
+                    <PicksButton pick={pick} setPick={setPick} />
+                    {/* Lined up on a holiday: it in the middle, or where it usually falls; weeks from it on the x-axis */}
+                    {anchor && <MiddleButton middle={hc === "middle"} setMiddle={m => setHc(m ? "middle" : "usual")} holiday={anchor.label} halfWeeks={HALF_WEEKS} />}
+                    {anchor && <WeeksAxisButton weeks={axis === "weeks"} setWeeks={w => setAxis(w ? "weeks" : "months")} holiday={anchor.label} />}
+                    <MarksToggle on={marks} set={setMarks} />
                     <MoreSettings>
                         {/* Counts' color scale (ratios have their own: blue under 1×, red over) */}
                         {norm === "count" && <Field label="Palette">
                             <Toggle aria-label="Palette" value={palette} onChange={setPalette} options={PALETTES.map(p => ({ value: p, label: PALETTE_LABELS[p] }))} />
                         </Field>}
-                        <Field label="Color bar picks">
-                            <Toggle aria-label="Color bar picks" value={pick} onChange={setPick} options={PICKS.map(p => ({ value: p, label: PICK_LABELS[p] }))} />
-                        </Field>
-                        <Field label="Holiday column">
-                            <Toggle aria-label="Holiday column" value={hc} onChange={setHc} disabled={!anchor} options={[
-                                { value: "usual", label: "Where it usually falls", tip: "Rows still run about Jan–Dec, each starting a few days before or after Jan 1" },
-                                { value: "middle", label: "In the middle", tip: `${HALF_WEEKS} weeks either side of it, into the years before and after` },
-                            ]} />
-                        </Field>
-                        <Field label="x-axis">
-                            <Toggle aria-label="x-axis" value={axis} onChange={setAxis} disabled={!anchor} options={[
-                                { value: "months", label: "Months" },
-                                { value: "weeks", label: "Weeks from the holiday" },
-                            ]} />
-                        </Field>
-                        <Field label="Month lines">
-                            <Toggle aria-label="Month lines" value={monthLines} onChange={setMonthLines} disabled={!jagged} options={[
+                        {/* Where rows don't line up by date */}
+                        {jagged && <Field label="Month lines">
+                            <Toggle aria-label="Month lines" value={monthLines} onChange={setMonthLines} options={[
                                 { value: "off", label: "Off" },
                                 { value: "rows", label: "On each row" },
                             ]} />
-                        </Field>
+                        </Field>}
                         <Field label="A tapped day's">
-                            <Toggle aria-label="A tapped day's row and column" value={crossShow} onChange={setCrossShow} options={[
-                                { value: "rc", label: "Row and column" },
-                                { value: "r", label: "Row" },
-                                { value: "c", label: "Column" },
-                                { value: "none", label: "Neither" },
-                            ]} />
+                            <div className={css.crossStyles} role="group" aria-label="Which of a tapped day's row and column stand out">
+                                <ToggleButton label="Row" tip="Its row (its year) stands out" pressed={crossRow} onChange={on => setCrossShow(showOf(on, crossCol))} />
+                                <ToggleButton label="Column" tip="Its column (the same day in every year) stands out" pressed={crossCol} onChange={on => setCrossShow(showOf(crossRow, on))} />
+                            </div>
                         </Field>
                         <Field label="… stand out by">
-                            <div className={css.crossStyles} role="group" aria-label="How a tapped day's row and column stand out">
-                                {CROSS_STYLES.map(({ flag, label, tip }) =>
-                                    <ToggleButton
-                                        key={flag} label={label} tip={tip} disabled={crossShow === "none"}
-                                        pressed={crossFlags[flag]} onChange={on => setCrossFlags({ ...crossFlags, [flag]: on })}
+                            <div className={css.crossSliders}>
+                                {CROSS_STYLES.map(({ key, label, tip, def, max, unit }) =>
+                                    <Slider
+                                        key={key} label={label} tip={tip} value={strengths[key]} onChange={setStrength[key]}
+                                        def={def} max={max} unit={unit} disabled={crossShow === "none"}
                                     />
                                 )}
                             </div>
                         </Field>
                     </MoreSettings>
-                    </div>
+                </div>
             </div>
             {error && <p className={css.error}>{error}</p>}
             {loading && !rows && <p className={css.note}>Loading…</p>}
