@@ -324,6 +324,13 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
     // The picked rows' cells (2 or more: the average under the grid is theirs)
     const pickedRows = useMemo(() => picks?.rows ?? [], [picks])
     const avgCells = useMemo(() => pickedRows.length >= 2 ? pickedRows.map(i => cells[i]) : null, [pickedRows, cells])
+    // The cells' values (ratios: their log2, clamped at 1/16×), an array kept while they don't change: pltly keeps a
+    // heatmap's bitmap (a pixel a cell) by its `z`, so a new one (the settings' styles, the colorbar's) would rebuild it
+    const z = useMemo(() => wide.map(row => row.map(c => {
+        if (!c) return null
+        if (norm === "count") return c.value
+        return c.base ? log2(max(c.value / c.base, 1 / 16)) : null
+    })), [wide, norm])
     const heat = useMemo(() => {
         const ncols = numCols(align, bin, hc)
         const perDay = bin === "week" ? " a day" : ""
@@ -336,11 +343,6 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             cellMarks.set(k, [...cellMarks.get(k) ?? [], bin === "week" ? `${label(key)} (${fmtDay(e)})` : label(key)])
         }
 
-        const zOf = (c: Cell): number | null => {
-            if (norm === "count") return c.value
-            if (!c.base) return null
-            return log2(max(c.value / c.base, 1 / 16))
-        }
         const textOf = (c: Cell): string => {
             const when = c.e0 === c.e1 ? fmtDay(c.e0) : fmtSpan(c.e0, c.e1)
             const lines = [`<b>${when}</b>`, `${fmtVal(c.value)} ${unitLabel}${perDay}`]
@@ -352,7 +354,6 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             for (const m of cellMarks.get(`${c.y}:${c.col}`) ?? []) lines.push(m)
             return lines.join("<br>")
         }
-        const z = wide.map(row => row.map(c => c ? zOf(c) : null))
         const hovertext = wide.map(row => row.map(c => c ? textOf(c) : ""))
 
         // Counts: the color range stops at the 99.5th percentile, so a few extreme days (storms, holidays) don't wash
@@ -396,7 +397,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 },
             },
         } as Partial<Trace>
-    }, [cells, wide, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick, avgFrac, cross])
+    }, [z, cells, wide, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick, avgFrac, cross])
 
     // Each column's average: over the picked years (2 or more), else all of them
     const means = useMemo(() => columnMeans(avgCells ?? cells, norm), [avgCells, cells, norm])
