@@ -223,6 +223,11 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         const cell = hovered ?? pinned
         setRow(cell && cell.trace === 0 ? cell.cell[0] : null)
     }, [])
+    // What the columns are: when it changes, a tapped day's pin (pltly's, by row and column) would point at another
+    // day, so the plot starts afresh (keyed on it: no pin, no hover), and the strip drops its year
+    const colsKey = `${align}:${bin}:${hc}`
+    const [rowCols, setRowCols] = useState(colsKey)
+    if (rowCols !== colsKey) { setRowCols(colsKey); setRow(null) }
     // Where each moving day falls: named in its cells' readouts, and marked (when `marks`) with its legend item over
     // its median column. Unmarked, each day's first line is still drawn, invisible, as its legend item.
     const allMarked = useMemo(() => markCells(ALL_DAYS, years, align, bin, hc), [years, align, bin, hc])
@@ -654,7 +659,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
 
     const data = useMemo(() => [heat, ...avg, ...rowLine] as Trace[], [heat, avg, rowLine])
     return <div ref={ref} className={css.heatmap}>
-        <PlotWrapper data={data} layout={shown} modules={MODULES} disableSolo
+        <PlotWrapper key={colsKey} data={data} layout={shown} modules={MODULES} disableSolo
             onLegendItem={onLegendItem} legendButtons={legendButtons} hover="auto" dock={DOCK}
             onCellsChange={onCellsChange}
             xRange={xr ?? home} onXRangeChange={onXRangeChange}

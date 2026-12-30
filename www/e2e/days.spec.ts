@@ -350,6 +350,20 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await now()).scrollY).toBeGreaterThan(scrollY + 50)
   })
 
+  test("a tapped day doesn't carry over to another day when the rows line up on something else", async ({ page, context }) => {
+    await page.goto('/days')
+    const { tap } = await touches(page, context)
+    const dock = page.locator('.pltly-dock')
+    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Pinch to zoom; drag the months, or two fingers, to pan.'
+    await tap([0, 0])
+    await expect.poll(() => dock.locator(':scope > div').first().textContent()).toMatch(/^Mon Jul 1, 2013 · /)
+    // Lined up on Thanksgiving, the same row and column is Fri Jul 5, 2013: no day stays tapped, nor its year's line
+    await legend(page).locator('g.pltly-legend-item[data-name="Thanksgiving"] rect.pltly-legend-label-hit').tap()
+    await expect.poll(() => new URL(page.url()).search).toBe('?a=thanksgiving')
+    await expect(dock).toHaveText(REST)
+    expect(await page.locator('svg.pltly-svg').first().evaluate(svg => [...svg.querySelectorAll('text')].map(t => t.textContent ?? '').filter(t => /^\d{4}$/.test(t)))).toEqual([])
+  })
+
   test("a long press on a filter's dropdown shows its tip, selects nothing, and doesn't open it; a tap opens it", async ({ page, context }) => {
     await page.goto('/days')
     const button = page.getByRole('button', { name: /^Severities:/ })
