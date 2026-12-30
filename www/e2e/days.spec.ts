@@ -314,6 +314,23 @@ test.describe('on a phone', () => {
     expect(await faded()).toBe(0)
   })
 
+  test("a tapped day's year draws its line on the average's strip, keyed by the year; a tap on another row moves it", async ({ page, context }) => {
+    await page.goto('/days')
+    const { svg, tap } = await touches(page, context)
+    /** The years keyed on the strip, and whether a line is drawn in the year's color (amber, on the dark theme) */
+    const strip = () => svg.evaluate(svg => ({
+      keys: [...svg.querySelectorAll('text')].map(t => t.textContent ?? '').filter(t => /^\d{4}$/.test(t)),
+      line: [...svg.querySelectorAll('.pltly-scatter polyline')].some(l => /f2a93b|242, 169, 59/i.test(l.getAttribute('stroke') ?? getComputedStyle(l).stroke)),
+    }))
+    await expect.poll(strip).toEqual({ keys: [], line: false })
+    // The middle row: 2013 (25 rows, 2025's at the top)
+    await tap([0, 0])
+    await expect.poll(strip).toEqual({ keys: ['2013'], line: true })
+    // The row above
+    await tap([0, -11])
+    await expect.poll(strip).toEqual({ keys: ['2014'], line: true })
+  })
+
   test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; an outline adds rails", async ({ page, context }) => {
     await page.goto('/days')
     const { svg, tap } = await touches(page, context)

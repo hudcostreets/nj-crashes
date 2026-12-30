@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anchorCol, avgRange, baseline, type Cell, colIn, columnMeans, ratioTicks, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
+import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -349,6 +349,30 @@ describe("avgRange", () => {
     })
     it("is null with no averages in view", () => {
         expect(avgRange([null, null], 0, 1, true)).toBe(null)
+    })
+})
+
+describe("rowsRange", () => {
+    const cell = (y: number, col: number, value: number, base?: number): Cell => ({ y, col, e0: 0, e1: 0, value, base })
+    // 2 rows of 51 columns: counts 100–150 and 200–250; a gap in row 1's column 0
+    const rows = [
+        Array.from({ length: 51 }, (_, c) => cell(2001, c, 100 + c)),
+        [null, ...Array.from({ length: 50 }, (_, i) => cell(2002, i + 1, 201 + i))],
+    ]
+    it("spans every row's cells in view (2nd–98th percentiles, padded 10%), and the average's range", () => {
+        // 101 values, 100–150 and 201–250: 2nd percentile [2] = 102, 98th [98] = 248; pad 14.6
+        expect(rowsRange(rows, "count", -0.5, 50.5, [120, 130])!.map(v => v.toFixed(1))).toEqual(["87.4", "262.6"])
+        // An average past the rows' widens it
+        expect(rowsRange(rows, "count", -0.5, 50.5, [50, 130])!.map(v => v.toFixed(1))).toEqual(["50.0", "262.6"])
+    })
+    it("only over the columns in view", () => {
+        // Columns 9–20 (each partly in view, as `avgRange`): 109–120 and 209–220, 24 values: [0] = 109 (the 2nd
+        // percentile rounds to 0), [23] = 220; pad 11.1
+        expect(rowsRange(rows, "count", 9.5, 20.5, null)!.map(v => v.toFixed(1))).toEqual(["97.9", "231.1"])
+    })
+    it("as ratios: each cell's value over its base, clamped at 1/16×; none without a base", () => {
+        expect([cellValue(cell(2001, 0, 3, 2), "local"), cellValue(cell(2001, 0, 0, 2), "local"), cellValue(cell(2001, 0, 3), "year")])
+            .toEqual([1.5, 1 / 16, null])
     })
 })
 

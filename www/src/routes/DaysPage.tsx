@@ -18,7 +18,7 @@ import { MarksToggle } from "@/src/days/MarksToggle"
 import { CrashIcon, PeopleIcon, VehicleIcon } from "@/src/days/controlIcons"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
-import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICKS } from "@/src/days/DaysHeatmap"
+import DaysHeatmap, { DAYS_AXES, type DaysAxis, MARK_STYLES, type MarkStyle, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICKS } from "@/src/days/DaysHeatmap"
 import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Switch } from "@/src/days/DstPlot"
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
@@ -52,6 +52,9 @@ export default function DaysPage() {
     // Lined up on a holiday: its column where it usually falls (rows about Jan–Dec), or in the middle
     const [hc, setHc] = useUrlState("hc", enumParam<HolidayCol>("usual", HOLIDAY_COLS))
     const [marks, setMarks] = useUrlState("mk", boolParam)
+    // How: a line either side of each one's day, or one over it; their width
+    const [markStyle, setMarkStyle] = useUrlState("ms", enumParam<MarkStyle>("edges", MARK_STYLES))
+    const [markWidth, setMarkWidth] = useUrlState("mw", intParam(2))
     // Lined up on a holiday: months or weeks from it on the x-axis
     const [axis, setAxis] = useUrlState("xa", enumParam<DaysAxis>("months", DAYS_AXES))
     const [palette, setPalette] = useUrlState("pal", enumParam<Palette>("heat", PALETTES))
@@ -162,6 +165,13 @@ export default function DaysPage() {
                                 { value: "rows", label: "On each row" },
                             ]} />
                         </Field>}
+                        {marks && <Field label="Holiday marks">
+                            <Toggle aria-label="Holiday marks" value={markStyle} onChange={setMarkStyle} options={[
+                                { value: "edges", label: "Either side", tip: "A line either side of the day, so its color shows between them" },
+                                { value: "cover", label: "Over it", tip: "One line over the day" },
+                            ]} />
+                            <Slider label="Width" value={markWidth} onChange={setMarkWidth} min={1} max={8} def={2} unit="px" />
+                        </Field>}
                         <Field label="A tapped day's">
                             <div className={css.crossStyles} role="group" aria-label="Which of a tapped day's row and column stand out">
                                 <ToggleButton label="Row" tip="Its row (its year) stands out" pressed={crossRow} onChange={on => setCrossShow(showOf(on, crossCol))} />
@@ -185,7 +195,7 @@ export default function DaysPage() {
             {loading && !rows && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
                 series={series} unitLabel={label} align={align} bin={bin} norm={heatNorm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} cross={cross} isDark={isDark} colors={colors}
-                marks={marks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
+                marks={marks} markStyle={markStyle} markWidth={markWidth} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>
                 {bin === "week" && <>Each cell is a week (Sunday to Saturday): its average per day. </>}

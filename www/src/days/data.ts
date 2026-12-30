@@ -279,13 +279,38 @@ export function columnMeans(cells: (Cell | null)[][], norm: Norm): (ColumnMean |
 /** The average line's y range over columns `[c0, c1]`: its 2nd to 98th percentiles (so a few extreme days, as
  *  Christmas, run off it rather than flatten the rest), padded 10%, and with ratios, always 1× */
 export function avgRange(means: (ColumnMean | null)[], c0: number, c1: number, ratio: boolean): [number, number] | null {
-    const vs = means.slice(max(0, floor(c0)), floor(c1) + 1).filter((m): m is ColumnMean => !!m).map(m => m.mean).sort((a, b) => a - b)
+    return pctRange(means.slice(max(0, floor(c0)), floor(c1) + 1).filter((m): m is ColumnMean => !!m).map(m => m.mean), ratio)
+}
+
+/** The 2nd to 98th percentiles of `vs`, padded 10%, and with ratios, always 1× */
+export function pctRange(values: number[], ratio: boolean): [number, number] | null {
+    const vs = [...values].sort((a, b) => a - b)
     if (!vs.length) return null
     const q = (p: number) => vs[min(vs.length - 1, max(0, round(p * (vs.length - 1))))]
     let lo = q(0.02), hi = q(0.98)
     if (ratio) { lo = min(lo, 1); hi = max(hi, 1) }
     const pad = (hi - lo) * 0.1 || (ratio ? 0.05 : max(1, hi * 0.05))
     return [lo - pad, hi + pad]
+}
+
+/** A cell's value on the average's axis: a count, or a ratio (clamped at 1/16×, as cells color); `null` without a
+ *  base */
+export const cellValue = (c: Cell, norm: Norm): number | null =>
+    norm === "count" ? c.value : c.base ? max(c.value / c.base, 1 / 16) : null
+
+/** The average's y range while a row's line is drawn over it: the rows' cells in columns `[c0, c1]` (2nd–98th
+ *  percentiles, as `avgRange`), with the average's, so every row's line fits the same range (scrubbing from row to row
+ *  doesn't rescale it) */
+export function rowsRange(cells: (Cell | null)[][], norm: Norm, c0: number, c1: number, avg: [number, number] | null): [number, number] | null {
+    const vs: number[] = []
+    for (const r of cells) {
+        for (let c = max(0, floor(c0)); c <= min(r.length - 1, floor(c1)); c++) {
+            const v = r[c] && cellValue(r[c]!, norm)
+            if (v !== null && v !== undefined) vs.push(v)
+        }
+    }
+    const rows = pctRange(vs, norm !== "count")
+    return rows && avg ? [min(rows[0], avg[0]), max(rows[1], avg[1])] : rows ?? avg
 }
 
 /** Ratio ticks for the average's axis: 1×, and round steps either side, at most `n` in `range` */
