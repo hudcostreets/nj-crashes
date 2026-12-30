@@ -115,10 +115,12 @@ async function staysPut(page: Page, known: string[] = []) {
   /** Unchecks an item in a dropdown (tk-multi-select), then closes it */
   const uncheck = async (dropdown: string, item: string) => {
     await page.getByRole('button', { name: new RegExp(`^${dropdown}:`) }).click()
-    await page.getByRole('checkbox', { name: item, exact: true }).click()
+    await page.getByRole('checkbox', { name: new RegExp(`^${item}\\b`) }).click()
     await page.keyboard.press('Escape')
   }
-  const steps: [string, () => Promise<unknown>][] = [
+  // `true`: may move the chart (a filter that doesn't apply is hidden: Injury but for people, Involving for vehicles);
+  // the steps after are compared with where it is then
+  const steps: [string, () => Promise<unknown>, true?][] = [
     ['label: Thanksgiving', () => click(page, 'Thanksgiving', 'label')],
     ['align button: Thanksgiving', () => click(page, 'Thanksgiving', 'align')],
     ['marks on', () => eye(page).click()],
@@ -127,26 +129,28 @@ async function staysPut(page: Page, known: string[] = []) {
     ['Align: weekdays', () => align('weekday')],
     ['Month lines: on each row', () => more('Month lines', 'On each row')],
     ['Align: dates', () => align('date')],
-    ['Color: vs. nearby', () => opt('Color', 'vs. nearby')],
+    ['Color: vs. ±wks', () => opt('Color', 'vs. ±wks')],
     ['Color: count', () => opt('Color', 'Count')],
-    ['Count: People', () => opt('Count', 'People')],
+    ['Count: People', () => opt('Count', 'People'), true],
     ['Condition: no fatal', () => uncheck('Conditions', 'Fatal')],
-    ['Count: Vehicles', () => opt('Count', 'Vehicles')],
-    ['Count: Crashes', () => opt('Count', 'Crashes')],
+    ['Count: Vehicles', () => opt('Count', 'Vehicles'), true],
+    ['Count: Crashes', () => opt('Count', 'Crashes'), true],
     ['Severity: no "Other"', () => uncheck('Severities', 'Other')],
-    ['Time of day: evening', () => page.getByLabel('Time of day').selectOption('16-20')],
-    ['Cells: weeks', () => opt('Cells', 'Weeks')],
+    ['Hours: no night', () => uncheck('Hours', 'Night')],
+    ['Cols: weeks', () => opt('Cols', '7d')],
     ['marks off', () => eye(page).click()],
   ]
   const moved: string[] = []
-  for (const [step, act] of steps) {
+  let was = at
+  for (const [step, act, mayMove] of steps) {
     await act()
     await page.waitForTimeout(300)
     const now = await plot()
-    if (now[0] !== at[0] || now[1] !== at[1]) {
+    if (!mayMove && (now[0] !== was[0] || now[1] !== was[1])) {
       moved.push(step)
-      console.log(`${step}: plot top, height ${at} → ${now}`)
+      console.log(`${step}: plot top, height ${was} → ${now}`)
     }
+    was = now
   }
   expect(moved).toEqual(known)
 }

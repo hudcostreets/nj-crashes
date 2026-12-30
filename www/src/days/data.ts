@@ -19,7 +19,8 @@ export type DayQuery = {
     /** People: their conditions (the `victim` dim's codes pair them with types, e.g. `pf`, pedestrians killed). */
     conds: Condition[]
     /** Hours `[from, to)`, 0–24. */
-    hours: [number, number]
+    /** Hours counted: `[from, to)` ranges */
+    hours: readonly (readonly [number, number])[]
 }
 
 const allTypes = (q: Pick<DayQuery, "types">) => VictimTypes.every(t => q.types.includes(t))
@@ -32,7 +33,7 @@ export const dayFile = (q: Pick<DayQuery, "measure" | "types">) => `/data/njdot/
 
 /** A row's contribution to a query (rows of the dim `dayDim` names). */
 export function rowValue(r: DayRow, q: DayQuery, hours = q.hours): number {
-    if (r.h < hours[0] || r.h >= hours[1]) return 0
+    if (!hours.some(([a, b]) => r.h >= a && r.h < b)) return 0
     if (!q.sev.includes(r.s)) return 0
     if (q.measure === "people") {
         const [role, cond] = r.val as unknown as [VictimType, Condition]

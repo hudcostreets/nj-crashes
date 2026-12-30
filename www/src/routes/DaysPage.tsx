@@ -9,11 +9,11 @@ import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
 import { MeasureKindDefs } from "@/src/njdot/data"
-import { Toggle, ToggleButton } from "@/src/lib/Toggle"
+import { Tip, Toggle, ToggleButton } from "@/src/lib/Toggle"
 import { CROSS_FLAGS, CROSS_SHOWS, CROSS_STYLES, type CrossShow, hovercross } from "@/src/days/cross"
 import { MoreSettings } from "@/src/days/MoreSettings"
 import { MarksToggle } from "@/src/days/MarksToggle"
-import { CrashIcon, DaysIcon, PeopleIcon, VehicleIcon, WeeksIcon } from "@/src/days/controlIcons"
+import { CrashIcon, PeopleIcon, VehicleIcon } from "@/src/days/controlIcons"
 import { alignedOn, type Bin, dailySeries, type DayRow, dayFile, HALF_WEEKS, type HolidayCol, HOLIDAY_COLS, type Norm, NORMS } from "@/src/days/data"
 import { MOVING_DAYS } from "@/src/days/dates"
 import DaysHeatmap, { DAYS_AXES, type DaysAxis, type Palette, PALETTE_LABELS, PALETTES, type Pick, PICK_LABELS, PICKS } from "@/src/days/DaysHeatmap"
@@ -21,7 +21,8 @@ import DstPlot, { DST_UNIT_LABELS, type DstUnit, type Era, ERA_LABELS, type Swit
 import HalloweenPlot, {
     type HalloweenAlign, HALLOWEEN_ALIGN_LABELS, type HalloweenMeasure, HALLOWEEN_MEASURE_LABELS,
 } from "@/src/days/HalloweenPlot"
-import { DEFAULT_CONDS, HOURS, hoursLabel, unitLabel, useDayQuery } from "@/src/days/query"
+import { DEFAULT_CONDS, HOURS, unitLabel, useDayQuery } from "@/src/days/query"
+import { HoursDropdown } from "@/src/days/HoursDropdown"
 import css from "./DaysPage.module.scss"
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -29,7 +30,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const NORM_LABELS: Record<Norm, string> = {
     count: "Count",
     year: "vs. year",
-    local: "vs. nearby",
+    local: "vs. ±wks",
 }
 const NORM_TIPS: Record<Norm, string> = {
     count: "The count itself",
@@ -38,7 +39,7 @@ const NORM_TIPS: Record<Norm, string> = {
 }
 
 export default function DaysPage() {
-    const { q, hoursKey, setMeasure, setSev, setTypes, setConds, setHours } = useDayQuery()
+    const { q, hours, setMeasure, setSev, setTypes, setConds, setHours } = useDayQuery()
     const [norm, setNorm] = useUrlState("n", enumParam<Norm>("year", NORMS))
     // The heatmap redraws (~0.3s) after its control shows the change, not before
     const heatNorm = useDeferredValue(norm)
@@ -98,12 +99,20 @@ export default function DaysPage() {
                     { value: "people", label: "People", icon: <PeopleIcon />, tip: <>People: {MeasureKindDefs.people}</> },
                     { value: "vehicles", label: "Vehicles", icon: <VehicleIcon />, tip: <>Vehicles: {MeasureKindDefs.vehicles}</> },
                 ]} />
-                <SeverityDropdown selected={q.sev} onChange={setSev} />
-                <ConditionDropdown defaults={DEFAULT_CONDS} selected={q.conds} onChange={setConds} disabled={q.measure === "people" ? undefined : "For counting people: how badly they were hurt."} />
-                <VictimTypeDropdown measure={q.measure} selected={q.types} onChange={setTypes} disabled={q.measure === "vehicles" ? "Not for counting vehicles." : undefined} />
-                <select className={css.select} aria-label="Time of day" value={hoursKey} onChange={e => setHours(e.target.value)}>
-                    {HOURS.map(h => <option key={h.key} value={h.key}>{hoursLabel(h)}</option>)}
-                </select>
+                {/* A long press (or hover) on each dropdown says what it filters */}
+                <Tip content="Which crashes are counted, by severity: fatal, injury, property damage only">
+                    <span className={css.tipped}><SeverityDropdown selected={q.sev} onChange={setSev} /></span>
+                </Tip>
+                {/* Only where they apply: how badly people were hurt (counting people), who was involved (not vehicles) */}
+                {q.measure === "people" && <Tip content="Which people are counted, by how badly they were hurt">
+                    <span className={css.tipped}><ConditionDropdown defaults={DEFAULT_CONDS} selected={q.conds} onChange={setConds} /></span>
+                </Tip>}
+                {q.measure !== "vehicles" && <Tip content={q.measure === "crashes" ? "Crashes involving a driver, passenger, pedestrian or cyclist" : "Who's counted: drivers, passengers, pedestrians, cyclists"}>
+                    <span className={css.tipped}><VictimTypeDropdown measure={q.measure} selected={q.types} onChange={setTypes} /></span>
+                </Tip>}
+                <Tip content="The times of day counted">
+                    <span className={css.tipped}><HoursDropdown selected={hours} onChange={setHours} /></span>
+                </Tip>
                 {/* What each row's columns line up on: dates, weekdays, or a holiday */}
                 <label className={css.inline}>
                     <span className={css.name}>Align</span>
@@ -115,9 +124,9 @@ export default function DaysPage() {
                         </optgroup>
                     </select>
                 </label>
-                <Toggle legend="Cells" value={bin} onChange={setBin} options={[
-                    { value: "day", label: "Days", icon: <DaysIcon />, tip: "A cell a day" },
-                    { value: "week", label: "Weeks", icon: <WeeksIcon />, tip: "A cell a week (its daily average)" },
+                <Toggle legend="Cols" value={bin} onChange={setBin} options={[
+                    { value: "day", label: "1d", tip: "A column a day" },
+                    { value: "week", label: "7d", tip: "A column a week (its daily average)" },
                 ]} />
                 <Toggle legend="Color" value={norm} onChange={setNorm} options={NORMS.map(n => ({ value: n, label: NORM_LABELS[n], tip: NORM_TIPS[n] }))} />
             </div>
@@ -129,9 +138,10 @@ export default function DaysPage() {
                     <div className={css.chartButtons}>
                         <MarksToggle on={marks} set={setMarks} />
                     <MoreSettings>
-                        <Field label="Palette">
-                            <Toggle aria-label="Palette" value={palette} onChange={setPalette} disabled={norm !== "count"} options={PALETTES.map(p => ({ value: p, label: PALETTE_LABELS[p] }))} />
-                        </Field>
+                        {/* Counts' color scale (ratios have their own: blue under 1×, red over) */}
+                        {norm === "count" && <Field label="Palette">
+                            <Toggle aria-label="Palette" value={palette} onChange={setPalette} options={PALETTES.map(p => ({ value: p, label: PALETTE_LABELS[p] }))} />
+                        </Field>}
                         <Field label="Color bar picks">
                             <Toggle aria-label="Color bar picks" value={pick} onChange={setPick} options={PICKS.map(p => ({ value: p, label: PICK_LABELS[p] }))} />
                         </Field>
@@ -219,7 +229,7 @@ export default function DaysPage() {
             <h2 id="halloween">Around Halloween</h2>
             <p>
                 {cap(label)}, two weeks either side of Halloween, averaged over the years
-                {hoursKey && <>, {HOURS.find(h => h.key === hoursKey)?.span} only</>}.
+                {hours.length < HOURS.length && <>, {HOURS.filter(h => hours.includes(h.key)).map(h => h.span).join(" and ")} only</>}.
                 Each day is compared with the same weekday in the 4 weeks before and after it, so a busy weekday (Fridays are, every week) doesn't look like a spike.
                 Trick-or-treating is on Oct 31 itself, whatever the weekday; parties are often the weekend before, so the chart can also line the years up on the last Saturday of October.
             </p>

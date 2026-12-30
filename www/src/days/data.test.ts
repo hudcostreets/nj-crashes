@@ -3,7 +3,7 @@ import { anchorCol, avgRange, baseline, type Cell, colIn, columnMeans, ratioTick
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
-const Q: DayQuery = { measure: "crashes", sev: ["f", "i", "p"], types: ALL, conds: [], hours: [0, 24] }
+const Q: DayQuery = { measure: "crashes", sev: ["f", "i", "p"], types: ALL, conds: [], hours: [[0, 24]] }
 const row = (y: number, m: number, d: number, h: number, n: number, rest: Partial<DayRow> = {}): DayRow =>
     ({ val: "", y, m, d, h, s: "p", n, k: n, ...rest })
 
@@ -17,8 +17,8 @@ describe("rowValue", () => {
             rowValue(ped, { ...Q, types: ["p"] }),
             rowValue(ped, { ...Q, types: ["b"] }),
             rowValue(ped, { ...Q, types: ["p", "b"] }),
-            rowValue(all, { ...Q, hours: [16, 20] }),
-            rowValue(all, { ...Q, hours: [6, 10] }),
+            rowValue(all, { ...Q, hours: [[16, 20]] }),
+            rowValue(all, { ...Q, hours: [[6, 10]] }),
         ]).toEqual([3, 0, 2, 0, 2, 3, 0])
     })
 
@@ -47,7 +47,9 @@ describe("dailySeries", () => {
         const s = dailySeries([row(2019, 1, 1, 8, 2), row(2019, 1, 1, 17, 1), row(2020, 12, 31, 3, 5)], Q)!
         expect([s.y0, s.y1, s.e0, s.v.length]).toEqual([2019, 2020, epochDay(2019, 1, 1), 365 + 366])
         expect([s.v[0], s.v[1], s.v[s.v.length - 1]]).toEqual([3, 0, 5])
-        expect(dailySeries([row(2019, 1, 1, 8, 2)], Q, [16, 20])!.v[0]).toBe(0)
+        expect(dailySeries([row(2019, 1, 1, 8, 2)], Q, [[16, 20]])!.v[0]).toBe(0)
+        // Any of several times of day: 8am counts in the morning and evening together
+        expect(dailySeries([row(2019, 1, 1, 8, 2)], Q, [[6, 10], [16, 20]])!.v[0]).toBe(2)
     })
 })
 

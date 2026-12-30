@@ -57,7 +57,7 @@ export default function DstPlot({ rows, q, which, era, unit = "week", isDark, co
             ["All day", [0, 24], isDark ? "#9c9c9c" : "#666666", 3],
         ]
         for (const [name, hours, color, width] of lines) {
-            const s = dailySeries(rows, q, hours)
+            const s = dailySeries(rows, q, [hours])
             if (!s) continue
             if (byDay) {
                 const { ratios, years } = dayRatiosAround(s, eraYears(era, s.y0, s.y1), anchor, WEEKS, AVG - 1)

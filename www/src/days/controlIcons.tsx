@@ -21,18 +21,6 @@ export const VehicleIcon = () =>
         <circle cx="6.85" cy="17.3" r="1.9" /><circle cx="17.15" cy="17.3" r="1.9" />
     </svg>
 
-/** Cells, a day each: a fine grid */
-export const DaysIcon = () =>
-    <svg viewBox="0 0 24 24" style={box} fill="currentColor" aria-hidden>
-        {[3, 9.5, 16].flatMap(y => [2, 7, 12, 17].map(x => <rect key={`${x},${y}`} x={x} y={y} width="4" height="5" rx="0.6" />))}
-    </svg>
-
-/** Cells, a week each: a coarse grid */
-export const WeeksIcon = () =>
-    <svg viewBox="0 0 24 24" style={box} fill="currentColor" aria-hidden>
-        {[3, 9.5, 16].flatMap(y => [2, 12.5].map(x => <rect key={`${x},${y}`} x={x} y={y} width="9.5" height="5" rx="0.6" />))}
-    </svg>
-
 /** What the "icons / text" switch switches to: "Aa" for text, a row of bars for icons (as path's) */
 export function ControlStyleIcon({ to }: { to: "icons" | "text" }) {
     return to === "text"

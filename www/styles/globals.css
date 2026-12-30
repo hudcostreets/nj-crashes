@@ -144,3 +144,11 @@ body:has(.MuiPopover-root) .kbd-speed-dial {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Controls' text isn't text to select: a long press on one shows its tip (MUI's, on touch), not the browser's selection
+   and its menu */
+.tk-tg, .tk-ms-button, .tk-ms-row, .kbd-speed-dial, select, button, label, legend {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

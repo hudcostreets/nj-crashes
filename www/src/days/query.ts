@@ -6,20 +6,21 @@ import {
 } from "@/src/njdot/data"
 import type { DayQuery } from "./data"
 
-/** Time-of-day presets, `[from, to)` hours. */
 /** People counted unless picked otherwise: everyone killed or injured (not "No Apparent Injury") */
 export const DEFAULT_CONDS: Condition[] = ["f", "s", "m", "p"]
 
+/** Times of day, `[from, to)` hours: any of them are counted (`?h=`, their keys) */
 export const HOURS: { key: string, label: string, span: string, hours: [number, number] }[] = [
-    { key: "", label: "All day", span: "", hours: [0, 24] },
     { key: "0-6", label: "Night", span: "12–6am", hours: [0, 6] },
     { key: "6-10", label: "Morning", span: "6–10am", hours: [6, 10] },
     { key: "10-16", label: "Midday", span: "10am–4pm", hours: [10, 16] },
     { key: "16-20", label: "Evening", span: "4–8pm", hours: [16, 20] },
     { key: "20-24", label: "Late", span: "8pm–12am", hours: [20, 24] },
 ]
-export const hoursLabel = (h: typeof HOURS[number]) => h.span ? `${h.label} (${h.span})` : h.label
-export const hoursOf = (key: string): [number, number] => HOURS.find(h => h.key === key)?.hours ?? [0, 24]
+export const HOUR_KEYS = HOURS.map(h => h.key)
+export const hoursLabel = (h: typeof HOURS[number]) => `${h.label} (${h.span})`
+/** `?h=`'s keys (comma-separated; none: all day), in `HOURS`' order */
+const hourKeys = (s: string) => s ? HOURS.filter(h => s.split(",").includes(h.key)).map(h => h.key) : HOUR_KEYS
 
 const codes = <T extends string>(s: string, all: readonly T[]) => all.filter(c => s.includes(c))
 
@@ -31,20 +32,21 @@ export function useDayQuery() {
     const [types, setTypes] = useUrlState("v", defStringParam("dopbu"))
     const [conds, setConds] = useUrlState("c", defStringParam(DEFAULT_CONDS.join("")))
     const [hours, setHours] = useUrlState("h", defStringParam(""))
+    const hourSel = useMemo(() => hourKeys(hours), [hours])
     const q: DayQuery = useMemo(() => ({
         measure,
         sev: codes(sevs, Severities),
         types: codes(types, VictimTypes),
         conds: codes(conds, Conditions),
-        hours: hoursOf(hours),
-    }), [measure, sevs, types, conds, hours])
+        hours: HOURS.filter(h => hourSel.includes(h.key)).map(h => h.hours),
+    }), [measure, sevs, types, conds, hourSel])
     return {
-        q, hoursKey: hours,
+        q, hours: hourSel,
         setMeasure,
         setSev: (s: Severity[]) => setSevs(Severities.filter(x => s.includes(x)).join("")),
         setTypes: (t: VictimType[]) => setTypes(VictimTypes.filter(x => t.includes(x)).join("")),
         setConds: (c: Condition[]) => setConds(Conditions.filter(x => c.includes(x)).join("")),
-        setHours,
+        setHours: (keys: string[]) => setHours(keys.length === HOURS.length ? "" : HOURS.filter(h => keys.includes(h.key)).map(h => h.key).join(",")),
     }
 }
 
