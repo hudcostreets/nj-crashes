@@ -1,6 +1,6 @@
 /** tk-toggle's row of radios (as path's controls), with the site's tooltips, and its icons or text site-wide. */
 import { type ReactElement, type ReactNode } from "react"
-import { showSetting, Toggle as TkToggle, type ToggleProps } from "tk-toggle"
+import { showSetting, Toggle as TkToggle, ToggleButton as TkToggleButton, type ToggleButtonProps, type ToggleProps } from "tk-toggle"
 import "tk-toggle/style.css"
 import { Tooltip } from "@/src/tooltip"
 
@@ -16,4 +16,9 @@ export function Tip({ content, children }: { content: ReactNode, children: React
 
 export function Toggle<V extends string>(props: ToggleProps<V>) {
     return <TkToggle Tip={Tip} show={show.useShow()} {...props} />
+}
+
+/** One on/off button, drawn like one of `Toggle`'s, with the site's tooltips */
+export function ToggleButton(props: ToggleButtonProps) {
+    return <TkToggleButton Tip={Tip} show={show.useShow()} {...props} />
 }

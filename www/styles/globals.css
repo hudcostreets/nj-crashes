@@ -133,11 +133,13 @@ h1 a, h2 a {
   }
 }
 
-/* The SpeedDial slides off the bottom while the page scrolls down on a touch screen (`AppSpeedDial`) */
+/* The SpeedDial slides off the bottom while the page scrolls down on a touch screen (`AppSpeedDial`), and while a
+   popover or menu is open (MUI's: a chart's "More" settings reach its corner on a phone, and it sits above them) */
 .kbd-speed-dial {
   transition: transform 200ms ease, opacity 200ms ease;
 }
-.kbd-speed-dial.speed-dial-away {
+.kbd-speed-dial.speed-dial-away,
+body:has(.MuiPopover-root) .kbd-speed-dial {
   transform: translateY(calc(100% + 40px));
   opacity: 0;
   pointer-events: none;

@@ -2,9 +2,10 @@
  *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
  *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
 import { useCallback, useMemo, useState } from "react"
-import { alignIcon, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
+import { alignIcon, type HoverCrossStyle, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from "pltly/react/svg"
 import { heatmap, pan, strip } from "pltly/svg/modules"
+import { CROSS_FLAGS, hovercross } from "./cross"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
 import { type Align, alignedOn, anchorCol, type Bin, type Cell, avgRange, colIn, type ColumnMean, columnMeans, gridCells, type HolidayCol, monthSpans, monthTicks, type Norm, numCols, ratioTicks, type Series } from "./data"
@@ -19,6 +20,7 @@ const MODULES = [heatmap, pan, strip]
 // and stays on lift), a vertical swipe scrolls the page, two fingers pinch and pan the days (one finger on the month
 // names pans them too), a tap pins a day; a double tap or click shows them all again
 const CONFIG = { touch: "scrub", doubleClick: "reset" } as const
+const DEFAULT_CROSS = hovercross("rc", CROSS_FLAGS)
 
 type Scale = [number, string][]
 
@@ -107,6 +109,9 @@ export type DaysHeatmapProps = {
     /** Where rows don't line up by date, a line on each row where its months start (by date, month lines are straight
      *  and always drawn). */
     monthLines?: boolean
+    /** How a tapped (or hovered) day's row and column stand out (pltly's `hovercross`). Default: fade the rest, and
+     *  widen them. */
+    cross?: HoverCrossStyle
     isDark: boolean
     colors: PlotColors
     rowPx?: number
@@ -180,7 +185,7 @@ const alignedIcon = (ink: string) => (state: LegendButtonState) => !state.presse
 /** Whether the main pointer hovers (a mouse; not a finger) */
 const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches
 
-export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = "usual", marks, hoverMark, setHoverMark, setAlign, axis = "months", palette = "heat", monthLines = false, isDark, colors, rowPx = 14, pick = "near" }: DaysHeatmapProps) {
+export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = "usual", marks, hoverMark, setHoverMark, setAlign, axis = "months", palette = "heat", monthLines = false, cross = DEFAULT_CROSS, isDark, colors, rowPx = 14, pick = "near" }: DaysHeatmapProps) {
     const { ref, width } = useContainerWidth()
     // Narrow: one-letter months (whole names would rotate into the text below), and the color bar under the grid.
     const narrow = width > 0 && width < 700
@@ -284,9 +289,9 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             ...norm === "count" ? {} : { zmid: 0 },
             hoverongaps: false,
             ygap: 1,
-            // The hovered or tapped day's row and column show past a light veil over the rest, the column on through
+            // The hovered or tapped day's row and column stand out (`cross`: the settings' styles), the column on through
             // the average (whose point there gets a dot); a point tapped or scrubbed on the average shows its column
-            hovercross: "row+column" as const,
+            hovercross: cross,
             // Narrow: along the figure's foot, under the month names, so the grid runs to the right edge
             colorbar: {
                 ...narrow
@@ -303,7 +308,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 },
             },
         } as Partial<Trace>
-    }, [cells, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick, avgFrac])
+    }, [cells, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick, avgFrac, cross])
 
     const means = useMemo(() => columnMeans(cells, norm), [cells, norm])
     const avg = useMemo(() => {

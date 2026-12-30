@@ -3,13 +3,14 @@
 import { useDeferredValue, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
-import { boolParam, defStringParam, enumParam, useUrlState } from "use-prms"
+import { boolParam, defStringParam, enumParam, flagPackParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
 import { MeasureKindDefs } from "@/src/njdot/data"
-import { Toggle } from "@/src/lib/Toggle"
+import { Toggle, ToggleButton } from "@/src/lib/Toggle"
+import { CROSS_FLAGS, CROSS_SHOWS, CROSS_STYLES, type CrossShow, hovercross } from "@/src/days/cross"
 import { MoreSettings } from "@/src/days/MoreSettings"
 import { MarksToggle } from "@/src/days/MarksToggle"
 import { CrashIcon, DaysIcon, PeopleIcon, VehicleIcon, WeeksIcon } from "@/src/days/controlIcons"
@@ -55,6 +56,10 @@ export default function DaysPage() {
     const [pick, setPick] = useUrlState("cbp", enumParam<Pick>("near", PICKS))
     // Where rows don't line up by date, a line on each row where its months start
     const [monthLines, setMonthLines] = useUrlState("ml", enumParam<"off" | "rows">("off", ["off", "rows"]))
+    // The tapped (or hovered) day's row and column: which stand out, and how (fade the rest, brighten, widen, outline)
+    const [crossShow, setCrossShow] = useUrlState("xs", enumParam<CrossShow>("rc", CROSS_SHOWS))
+    const [crossFlags, setCrossFlags] = useUrlState("xf", flagPackParam(CROSS_FLAGS))
+    const cross = useMemo(() => hovercross(crossShow, crossFlags), [crossShow, crossFlags])
     const jagged = align !== "date" && !(anchor && axis === "weeks")
     const [hoverMark, setHoverMark] = useState<string | null>(null)
     const [dst, setDst] = useUrlState("dst", enumParam<Switch>("end", ["end", "start"]))
@@ -148,13 +153,31 @@ export default function DaysPage() {
                                 { value: "rows", label: "On each row" },
                             ]} />
                         </Field>
+                        <Field label="A tapped day's">
+                            <Toggle aria-label="A tapped day's row and column" value={crossShow} onChange={setCrossShow} options={[
+                                { value: "rc", label: "Row and column" },
+                                { value: "r", label: "Row" },
+                                { value: "c", label: "Column" },
+                                { value: "none", label: "Neither" },
+                            ]} />
+                        </Field>
+                        <Field label="… stand out by">
+                            <div className={css.crossStyles} role="group" aria-label="How a tapped day's row and column stand out">
+                                {CROSS_STYLES.map(({ flag, label, tip }) =>
+                                    <ToggleButton
+                                        key={flag} label={label} tip={tip} disabled={crossShow === "none"}
+                                        pressed={crossFlags[flag]} onChange={on => setCrossFlags({ ...crossFlags, [flag]: on })}
+                                    />
+                                )}
+                            </div>
+                        </Field>
                     </MoreSettings>
                     </div>
             </div>
             {error && <p className={css.error}>{error}</p>}
             {loading && !rows && <p className={css.note}>Loading…</p>}
             {series && <DaysHeatmap
-                series={series} unitLabel={label} align={align} bin={bin} norm={heatNorm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} isDark={isDark} colors={colors}
+                series={series} unitLabel={label} align={align} bin={bin} norm={heatNorm} hc={hc} axis={axis} palette={palette} pick={pick} monthLines={monthLines === "rows"} cross={cross} isDark={isDark} colors={colors}
                 marks={marks} hoverMark={hoverMark} setHoverMark={setHoverMark} setAlign={setAlign}
             />}
             <p className={css.note}>

@@ -309,4 +309,33 @@ test.describe('on a phone', () => {
     await expect.poll(() => decodeURIComponent(new URL(page.url()).search)).toBe('?mk')
     expect(await faded()).toBe(0)
   })
+
+  test("a tapped day's row and column stand out as the settings say: the rest faded, them widened; Outline adds rails", async ({ page, context }) => {
+    await page.goto('/days')
+    const { svg, tap } = await touches(page, context)
+    /** How much the column is drawn wider than a day (px), and how many rails edge it and the row */
+    const cross = () => svg.evaluate(svg => {
+      const day = svg.querySelector('.pltly-heatmap')!.getBoundingClientRect().width / 366
+      const col = svg.querySelector('.pltly-heatmap-cross-column')?.getBoundingClientRect().width
+      return {
+        veils: svg.querySelectorAll('.pltly-heatmap-cross-veil').length,
+        widen: col === undefined ? null : Math.round(col - day),
+        rails: svg.querySelectorAll('.pltly-heatmap-cross-rail').length,
+      }
+    })
+    await tap([0, 0])
+    await expect.poll(cross).toEqual({ veils: 4, widen: 5, rails: 0 })
+
+    // Outline pressed in the settings; the tap on their button let the day go (a tap off the plot does)
+    await page.getByRole('button', { name: 'More settings' }).tap()
+    await page.getByRole('dialog', { name: 'More settings' }).getByRole('button', { name: 'Outline' }).tap()
+    await page.keyboard.press('Escape')
+    await expect.poll(() => new URL(page.url()).searchParams.get('xf')).toBe('o')
+    // (until it's gone, its backdrop takes taps)
+    await expect(page.locator('.MuiPopover-root')).toHaveCount(0)
+    await expect.poll(cross).toEqual({ veils: 0, widen: null, rails: 0 })
+    // The day tapped again
+    await (await touches(page, context)).tap([0, 0])
+    await expect.poll(cross).toEqual({ veils: 4, widen: 5, rails: 4 })
+  })
 })

@@ -74,3 +74,10 @@
 :global([data-theme="dark"]) .select {
   color-scheme: dark;
 }
+
+/* A tapped day's styles (fade, brighten, widen, outline): on/off buttons, any of them */
+.crossStyles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
