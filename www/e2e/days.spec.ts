@@ -228,6 +228,49 @@ test.describe('on a phone', () => {
     expect(await dock.locator(':scope > div').first().textContent()).toBe(pinned)
   })
 
+  test("a tap on the average under the grid shows its column in the readout, and a dot on its point; a tap on a day replaces it", async ({ page, context }) => {
+    await page.goto('/days?a=dst-end&n=local')
+    const { svg, tap } = await touches(page, context)
+    const dock = page.locator('.pltly-dock')
+    const box = (await svg.locator('image').boundingBox())!
+    // The line's point at the aligned holiday's column (its tick, the thin mark under the grid), from the grid's middle
+    const at = await svg.evaluate((s, b) => {
+      const tick = [...s.querySelectorAll('.pltly-shapes-above path, .pltly-shapes-above line')].map(e => e.getBoundingClientRect())
+        .find(r => r.top > b.y + b.height + 2 && r.width < 2 && r.height > 20)!
+      const line = [...s.querySelectorAll<SVGPolylineElement>('.pltly-scatter polyline')].find(p => p.getAttribute('stroke-width') === '1.5')!
+      const m = line.getScreenCTM()!
+      const pts = [...line.points].map(q => ({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }))
+      const p = pts.reduce((a, q) => Math.abs(q.x - tick.left) < Math.abs(a.x - tick.left) ? q : a)
+      return { x: p.x, y: p.y, dx: p.x - (b.x + b.width / 2), dy: p.y - (b.y + b.height / 2) }
+    }, box)
+    /** The readout's lines, numbers and dates as placeholders */
+    const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
+      .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
+      .replace(/[−+]?\d[\d,]*%?/g, '<n>')))
+    /** The pinned point's dot: its center */
+    const dots = () => svg.locator('.pltly-point-mark--pinned').evaluateAll(es => es.map(e => {
+      const r = e.getBoundingClientRect()
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }
+    }))
+    const LINE = [
+      'DST ends (Sun)',
+      '<n> vs. the same weekdays, <n> weeks either side, averaged over <n> years · <n> range: <n> to <n>',
+    ]
+    const dot = [{ x: Math.round(at.x), y: Math.round(at.y) }]
+
+    await tap([at.dx, at.dy])
+    await expect.poll(lines).toEqual(LINE)
+    await expect.poll(dots).toEqual(dot)
+
+    await tap([-box.width * 0.2, 0])
+    await expect.poll(lines).toEqual(["<date> · <n> crashes · <n> vs. the same weekdays, <n> weeks either side (<n>)"])
+    await expect.poll(dots).toEqual([])
+
+    await tap([at.dx, at.dy])
+    await expect.poll(lines).toEqual(LINE)
+    await expect.poll(dots).toEqual(dot)
+  })
+
   test("tapping a legend item doesn't leave the other days' marks faded (a tap \"hovers\", and nothing unhovers it)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nj-crashes-theme', 'dark'))
     await page.goto('/days?a=dst-end&mk')
