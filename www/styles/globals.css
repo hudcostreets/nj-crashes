@@ -132,3 +132,13 @@ h1 a, h2 a {
     width: auto !important;
   }
 }
+
+/* The SpeedDial slides off the bottom while the page scrolls down on a touch screen (`AppSpeedDial`) */
+.kbd-speed-dial {
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+.kbd-speed-dial.speed-dial-away {
+  transform: translateY(calc(100% + 40px));
+  opacity: 0;
+  pointer-events: none;
+}

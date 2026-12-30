@@ -4,7 +4,7 @@
  *  at bottom-right, which collided with use-kbd's own `<SpeedDial>` at the
  *  same corner. Folding them in as SD actions removes the second floating
  *  widget — everything sits behind the search button now. */
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { FaGithub } from "react-icons/fa"
 import { MdBrightnessAuto, MdDarkMode, MdLightMode } from "react-icons/md"
 import { SpeedDial, type SpeedDialAction, useAction } from "use-kbd"
@@ -12,6 +12,29 @@ import { useTheme } from "@/src/contexts/ThemeContext"
 import { GitHub } from "@/src/socials"
 import { show } from "@/src/lib/Toggle"
 import { ControlStyleIcon } from "@/src/days/controlIcons"
+
+const { abs } = Math
+
+/** On a touch screen, whether the page last scrolled down (past its top): the SpeedDial gets out of the way then, as
+ *  it would sit over whatever scrolls under it (e.g. `/days`'s chart, where a drag that starts on it never reaches
+ *  the chart), and comes back when the page scrolls up */
+function useScrolledDown(): boolean {
+    const [down, setDown] = useState(false)
+    useEffect(() => {
+        if (!matchMedia("(pointer: coarse)").matches) return
+        let last = scrollY
+        const onScroll = () => {
+            const y = scrollY
+            // Moves under 8px add up until they reach it
+            if (abs(y - last) < 8) return
+            setDown(y > last && y > 80)
+            last = y
+        }
+        addEventListener("scroll", onScroll, { passive: true })
+        return () => removeEventListener("scroll", onScroll)
+    }, [])
+    return down
+}
 
 export function AppSpeedDial() {
     const { theme, setTheme } = useTheme()
@@ -53,5 +76,6 @@ export function AppSpeedDial() {
             onClick: show.toggle,
         },
     ], [theme, themeIcon, themeLabel, setTheme, to])
-    return <SpeedDial actions={actions} />
+    const away = useScrolledDown()
+    return <SpeedDial actions={actions} className={away ? "speed-dial-away" : undefined} />
 }
