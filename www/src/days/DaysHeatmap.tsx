@@ -2,7 +2,7 @@
  *  ratio to a baseline (`specs/day-of-year-views.md`). Columns are dates, weekdays, or days from a moving day (a DST
  *  switch, a holiday), and each year's moving days are marked on its row, above and below the cell so its color shows. */
 import { useCallback, useMemo, useState } from "react"
-import { alignIcon, type Layout, type LegendButtons, type ShapeLayout, type Trace } from "pltly/svg"
+import { alignIcon, type Layout, type LegendButtons, type LegendButtonState, type ShapeLayout, type Trace } from "pltly/svg"
 import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from "pltly/react/svg"
 import { heatmap, pan, strip } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -143,6 +143,15 @@ const DOCK: NonNullable<SvgBackendProps["dock"]> = {
     },
 }
 
+/** pltly's align icon; pressed (the rows lined up on its day), a square in the day's color with the arrows cut out of
+ *  it in `ink` (the page's background), so the day they line up on stands out from across the strip */
+const alignedIcon = (ink: string) => (state: LegendButtonState) => !state.pressed ? alignIcon(state) : (
+    <g>
+        <rect x={0.5} y={0.5} width={state.size - 1} height={state.size - 1} rx={3} fill={state.color} />
+        {alignIcon({ ...state, pressed: false, textColor: ink })}
+    </g>
+)
+
 /** Whether the main pointer hovers (a mouse; not a finger) */
 const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches
 
@@ -178,7 +187,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         return {
             buttons: [
                 {
-                    key: "align", label: "line up", icon: alignIcon,
+                    key: "align", label: "line up", icon: alignedIcon(isDark ? "#161616" : "#ffffff"),
                     pressed: ({ legendgroup: key }) => anchor?.key === key,
                     onClick: ({ legendgroup: key }) => { if (key && ALL_DAYS.includes(key)) setAlign(anchor?.key === key ? "date" : key) },
                     tip: ({ legendgroup: key }) => name(key) && (anchor?.key === key ? "Back to columns by date" : `Line the rows up on ${name(key)}`),
@@ -186,7 +195,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             ],
             label: "align",
         }
-    }, [anchor, setAlign])
+    }, [anchor, setAlign, isDark])
 
     const heat = useMemo(() => {
         const cells = gridCells(series, align, bin, norm, hc)

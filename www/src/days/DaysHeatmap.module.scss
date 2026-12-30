@@ -6,6 +6,13 @@
 .heatmap :global(g.pltly-legend-item:has(g.pltly-legend-button[aria-pressed="true"]) text) {
   fill: var(--text-primary) !important;
 }
+// …and its pole twice as wide (the poles are drawn apart from the items: matched by their `data-trace`, a shape item's
+// negative index)
+@for $i from 1 through 16 {
+  .heatmap:has(:global(g.pltly-legend-item[data-trace="-#{$i}"] g.pltly-legend-button[aria-pressed="true"])) :global(path.pltly-legend-pole[data-trace="-#{$i}"]) {
+    stroke-width: 2;
+  }
+}
 
 // The dock's comparison: the day under a scrubbing finger, under the pinned one
 .vs {
