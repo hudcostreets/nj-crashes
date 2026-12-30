@@ -170,6 +170,7 @@ export default function DaysPage() {
                 </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
+                Under the grid, a line averages each column over the years, and its band is how far chance alone would move that average (95%). Counting all crashes, a day varies about ±19% from the same weekdays around it, so an effect of a few percent (the Monday after DST ends: about +6%) is lost in one row, but shows in the average of {series ? series.y1 - series.y0 + 1 : 25}.
                 Above the grid, each holiday stands over its usual column; a click lines the rows up on it (again: back to dates). The eye marks them all on each row: a line either side of each one's day.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
             </p>

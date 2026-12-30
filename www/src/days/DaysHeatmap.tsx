@@ -7,11 +7,11 @@ import { type ColorbarHoverEvent, type SvgBackendProps, useContainerWidth } from
 import { heatmap, pan, strip } from "pltly/svg/modules"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { type PlotColors } from "@/src/hooks/usePlotColors"
-import { type Align, alignedOn, anchorCol, type Bin, type Cell, colIn, gridCells, type HolidayCol, monthSpans, monthTicks, type Norm, numCols, type Series } from "./data"
-import { epochDay, fmtDay, fmtSpan, MONTH_STARTS, MONTHS, MONTHS_LONG, MOVING_DAYS, weekCol } from "./dates"
+import { type Align, alignedOn, anchorCol, type Bin, type Cell, avgRange, colIn, type ColumnMean, columnMeans, gridCells, type HolidayCol, monthSpans, monthTicks, type Norm, numCols, ratioTicks, type Series } from "./data"
+import { dateCol, epochDay, fmtDay, fmtSpan, fromEpochDay, MONTH_STARTS, MONTHS, MONTHS_LONG, MOVING_DAYS, weekCol, weekday, WEEKDAYS, WEEKDAYS_LONG } from "./dates"
 import css from "./DaysHeatmap.module.scss"
 
-const { ceil, floor, log2, max, min, round } = Math
+const { abs, ceil, floor, log2, max, min, round } = Math
 
 // `pan`: zooming the days (x) in the plot, not the page: a box dragged with the mouse, two fingers' pinch
 const MODULES = [heatmap, pan, strip]
@@ -66,7 +66,10 @@ export const fmtVal = (v: number) =>
 /** "1.5×", "0.67×" */
 const fmtRatio = (r: number) => `${r >= 10 ? round(r) : r.toPrecision(2)}×`
 
-const pctVs = (r: number) => `${r >= 1 ? "+" : "−"}${round(Math.abs(r - 1) * 100)}%`
+const pctVs = (r: number) => {
+    const p = round(abs(r - 1) * 100)
+    return p === 0 ? "0%" : `${r >= 1 ? "+" : "−"}${p}%`
+}
 
 export const NORM_BASE_LABEL: Record<Exclude<Norm, "count">, string> = {
     year: "its year's average",
@@ -129,6 +132,19 @@ function markCells(marks: string[], years: number[], align: Align, bin: Bin, hc:
 }
 
 const ALL_DAYS = MOVING_DAYS.map(md => md.key)
+
+/** The line under the grid (each column's average over the years): its height, and the gap over it, px */
+const AVG_PX = { narrow: 44, wide: 56 }
+const AVG_GAP_PX = 10
+
+/** `#rrggbb` (or `#rgb`) at `alpha`, for the average's band */
+function withAlpha(color: string, alpha: number): string {
+    const hex = color.replace("#", "")
+    const full = hex.length === 3 ? [...hex].map(c => c + c).join("") : hex
+    if (!/^[0-9a-f]{6}$/i.test(full)) return color
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16))
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
 
 /** Without a mouse, the hover readout sits under the grid (pltly's dock, `hover: 'auto'`): its head is the tapped
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. */
@@ -197,8 +213,16 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         }
     }, [anchor, setAlign, isDark])
 
+    // Under the grid, each column's average over the years, and the band chance alone would move it in (±2 standard
+    // errors): a holiday's effect too small to see in one noisy row (a day varies ±19% from its neighbors) shows here,
+    // averaged over 25. Lined up on a moving day, its column is marked.
+    const avgFrac = useMemo(() => {
+        const avgPx = narrow ? AVG_PX.narrow : AVG_PX.wide
+        const gridPx = years.length * rowPx
+        return { avg: avgPx / (gridPx + AVG_GAP_PX + avgPx), grid: (avgPx + AVG_GAP_PX) / (gridPx + AVG_GAP_PX + avgPx) }
+    }, [narrow, years, rowPx])
+    const cells = useMemo(() => gridCells(series, align, bin, norm, hc), [series, align, bin, norm, hc])
     const heat = useMemo(() => {
-        const cells = gridCells(series, align, bin, norm, hc)
         const ncols = numCols(align, bin, hc)
         const perDay = bin === "week" ? " a day" : ""
 
@@ -255,7 +279,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             colorbar: {
                 ...narrow
                     ? { orientation: "h" as const, yref: "container" as const, y: 0, yanchor: "bottom" as const, len: 1 }
-                    : { len: 0.9 },
+                    : { len: 0.9 * (1 - avgFrac.grid), y: (1 + avgFrac.grid) / 2, yanchor: "middle" as const },
                 thickness: 10,
                 outlinewidth: 0,
                 highlight: pick,
@@ -267,7 +291,56 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 },
             },
         } as Partial<Trace>
-    }, [series, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick])
+    }, [cells, years, unitLabel, align, bin, norm, hc, allMarked, palette, isDark, colors, narrow, pick, avgFrac])
+
+    const means = useMemo(() => columnMeans(cells, norm), [cells, norm])
+    const avg = useMemo(() => {
+        const ac = anchor ? anchorCol(anchor, bin, hc) : 0
+        const md = (e: number) => { const { m, d } = fromEpochDay(e); return `${MONTHS[m - 1]} ${d}` }
+        /** What a column is, whatever the year: a date, a weekday and its dates, or days (weeks) from the moving day */
+        const colLabel = (col: number): string => {
+            const cs = cells.map(r => r[col]).filter((c): c is Cell => !!c)
+            if (!cs.length) return ""
+            const wds = new Set(cs.map(c => weekday(c.e0)))
+            const wd = bin === "day" && wds.size === 1 ? [...wds][0] : null
+            if (anchor) {
+                const k = col - ac, n = abs(k), unit = bin === "week" ? "week" : "day"
+                const off = k === 0 ? (bin === "week" ? `The week of ${anchor.label}` : anchor.label)
+                    : `${n} ${unit}${n > 1 ? "s" : ""} ${k > 0 ? "after" : "before"} ${anchor.label}`
+                return wd !== null ? `${off} (${WEEKDAYS[wd]})` : off
+            }
+            /** "Nov 24–30", "Nov 28–Dec 4" */
+            const span = (e0: number, e1: number) => {
+                const a = fromEpochDay(e0), b = fromEpochDay(e1)
+                return a.m === b.m ? `${md(e0)}–${b.d}` : `${md(e0)}–${md(e1)}`
+            }
+            if (align === "date") return bin === "week" ? span(cs[0].e0, cs[0].e1) : md(cs[0].e0)
+            // By weekday: the dates its column spans, over the years
+            const byDay = (e: number) => { const { m, d } = fromEpochDay(e); return dateCol(m, d) }
+            const e0 = cs.map(c => c.e0).sort((a, b) => byDay(a) - byDay(b))[0]
+            const e1 = cs.map(c => c.e1).sort((a, b) => byDay(b) - byDay(a))[0]
+            return `${wd !== null ? `${WEEKDAYS_LONG[wd]}s, ` : ""}${span(e0, e1)}`
+        }
+        const perDay = bin === "week" ? " a day" : ""
+        const textOf = (m: ColumnMean) => {
+            const [avg, lo, hi] = norm === "count"
+                ? [`${fmtVal(m.mean)} ${unitLabel}${perDay}`, fmtVal(m.lo), fmtVal(m.hi)]
+                : [`${pctVs(m.mean)} vs. ${NORM_BASE_LABEL[norm]}`, pctVs(m.lo), pctVs(m.hi)]
+            return [`<b>${colLabel(m.col)}</b>`, `${avg}, averaged over ${m.years} years`, `95% range: ${lo} to ${hi}`].join("<br>")
+        }
+        const x = means.map((_, i) => i)
+        const ys = (f: (m: ColumnMean) => number) => means.map(m => m ? f(m) : null)
+        const ink = colors.textColor
+        const common = { type: "scatter" as const, mode: "lines" as const, xaxis: "x" as const, yaxis: "y2" as const, showlegend: false, x }
+        return [
+            { ...common, name: "avg-lo", y: ys(m => m.lo), line: { width: 0 }, hoverinfo: "skip" },
+            { ...common, name: "avg-hi", y: ys(m => m.hi), line: { width: 0 }, fill: "tonexty" as const, fillcolor: withAlpha(ink, 0.2), hoverinfo: "skip" },
+            {
+                ...common, name: "Average", y: ys(m => m.mean), line: { color: ink, width: 1.5 },
+                hovertext: means.map(m => m ? textOf(m) : ""), hovertemplate: "%{hovertext}<extra></extra>",
+            },
+        ] as Partial<Trace>[]
+    }, [cells, means, norm, anchor, bin, hc, align, unitLabel, colors])
 
     const layout = useMemo(() => {
         const ncols = numCols(align, bin, hc)
@@ -284,11 +357,11 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             for (const k of weekKs) {
                 if (k === 0) continue
                 const x = ac + k * step - 0.5
-                if (x > -0.5) shapes.push({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: 0, y1: 1, line })
+                if (x > -0.5) shapes.push({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: avgFrac.grid, y1: 1, line })
             }
         } else if (align === "date") {
             for (const c of MONTH_STARTS.slice(1, -1)) {
-                shapes.push({ type: "line", xref: "x", yref: "paper", x0: c / div - 0.5, x1: c / div - 0.5, y0: 0, y1: 1, line })
+                shapes.push({ type: "line", xref: "x", yref: "paper", x0: c / div - 0.5, x1: c / div - 0.5, y0: avgFrac.grid, y1: 1, line })
             }
         } else if (monthLines) {
             for (const y of years) {
@@ -356,6 +429,14 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             }
         }
 
+        // The average's 1× (ratios), and the moving day's column, lined up on one
+        if (norm !== "count") {
+            shapes.push({ type: "line", xref: "x", yref: "y2", x0: -0.5, x1: ncols - 0.5, y0: 1, y1: 1, line: { color: colors.textColor, width: 1, dash: "dot" }, opacity: 0.5 })
+        }
+        if (anchor) {
+            shapes.push({ type: "line", xref: "x", yref: "paper", x0: ac, x1: ac, y0: 0, y1: avgFrac.avg, line: { color: MOVING_DAY_COLORS[anchor.key][isDark ? "dark" : "light"], width: 1 }, opacity: 0.8 })
+        }
+
         // Under the grid, where each month starts: a tick at its column edge by date; a bracket across the columns its
         // 1st falls on, where rows line up on weekdays or a holiday.
         if (!(anchor && axis === "weeks")) {
@@ -369,9 +450,10 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             }
         }
 
+        const avgY = avgRange(means, xr ? xr[0] : -0.5, xr ? xr[1] : ncols - 0.5, norm !== "count")
         return {
-            // Narrow: room under the month names for the color bar
-            height: years.length * rowPx + 80 + (narrow ? 8 : 0),
+            // Narrow: room under the month names for the color bar. And the average under the grid
+            height: years.length * rowPx + 80 + (narrow ? 8 : 0) + AVG_GAP_PX + (narrow ? AVG_PX.narrow : AVG_PX.wide),
             margin: { t: 34, r: 10, b: narrow ? 38 : 30, l: narrow ? 24 : 40 },
             plot_bgcolor: colors.plotBg,
             paper_bgcolor: colors.paperBg,
@@ -385,6 +467,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             // (fresh views use 2 on a desktop, 3 on a phone), so lining the rows up elsewhere doesn't grow it
             legend: { placement: "x", poles: "bent", minlanes: 4, x: 0, xanchor: "left", font: { size: 12 } },
             xaxis: {
+                // Under the average
+                anchor: "y2",
                 range: [-0.5, ncols - 0.5],
                 // Pans and pinches stop at the grid's first and last columns
                 minallowed: -0.5,
@@ -402,6 +486,7 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 tickfont: { size: 11 },
             },
             yaxis: {
+                domain: [avgFrac.grid, 1],
                 range: [years[0] - 0.5, years[years.length - 1] + 0.5],
                 fixedrange: true,
                 // On a phone, "’24" for 2024
@@ -414,21 +499,36 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
                 zeroline: false,
                 tickfont: { size: 10 },
             },
+            // Each column's average over the years: its range from the columns in view (a few extremes run off it)
+            yaxis2: {
+                domain: [0, avgFrac.avg],
+                anchor: "x",
+                fixedrange: true,
+                ...avgY ? { range: avgY } : {},
+                ...norm === "count" || !avgY ? { nticks: 3 } : {
+                    tickmode: "array" as const,
+                    tickvals: ratioTicks(avgY),
+                    ticktext: ratioTicks(avgY).map(v => `${v}×`),
+                },
+                showgrid: false,
+                zeroline: false,
+                tickfont: { size: 10 },
+            },
             shapes,
         } as Layout
-    }, [years, align, bin, hc, anchor, axis, monthLines, allMarked, marks, itemName, hoverMark, isDark, colors, rowPx, narrow, width, xr])
+    }, [years, align, bin, hc, norm, anchor, axis, monthLines, allMarked, marks, itemName, hoverMark, isDark, colors, rowPx, narrow, width, xr, avgFrac, means])
 
     // The colorbar's marker: a count, or a ratio ("1.5×"; ratios color by their log2).
     const colorbarLabel = useCallback((z: number) => norm === "count" ? fmtVal(z) : fmtRatio(2 ** z), [norm])
     const [picked, setPicked] = useState<ColorbarHoverEvent | null>(null)
-    const cells = bin === "week" ? "weeks" : "days"
+    const unitCells = bin === "week" ? "weeks" : "days"
     const perDay = bin === "week" ? " a day" : ""
     const range = picked && (() => {
         const [lo, hi] = picked.range.map(colorbarLabel)
         return pick === "above" ? `${lo} or more` : pick === "below" ? `${hi} or ${norm === "count" ? "fewer" : "less"}` : `${lo}–${hi}`
     })()
 
-    const data = useMemo(() => [heat] as Trace[], [heat])
+    const data = useMemo(() => [heat, ...avg] as Trace[], [heat, avg])
     return <div ref={ref} className={css.heatmap}>
         <PlotWrapper data={data} layout={layout} modules={MODULES} disableSolo
             onLegendItem={onLegendItem} legendButtons={legendButtons} hover="auto" dock={DOCK}
@@ -437,8 +537,8 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
         {/* One line, always there, so nothing below moves as it changes */}
         <p className={css.picked} aria-live="polite">
             {picked
-                ? <><b>{picked.cells.toLocaleString()}</b> {cells} at {range} {norm === "count" ? `${unitLabel}${perDay}` : NORM_BASE_LABEL[norm]}</>
-                : <>Hover the color bar (or drag along it) to pick out the {cells} at a value.</>}
+                ? <><b>{picked.cells.toLocaleString()}</b> {unitCells} at {range} {norm === "count" ? `${unitLabel}${perDay}` : NORM_BASE_LABEL[norm]}</>
+                : <>Hover the color bar (or drag along it) to pick out the {unitCells} at a value.</>}
         </p>
     </div>
 }

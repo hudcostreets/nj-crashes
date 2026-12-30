@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anchorCol, baseline, colIn, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
+import { anchorCol, avgRange, baseline, type Cell, colIn, columnMeans, ratioTicks, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -302,5 +302,61 @@ describe("monthSpans", () => {
             [177.5, 183.5, "Jul"], [208.5, 214.5, "Aug"], [239.5, 245.5, "Sep"], [269.5, 275.5, "Oct"],
             [300.5, 306.5, "Nov"], [330.5, 336.5, "Dec"], [361.5, 364.5, "Jan"],
         ])
+    })
+})
+
+describe("columnMeans", () => {
+    const cell = (y: number, col: number, value: number, base?: number): Cell => ({ y, col, e0: 0, e1: 0, value, base })
+    it("averages counts down each column, with ±2 standard errors; a column with under 2 years has none", () => {
+        const cells = [
+            [cell(2001, 0, 10), cell(2001, 1, 5), null],
+            [cell(2002, 0, 14), null, cell(2002, 2, 1)],
+        ]
+        // col 0: mean 12, sd √8, se √8/√2 = 2
+        expect(columnMeans(cells, "count")).toEqual([{ col: 0, mean: 12, lo: 8, hi: 16, years: 2 }, null, null])
+    })
+    it("averages ratios by their log (½× and 2× average to 1×), skipping cells without a baseline", () => {
+        const cells = [
+            [cell(2001, 0, 1, 2), cell(2001, 1, 4, 2)],
+            [cell(2002, 0, 4, 2), cell(2002, 1, 4)],
+            [cell(2003, 0, 2, 2), cell(2003, 1, 8, 4)],
+        ]
+        const [c0, c1] = columnMeans(cells, "local")
+        // col 0: log2s −1, 1, 0: mean 0 (1×), sd 1, se 1/√3
+        const fixed = (m: typeof c0) => m && { ...m, lo: m.lo.toFixed(9), hi: m.hi.toFixed(9) }
+        expect(fixed(c0)).toEqual({ col: 0, mean: 1, lo: (2 ** (-2 / Math.sqrt(3))).toFixed(9), hi: (2 ** (2 / Math.sqrt(3))).toFixed(9), years: 3 })
+        // col 1: log2s 1, 1 (2002's has no baseline): 2×, no spread
+        expect(c1).toEqual({ col: 1, mean: 2, lo: 2, hi: 2, years: 2 })
+    })
+})
+
+describe("avgRange", () => {
+    const m = (col: number, mean: number) => ({ col, mean, lo: mean, hi: mean, years: 25 })
+    // 100 columns at 1.0–1.2 (steps of 0.002), one at 0.5 (Christmas)
+    const means = [...Array.from({ length: 100 }, (_, i) => m(i, 1 + i * 0.002)), m(100, 0.5)]
+    it("spans the 2nd to 98th percentiles, padded 10% and including 1×, so one extreme day runs off it", () => {
+        const [lo, hi] = avgRange(means, -0.5, 100.5, true)!
+        // Sorted, 101 values: 0.5, 1.000, …, 1.198. 2nd percentile: [2] = 1.002, so 1× (lower); 98th: [98] = 1.194;
+        // pad 10% of 0.194
+        expect([lo.toFixed(4), hi.toFixed(4)]).toEqual(["0.9806", "1.2134"])
+    })
+    it("only over the columns in view (zoomed)", () => {
+        const [lo, hi] = avgRange(means, 49.5, 60.5, false)!
+        // Columns 49–60 (each partly in view): 1.098–1.120, padded 10% of 0.022
+        expect([lo.toFixed(4), hi.toFixed(4)]).toEqual(["1.0958", "1.1222"])
+    })
+    it("is null with no averages in view", () => {
+        expect(avgRange([null, null], 0, 1, true)).toBe(null)
+    })
+})
+
+describe("ratioTicks", () => {
+    it("is 1× and round steps either side, at most 3", () => {
+        expect([
+            ratioTicks([0.98, 1.22]),
+            ratioTicks([0.75, 1.35]),
+            ratioTicks([0.4, 1.4]),
+            ratioTicks([0.99, 1.01]),
+        ]).toEqual([[1, 1.1, 1.2], [0.8, 1, 1.2], [0.5, 1], [1]])
     })
 })

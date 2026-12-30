@@ -3,7 +3,7 @@
 import { type Condition, type MeasureKind, type Severity, type VictimType, VictimTypes } from "@/src/njdot/data"
 import { dateCol, epochDay, fromEpochDay, isLeap, MONTHS, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
 
-const { floor, max, min } = Math
+const { ceil, floor, log2, max, min, round, sqrt } = Math
 
 /** A `d.parquet` row: `n` crashes with at least one unit of `val`, `k` units, on day `y-m-d` in hour `h` (0–23). */
 export type DayRow = { val: string, y: number, m: number, d: number, h: number, s: Severity, n: number, k: number }
@@ -253,6 +253,48 @@ export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm, hc: Hol
         rows.push(row)
     }
     return rows
+}
+
+/** A column's average over the years (`columnMeans`), and the band chance alone would move it in */
+export type ColumnMean = { col: number, mean: number, lo: number, hi: number, years: number }
+
+/** Each column's average over its rows (the line under the grid): counts' mean; ratios' geometric mean (cells color by
+ *  their log, clamped at 1/16×, as here). `lo`–`hi` is ±2 standard errors (sd / √years): where ~95% of averages of
+ *  this many noisy years would fall with no effect at all. `null` for a column with fewer than 2 years. */
+export function columnMeans(cells: (Cell | null)[][], norm: Norm): (ColumnMean | null)[] {
+    const ncols = max(0, ...cells.map(r => r.length))
+    const of = (c: Cell) => norm === "count" ? c.value : c.base ? log2(max(c.value / c.base, 1 / 16)) : null
+    const back = (v: number) => norm === "count" ? v : 2 ** v
+    return Array.from({ length: ncols }, (_, col) => {
+        const vs = cells.map(r => r[col]).filter((c): c is Cell => !!c).map(of).filter((v): v is number => v !== null)
+        const n = vs.length
+        if (n < 2) return null
+        const mean = vs.reduce((a, b) => a + b, 0) / n
+        const se = sqrt(vs.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1) / n)
+        return { col, mean: back(mean), lo: back(mean - 2 * se), hi: back(mean + 2 * se), years: n }
+    })
+}
+
+/** The average line's y range over columns `[c0, c1]`: its 2nd to 98th percentiles (so a few extreme days, as
+ *  Christmas, run off it rather than flatten the rest), padded 10%, and with ratios, always 1× */
+export function avgRange(means: (ColumnMean | null)[], c0: number, c1: number, ratio: boolean): [number, number] | null {
+    const vs = means.slice(max(0, floor(c0)), floor(c1) + 1).filter((m): m is ColumnMean => !!m).map(m => m.mean).sort((a, b) => a - b)
+    if (!vs.length) return null
+    const q = (p: number) => vs[min(vs.length - 1, max(0, round(p * (vs.length - 1))))]
+    let lo = q(0.02), hi = q(0.98)
+    if (ratio) { lo = min(lo, 1); hi = max(hi, 1) }
+    const pad = (hi - lo) * 0.1 || (ratio ? 0.05 : max(1, hi * 0.05))
+    return [lo - pad, hi + pad]
+}
+
+/** Ratio ticks for the average's axis: 1×, and round steps either side, at most `n` in `range` */
+export function ratioTicks([lo, hi]: [number, number], n = 3): number[] {
+    for (const step of [0.02, 0.05, 0.1, 0.2, 0.25, 0.5]) {
+        const ticks: number[] = []
+        for (let k = ceil((lo - 1) / step); 1 + k * step <= hi + 1e-9; k++) ticks.push(round((1 + k * step) * 1000) / 1000)
+        if (ticks.length <= n) return ticks
+    }
+    return [1]
 }
 
 /** The weeks around a date in each year: `totals[w + n]` sums days `anchor(y) + 7w` … `+ 7w + 6` over the `years` the

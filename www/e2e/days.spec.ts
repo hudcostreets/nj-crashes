@@ -94,6 +94,8 @@ async function staysPut(page: Page, known: string[] = []) {
   await page.goto('/days')
   const chart = page.locator('svg.pltly-svg').first()
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+  // (until its first image is ready, the heatmap is a live canvas)
+  await expect(chart.locator('image')).toHaveCount(1, { timeout: 30_000 })
   /** The plot area's top and height, in page px */
   const plot = () => chart.evaluate(svg => {
     const r = svg.querySelector('image')!.getBoundingClientRect()
