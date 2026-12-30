@@ -47,8 +47,9 @@ test('holiday legend: items line the rows up on their day; the eye marks them al
   await eye(page).click()
   await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day'), query: '?a=memorial&mk' })
   await expect(eye(page)).toHaveAttribute('aria-pressed', 'true')
-  // 25 rows, each with that year's Thanksgiving; 2 lines each
-  await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(50)
+  // 25 rows, each with that year's Thanksgiving, and again out past the ends of the rows either side (24 each, for
+  // panning on into the year before and after): 73, 2 lines each
+  await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(146)
 
   await eye(page).click()
   await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day'), query: '?a=memorial' })
@@ -183,9 +184,19 @@ test.describe('on a phone', () => {
     return { svg, gesture, tap }
   }
 
-  test("a pinch zooms the grid; two fingers pan it, or one on the months, as far as its first and last days and no further; one finger on the days doesn't", async ({ page, context }) => {
+  test("a pinch zooms the grid; two fingers pan it, or one on the months, on into the year before and after and no further; one finger on the days doesn't", async ({ page, context }) => {
+    // ~75 drags across 3 years' days, 6× zoomed
+    test.setTimeout(180_000)
     await page.goto('/days?n=count')
-    const { svg, gesture } = await touches(page, context)
+    const { svg, gesture, tap } = await touches(page, context)
+    /** The month and year of the day tapped a quarter of the way across the middle row (2013's; it stays pinned: a
+     *  second tap would read as a double tap, which shows all the days again) */
+    const tapped = async () => {
+      await tap([-box.width / 4, 0])
+      await page.waitForTimeout(300)
+      const text = await page.locator('.pltly-dock > div').first().textContent()
+      return text?.match(/^\w{3} (\w{3}) \d{1,2}, (\d{4})/)?.slice(1)
+    }
     const box = (await svg.locator('.pltly-heatmap').boundingBox())!
     /** The month names under the grid */
     const months = () => svg.evaluate(svg => {
@@ -200,19 +211,23 @@ test.describe('on a phone', () => {
     // One finger dragged sideways scrubs; the days stay put
     await gesture([[-100, 0]], [[100, 0]])
     await expect.poll(months).toEqual(['June', 'July'])
-    // Two fingers dragged right, far past January: stops at Jan 1
-    for (let i = 0; i < 6; i++) await gesture([[-160, 0], [-120, 0]], [[120, 0], [160, 0]])
+    // Two fingers dragged right (each ~45 days), far past January and on through the year before: stops at its Jan 1
+    for (let i = 0; i < 16; i++) await gesture([[-160, 0], [-120, 0]], [[120, 0], [160, 0]])
     await expect.poll(months).toEqual(['January', 'February'])
-    // Two fingers dragged left, far past December: stops at Dec 31
-    for (let i = 0; i < 10; i++) await gesture([[120, 0], [160, 0]], [[-160, 0], [-120, 0]])
+    expect(await tapped()).toEqual(['Jan', '2012'])
+    // Two fingers dragged left, far past December and on through the year after: stops at its Dec 31
+    for (let i = 0; i < 28; i++) await gesture([[120, 0], [160, 0]], [[-160, 0], [-120, 0]])
     await expect.poll(months).toEqual(['November', 'December'])
-    // One finger on the month names, dragged right, far past January: stops at Jan 1
+    expect(await tapped()).toEqual(['Nov', '2014'])
+    // One finger on the month names, dragged right, far past January and the year before: stops at its Jan 1
     const dy = await svg.evaluate(svg => {
-      const r = [...svg.querySelectorAll('text')].find(t => t.textContent === 'November')!.getBoundingClientRect()
+      const r = [...svg.querySelectorAll('text')].filter(t => t.textContent === 'November')
+        .map(t => t.getBoundingClientRect()).find(r => r.x > 0 && r.x < innerWidth)!
       return r.y + r.height / 2
     }) - (box.y + box.height / 2)
-    for (let i = 0; i < 6; i++) await gesture([[-140, dy]], [[140, dy]])
+    for (let i = 0; i < 30; i++) await gesture([[-140, dy]], [[140, dy]])
     await expect.poll(months).toEqual(['January', 'February'])
+    expect(await tapped()).toEqual(['Jan', '2012'])
   })
 
   test("a tap shows a day in the readout under the grid; a drag across the days compares each with it", async ({ page, context }) => {
@@ -247,7 +262,7 @@ test.describe('on a phone', () => {
     // The line's point at the aligned holiday's column (its tick, the thin mark under the grid), from the grid's middle
     const at = await svg.evaluate((s, b) => {
       const tick = [...s.querySelectorAll('.pltly-shapes-above path, .pltly-shapes-above line')].map(e => e.getBoundingClientRect())
-        .find(r => r.top > b.y + b.height + 2 && r.width < 2 && r.height > 20)!
+        .find(r => r.top > b.y + b.height + 2 && r.width < 2 && r.height > 20 && r.left >= b.x && r.right <= b.x + b.width)!
       const line = [...s.querySelectorAll<SVGPolylineElement>('.pltly-scatter polyline')].find(p => p.getAttribute('stroke-width') === '1.5')!
       const m = line.getScreenCTM()!
       const pts = [...line.points].map(q => ({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }))

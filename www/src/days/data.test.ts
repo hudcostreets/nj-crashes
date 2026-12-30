@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround } from "./data"
+import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround, wrapRows } from "./data"
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -373,6 +373,16 @@ describe("rowsRange", () => {
     it("as ratios: each cell's value over its base, clamped at 1/16×; none without a base", () => {
         expect([cellValue(cell(2001, 0, 3, 2), "local"), cellValue(cell(2001, 0, 0, 2), "local"), cellValue(cell(2001, 0, 3), "year")])
             .toEqual([1.5, 1 / 16, null])
+    })
+})
+
+describe("wrapRows", () => {
+    it("lays each row out between the end of the one before and the start of the one after; empty past the first and last", () => {
+        expect(wrapRows([["a1", "a2"], ["b1", null], ["c1", "c2"]], 2)).toEqual([
+            [null, null, "a1", "a2", "b1", null],
+            ["a1", "a2", "b1", null, "c1", "c2"],
+            ["b1", null, "c1", "c2", null, null],
+        ])
     })
 })
 

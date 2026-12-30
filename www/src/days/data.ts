@@ -259,6 +259,14 @@ export function gridCells(s: Series, align: Align, bin: Bin, norm: Norm, hc: Hol
 /** A column's average over the years (`columnMeans`), and the band chance alone would move it in */
 export type ColumnMean = { col: number, mean: number, lo: number, hi: number, years: number }
 
+/** Each row with the rows either side of it out past its ends, so panning past a row's end carries on into the next
+ *  year (or back into the one before): `n` columns of the row before (the year before), the row's own `n`, then `n` of
+ *  the row after; columns `−n`…`2n − 1`. The first row's start and the last row's end are empty. */
+export function wrapRows<T>(rows: (T | null)[][], n: number): (T | null)[][] {
+    const fit = (r: (T | null)[] | undefined) => Array.from({ length: n }, (_, c) => r?.[c] ?? null)
+    return rows.map((r, i) => [...fit(rows[i - 1]), ...fit(r), ...fit(rows[i + 1])])
+}
+
 /** Each column's average over its rows (the line under the grid): counts' mean; ratios' geometric mean (cells color by
  *  their log, clamped at 1/16×, as here). `lo`–`hi` is ±2 standard errors (sd / √years): where ~95% of averages of
  *  this many noisy years would fall with no effect at all. `null` for a column with fewer than 2 years. */
