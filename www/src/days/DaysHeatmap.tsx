@@ -371,8 +371,10 @@ export default function DaysHeatmap({ series, unitLabel, align, bin, norm, hc = 
             // A box dragged across the days zooms to them (the years stay)
             dragmode: "zoom",
             showlegend: true,
-            // Each day's item stands over its column, with its button (`legendButtons`)
-            legend: { placement: "x", x: 0, xanchor: "left", font: { size: 12 } },
+            // Each day's item stands over its column, with its button (`legendButtons`). Their poles bend across a band
+            // over the grid, so the items fit in fewer rows (2 on a phone, not 4); the band always has room for 4 lanes
+            // (fresh views use 2 on a desktop, 3 on a phone), so lining the rows up elsewhere doesn't grow it
+            legend: { placement: "x", poles: "bent", minlanes: 4, x: 0, xanchor: "left", font: { size: 12 } },
             xaxis: {
                 range: [-0.5, ncols - 0.5],
                 // Pans and pinches stop at the grid's first and last columns
