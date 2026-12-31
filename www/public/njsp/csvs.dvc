@@ -3,27 +3,27 @@ outs:
   size: 33088
   hash: md5
   path: crash-homicide.parquet
-- md5: 46ef96af9f75966692a3895ebf871bc9
+- md5: 4a62f1aef0a7ae752651fc8a2a7f5e00
   size: 35553
   hash: md5
   path: month-year.parquet
-- md5: 229cd4fe383939dd2501a7ed381c28b4
-  size: 101313
+- md5: 247368de49e87cf56acb14bb083922d9
+  size: 101341
   hash: md5
   path: monthly.parquet
-- md5: 9984e8ec1da13100c72b3abe7c81f2ef
+- md5: 16c01cc388d94604a7445c6b2ed384f8
   size: 7334
   hash: md5
   path: year-type-county.parquet
-- md5: 4a95416c6b84274f226755ec12f23f4f
-  size: 268474
+- md5: 614a940afb85ba3becf6f617848cba6f
+  size: 268508
   hash: md5
   path: ytd.parquet
 meta:
   computation:
     cmd: njsp update_www_data -f
     deps:
-      /njsp/data/crashes.parquet: 8c2fe6f83ca62707eb98f4e6e3546ccf
+      /njsp/data/crashes.parquet: d4b248b7f564d5e05ee0bd5d40b2f1f9
       /crime/data/homicide_estimates.parquet: a373a420c34f032927918e1877e99843
       /njdot/data/cm.pqt: 98d51e653cb299c5e16e72770336c68a
     git_deps:
