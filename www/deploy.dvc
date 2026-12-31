@@ -9,5 +9,5 @@ meta:
       wrangler.toml: 4fcfaa364bfa92d8d04e459d43b7dc3b189bc970
       worker: 39d7547a050b82c5543a65ce4ba17cdabdcbfe78
       src: 86fa07ba23247183433a391867b2344c1a4469a3
-      public: 09943f6062f4d48285833782a21aef9d8cd5e7a2
+      public: ead2035ea22063704b0f2894ab06d47526e24011
       package.json: 148afa3db4b3cd00aaa5c55a1b22e8c513ecff5d
