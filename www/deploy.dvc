@@ -8,6 +8,6 @@ meta:
       deploy-worker.sh: 9cc9696fa0e4e73c777c20b202f1dba2a141a44d
       wrangler.toml: 4fcfaa364bfa92d8d04e459d43b7dc3b189bc970
       worker: 39d7547a050b82c5543a65ce4ba17cdabdcbfe78
-      src: 86fa07ba23247183433a391867b2344c1a4469a3
+      src: cb7129dba403eb1e83a9ae0851548e0f6557a999
       public: ead2035ea22063704b0f2894ab06d47526e24011
-      package.json: 148afa3db4b3cd00aaa5c55a1b22e8c513ecff5d
+      package.json: 61869df695f6a4c58ef93a6989dd8350929cceb7
