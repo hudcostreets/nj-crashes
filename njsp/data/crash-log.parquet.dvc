@@ -1,13 +1,13 @@
 outs:
-- md5: 02c75ade1a22782ea7d07d01e3dc7ad7
-  size: 530816
+- md5: 64c34434dcb4e8a836925dbf0d7b29c3
+  size: 530991
   hash: md5
   path: crash-log.parquet
 meta:
   computation:
     cmd: njsp crash_log compute -a njsp/data/crash-log.parquet -i -v
     deps:
-      crashes.parquet: 8c2fe6f83ca62707eb98f4e6e3546ccf
+      crashes.parquet: d4b248b7f564d5e05ee0bd5d40b2f1f9
     # This stage consumes the FAUQStats XMLs' *history*, not their content at HEAD:
     # it walks every commit that ever touched them. `git_log_deps` records the tip
     # commit touching the pathspec, so the stage is stale iff a new commit did — and
@@ -15,4 +15,4 @@ meta:
     # self-referential input (its own output was its only record of where it left
     # off), which is what made it unbuildable on a fresh checkout in reproc round 5.
     git_log_deps:
-      /data/FAUQStats*.xml: 6ef745c091e2590daccc3c74e2e20f210613e66d
+      /data/FAUQStats*.xml: f7b0109f3d2708fe301f700eb06e88632c276b0b
