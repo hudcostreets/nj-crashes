@@ -19,8 +19,9 @@ const MODULES = [heatmap, pan, strip]
 // Touch: one finger dragged any way across the days scrubs them (or along the average under them; the readout under the
 // grid follows, and stays on lift); the page scrolls from outside them (the margins, the years, the month names); two
 // fingers pinch and pan the days (one finger on the month names pans them too), a tap pins a day; a double tap or
-// click shows them all again
-const CONFIG = { touch: "scrub", scrub: "any", doubleClick: "reset" } as const
+// click shows them all again. A finger held still (350ms) magnifies what's under it until it lifts (the cells as they
+// are, without the cross), days more than years (about 17 days by 5 years), as the days are thin and the years tall
+const CONFIG = { touch: "scrub", scrub: "any", doubleClick: "reset", loupe: { zoom: { x: 8, y: 1.5 } } } as const
 const DEFAULT_CROSS = hovercross("rc", CROSS_DEFAULTS)
 
 type Scale = [number, string][]
@@ -171,7 +172,7 @@ function withAlpha(color: string, alpha: number): string {
  *  (pinned) day, and while a finger scrubs across others, a line under it compares the one under the finger. A tap on
  *  the average (the line under the grid) shows its column instead. */
 const DOCK: NonNullable<SvgBackendProps["dock"]> = {
-    rest: "Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Tap years to pick them out (hold one, then drag, for a run). Pinch to zoom; drag the months, or two fingers, to pan.",
+    rest: "Tap a day, or drag across the days or their average, for the numbers (hold a finger still to magnify the days under it); a tapped day stays, to compare others with. Tap years to pick them out (hold one, then drag, for a run). Pinch to zoom; drag the months, or two fingers, to pan.",
     render: ({ cells, label, points }) => {
         // The average's line, under the grid: its column over its numbers
         const text = !cells && points?.[0]?.text

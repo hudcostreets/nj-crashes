@@ -275,7 +275,7 @@ test.describe('on a phone', () => {
       await send('touchEnd', [])
     }
     const tap = async (at: [number, number]) => { await send('touchStart', [at]); await send('touchEnd', []) }
-    return { svg, gesture, tap }
+    return { svg, send, gesture, tap }
   }
 
   test("a pinch zooms the grid; two fingers pan it, or one on the months, on into the year before and after and no further; one finger on the days doesn't", async ({ page, context }) => {
@@ -332,7 +332,7 @@ test.describe('on a phone', () => {
     const lines = () => dock.locator(':scope > div').allTextContents().then(ls => ls.map(l => l
       .replace(/\w{3} \w{3} \d{1,2}, \d{4}/g, '<date>')
       .replace(/[−+]?[\d,]+%?/g, '<n>')))
-    const REST = 'Tap a day, or drag across the days or their average, for the numbers; a tapped day stays, to compare others with. Tap years to pick them out (hold one, then drag, for a run). Pinch to zoom; drag the months, or two fingers, to pan.'
+    const REST = 'Tap a day, or drag across the days or their average, for the numbers (hold a finger still to magnify the days under it); a tapped day stays, to compare others with. Tap years to pick them out (hold one, then drag, for a run). Pinch to zoom; drag the months, or two fingers, to pan.'
     await expect(dock).toHaveText(REST)
 
     await tap([0, 0])
@@ -442,6 +442,27 @@ test.describe('on a phone', () => {
     // On the years, left of the days: the page scrolls
     await gesture([[-box.width / 2 - 12, 40]], [[-box.width / 2 - 12, -60]])
     await expect.poll(async () => (await now()).scrollY).toBeGreaterThan(scrollY + 50)
+  })
+
+  test("a finger held still on the days magnifies them, following the finger any way, the page staying put, until it lifts", async ({ page, context }) => {
+    await page.goto('/days')
+    const { send } = await touches(page, context)
+    /** The loupe (how many, its cells' middle) and the page's scroll */
+    const now = () => page.evaluate(() => {
+      const loupes = document.querySelectorAll('.pltly-loupe'), b = loupes[0]?.querySelector('.pltly-loupe-cells')?.getBoundingClientRect()
+      return { loupes: loupes.length, x: b ? Math.round(b.x + b.width / 2) : null, y: b ? Math.round(b.y + b.height / 2) : null, scrollY: Math.round(scrollY) }
+    })
+    const before = await now()
+    expect(before.loupes).toBe(0)
+    await send('touchStart', [[0, 0]])
+    await expect.poll(async () => (await now()).loupes).toBe(1)
+    const held = await now()
+    // Up and to the left: it follows, and the page doesn't scroll
+    for (let i = 1; i <= 12; i++) await send('touchMove', [[-5 * i, -3 * i]])
+    await expect.poll(async () => { const n = await now(); return { loupes: n.loupes, dx: n.x! - held.x!, dy: n.y! - held.y!, scrolled: n.scrollY - before.scrollY } })
+      .toEqual({ loupes: 1, dx: -60, dy: -36, scrolled: 0 })
+    await send('touchEnd', [])
+    await expect.poll(now).toEqual({ loupes: 0, x: null, y: null, scrollY: before.scrollY })
   })
 
   test("a tapped day stays tapped, the same day, when the rows line up on something else, or the cells become weeks", async ({ page, context }) => {
