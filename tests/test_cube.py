@@ -187,6 +187,22 @@ def test_day_rows(tmp_path):
     assert day_diff(day, state) == ['all: 1 rows', 'victim: 1 rows']
 
 
+def test_county_day_rows(tmp_path):
+    # B in another county (20)
+    crashes = CRASHES.assign(cc=[19, 20, 19, 19, 19])
+    day = day_rows(crashes, ['cc'])
+    # (val, cc, y, m, d, h, s, n, k)
+    assert rows(day, 'all') == [
+        ('', 19, 2020, 1, 5, 17, 'f', 1, 1), ('', 19, 2020, 1, 20, 17, 'p', 1, 1),
+        ('', 19, 2024, 3, 10, 23, 'i', 1, 1), ('', 19, 2024, 4, 1, 0, 'p', 1, 1),
+        ('', 20, 2020, 1, 5, 8, 'p', 1, 1),
+    ]
+    county = finish(build_long(crashes, *write_vehicles(tmp_path)), ['cc'])
+    assert day_diff(day, county, ['cc']) == []
+    day.loc[(day['dim'] == 'total') & (day['cc'] == 20), 'cc'] = 19
+    assert day_diff(day, county, ['cc']) == ['total: 2 rows']
+
+
 @pytest.mark.parametrize('id_as_index', [True, False])
 def test_load_crashes_id(tmp_path, id_as_index):
     """The pipeline's `crashes.parquet` stores `id` as the pandas index; a DuckDB extract stores it as a column. Both

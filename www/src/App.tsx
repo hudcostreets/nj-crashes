@@ -103,6 +103,7 @@ export default function App() {
                 <Route path="/njdot/portal" element={<PortalPage />} />
                 <Route path="/projections" element={<ProjectionsPage />} />
                 <Route path="/days" element={<DaysPage />} />
+                <Route path="/days/:county" element={<DaysPage />} />
                 <Route path="/status" element={<StatusPage />} />
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/files/*" element={<FilesPage />} />

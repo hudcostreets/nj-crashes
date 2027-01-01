@@ -103,6 +103,26 @@ test('holiday legend tips: say what a click does, and change with it', async ({ 
   ])
 })
 
+test("where: a county's days (`/days/<county>`), picked from Where, the rest of the URL kept; an unknown county says so", async ({ page }) => {
+  const files: string[] = []
+  page.on('request', r => { const m = r.url().match(/cube\/(.*)\.parquet$/); if (m) files.push(m[1]) })
+  await page.goto('/days/cape-may?u=people')
+  await expect(legend(page)).toBeAttached({ timeout: 30_000 })
+  const where = page.getByLabel('Where')
+  const now = async () => {
+    const u = new URL(page.url())
+    return { h1: await page.locator('h1').textContent(), where: await where.inputValue(), url: decodeURIComponent(u.pathname + u.search) }
+  }
+  expect(await now()).toEqual({ h1: 'Crashes by day of the year, Cape May County', where: '5', url: '/days/cape-may?u=people' })
+  await where.selectOption({ label: 'Essex' })
+  await expect.poll(now).toEqual({ h1: 'Crashes by day of the year, Essex County', where: '7', url: '/days/essex?u=people' })
+  await where.selectOption({ label: 'New Jersey' })
+  await expect.poll(now).toEqual({ h1: 'Crashes by day of the year', where: '', url: '/days?u=people' })
+  await expect.poll(() => [...new Set(files)]).toEqual(['victim/d/5', 'victim/d/7', 'victim/d'])
+  await page.goto('/days/nowhere')
+  await expect(page.getByText(/^No county/)).toHaveText('No county “nowhere”: statewide, or pick one below.')
+})
+
 /** Changes each control and legend item in turn; the plot mustn't move or resize (on a phone, the controls wrap),
  *  except in the steps `known` to move it */
 async function staysPut(page: Page, known: string[] = []) {

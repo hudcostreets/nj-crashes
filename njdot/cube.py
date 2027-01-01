@@ -21,9 +21,9 @@ Files (`www/public/data/njdot/cube/<dim>/`, so a page loads only the dims it sho
 `cc.parquet` (counties), `mc/<cc>.parquet` (a county's municipalities). Columns `val, [cc,] [mc,] y, m, s, n, k`
 (the `dim` is the directory), sorted in that order.
 
-Day-level, statewide (`specs/day-of-year-views.md`): `d.parquet` for the crash and victim dims (`DAY_DIMS`), columns
-`val, y, m, d, h, s, n, k`, with `d` the day of the month and `h` the hour the crash happened (0–23). Summed over `d`
-and `h`, they equal `s.parquet` (`njdot cube check`).
+Day-level (`specs/day-of-year-views.md`), for the crash and victim dims (`DAY_DIMS`): `d.parquet` (statewide) and
+`d/<cc>.parquet` (a county), columns `val, y, m, d, h, s, n, k`, with `d` the day of the month and `h` the hour the crash
+happened (0–23). Summed over `d` and `h`, they equal `s.parquet` and `cc.parquet` (`njdot cube check`).
 """
 from pathlib import Path
 from shutil import rmtree
@@ -42,7 +42,8 @@ from njdot.paths import (
 )
 
 KEYS = ['year', 'month', 'cc', 'mc', 'severity']
-DAY_KEYS = ['year', 'month', 'day', 'hour', 'severity']
+DAY_TIME = ['year', 'month', 'day', 'hour']
+DAY_KEYS = DAY_TIME + ['cc', 'severity']
 SHORT = {'year': 'y', 'month': 'm', 'day': 'd', 'hour': 'h', 'cc': 'cc', 'mc': 'mc', 'severity': 's'}
 
 # dim → val → the per-crash count column it sums.
@@ -60,19 +61,17 @@ COLS = ['dim', 'val', 'cc', 'mc', 'y', 'm', 'd', 'h', 's', 'n', 'k']
 
 
 def count_rows(df: pd.DataFrame, dims: dict[str, dict[str, str]] = DIMS, keys: list[str] = KEYS) -> pd.DataFrame:
-    """Long rows at the finest level (`keys`), from one row per crash with the count columns `dims` name."""
+    """Long rows at the finest level (`keys`), from one row per crash with the count columns `dims` name: for each
+    value, `n` crashes with any (`> 0`) and `k` their sum. Only the crashes with any are grouped, value by value, so a
+    sparse one (most victim conditions, at day and county level) costs little, and no all-zero rows are built."""
     frames = []
     for dim, vals in dims.items():
-        cols = list(vals.values())
-        x = df[keys + cols].copy()
-        for c in cols:
-            x[f'{c}__n'] = (x[c] > 0).astype('int32')
-        g = x.groupby(keys, observed=True, dropna=False).sum()
-        k = g[cols].rename(columns={c: v for v, c in vals.items()}).stack().rename('k')
-        n = g[[f'{c}__n' for c in cols]].rename(columns={f'{c}__n': v for v, c in vals.items()}).stack().rename('n')
-        long = pd.concat([n, k], axis=1).rename_axis(keys + ['val']).reset_index()
-        long.insert(0, 'dim', dim)
-        frames.append(long[long['n'] > 0])
+        for val, col in vals.items():
+            x = df.loc[df[col] > 0, keys + [col]]
+            g = x.groupby(keys, observed=True, dropna=False)[col].agg(n='size', k='sum').reset_index()
+            g.insert(0, 'dim', dim)
+            g.insert(len(keys) + 1, 'val', val)
+            frames.append(g)
     return pd.concat(frames, ignore_index=True)
 
 
@@ -148,12 +147,17 @@ def build_long(df: pd.DataFrame, vehicles_path: Path, aashto_vehicles_path: Path
     return long
 
 
-def day_rows(df: pd.DataFrame) -> pd.DataFrame:
-    """Statewide rows by day and hour (`DAY_KEYS`), for `DAY_DIMS`."""
+def day_long(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows by day, hour and county (`DAY_KEYS`), for `DAY_DIMS`: `finish` them statewide or by county."""
     df = with_roles(df.reset_index(drop=True))
     dt = pd.to_datetime(df['dt'])
     df['day'], df['hour'] = dt.dt.day, dt.dt.hour
-    return finish(count_rows(df, {d: DIMS[d] for d in DAY_DIMS}, DAY_KEYS), [], ['year', 'month', 'day', 'hour'])
+    return count_rows(df, {d: DIMS[d] for d in DAY_DIMS}, DAY_KEYS)
+
+
+def day_rows(df: pd.DataFrame, place: list[str] = []) -> pd.DataFrame:
+    """Rows by day and hour, statewide (`place=[]`) or by county (`['cc']`), for `DAY_DIMS`."""
+    return finish(day_long(df), place, DAY_TIME)
 
 
 def write(df: pd.DataFrame, path: Path):
@@ -185,10 +189,12 @@ def build(aashto_input: str, input_path: str, output_dir: str, vehicles_path: st
     out = Path(output_dir)
     if out.exists():
         rmtree(out)
-    levels = {'s.parquet': finish(long, []), 'cc.parquet': finish(long, ['cc']), 'd.parquet': day_rows(df)}
-    mc = finish(long, ['cc', 'mc'])
-    for cc, g in mc.groupby('cc'):
+    day = day_long(df)
+    levels = {'s.parquet': finish(long, []), 'cc.parquet': finish(long, ['cc']), 'd.parquet': finish(day, [], DAY_TIME)}
+    for cc, g in finish(long, ['cc', 'mc']).groupby('cc'):
         levels[f'mc/{cc}.parquet'] = g.drop(columns='cc')
+    for cc, g in finish(day, ['cc'], DAY_TIME).groupby('cc'):
+        levels[f'd/{cc}.parquet'] = g.drop(columns='cc')
     for rel, rows in levels.items():
         for dim, g in rows.groupby('dim', sort=True):
             write(g.drop(columns='dim').reset_index(drop=True), out / dim / rel)
@@ -250,14 +256,19 @@ def check(cube_dir: str, wide_dir: str):
     bad = day_diff(read(c, 'd.parquet'), read(c, 's.parquet'))
     print(f'{c}/*/d.parquet vs s.parquet: ' + ('ok' if not bad else '; '.join(bad)))
     failed += bool(bad)
+    dccs = sorted({p.name for p in c.glob('*/d/*.parquet')}, key=lambda n: int(n.removesuffix('.parquet')))
+    county_days = pd.concat([read(c, f'd/{n}').assign(cc=int(n.removesuffix('.parquet'))) for n in dccs], ignore_index=True)
+    bad = day_diff(county_days, read(c, 'cc.parquet'), ['cc'])
+    print(f'{c}/*/d/<cc>.parquet ({len(dccs)} counties) vs cc.parquet: ' + ('ok' if not bad else '; '.join(bad)))
+    failed += bool(bad)
     if failed:
-        raise click.ClickException(f'{failed} of {len(pairs) + 1} checks disagree')
+        raise click.ClickException(f'{failed} of {len(pairs) + 2} checks disagree')
 
 
-def day_diff(day: pd.DataFrame, month: pd.DataFrame) -> list[str]:
-    """Mismatches between the day-level rows, summed to months, and the statewide month rows of the same dims, as
-    `dim: n rows` lines (none: they agree)."""
-    keys = ['dim', 'val', 'y', 'm', 's']
+def day_diff(day: pd.DataFrame, month: pd.DataFrame, place: list[str] = []) -> list[str]:
+    """Mismatches between the day-level rows, summed to months, and the month rows of the same dims and place
+    (statewide, or `['cc']`), as `dim: n rows` lines (none: they agree)."""
+    keys = ['dim', 'val'] + place + ['y', 'm', 's']
     a = day.groupby(keys)[['n', 'k']].sum()
     b = month[month['dim'].isin(DAY_DIMS)].set_index(keys)[['n', 'k']]
     idx = a.index.union(b.index)

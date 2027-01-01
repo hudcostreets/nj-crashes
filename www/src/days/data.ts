@@ -29,7 +29,9 @@ const allTypes = (q: Pick<DayQuery, "types">) => VictimTypes.every(t => q.types.
  *  crashes involving some types). */
 export const dayDim = (q: Pick<DayQuery, "measure" | "types">) =>
     q.measure === "people" ? "victim" : q.measure === "vehicles" ? "total" : allTypes(q) ? "all" : "role"
-export const dayFile = (q: Pick<DayQuery, "measure" | "types">) => `/data/njdot/cube/${dayDim(q)}/d.parquet`
+/** Its file: statewide, or a county's (`cc`) */
+export const dayFile = (q: Pick<DayQuery, "measure" | "types">, cc?: number) =>
+    `/data/njdot/cube/${dayDim(q)}/${cc ? `d/${cc}` : "d"}.parquet`
 
 /** A row's contribution to a query (rows of the dim `dayDim` names). */
 export function rowValue(r: DayRow, q: DayQuery, hours = q.hours): number {

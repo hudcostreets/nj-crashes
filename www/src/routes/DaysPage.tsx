@@ -1,14 +1,16 @@
 /** `/days`: NJDOT crashes by day of the year: a days × years heatmap, the weeks around the DST switches, and the days
- *  around Halloween (`specs/day-of-year-views.md`). Statewide, from the cube's day files (`njdot cube build`). */
+ *  around Halloween (`specs/day-of-year-views.md`). Statewide, or a county's (`/days/<county>`), from the cube's day
+ *  files (`njdot cube build`). */
 import { useDeferredValue, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useTheme } from "pltly/react/svg"
 import { boolParam, defStringParam, enumParam, intParam, useUrlState } from "use-prms"
 import { Head } from "@/src/lib/head"
 import { useParquet } from "@/src/lib/useParquet"
 import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { ConditionDropdown, Field, SeverityDropdown, VictimTypeDropdown } from "@/src/njdot/MeasureDropdowns"
-import { MeasureKindDefs } from "@/src/njdot/data"
+import { Counties, MeasureKindDefs } from "@/src/njdot/data"
+import { normalize } from "@/src/county"
 import { Toggle, ToggleButton } from "@/src/lib/Toggle"
 import { CROSS_SHOWS, CROSS_STYLES, type CrossShow, crossShow as showOf, type CrossStrengths, hovercross } from "@/src/days/cross"
 import { MiddleButton, PicksButton, WeeksAxisButton } from "@/src/days/HeadButtons"
@@ -30,6 +32,9 @@ import css from "./DaysPage.module.scss"
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
+/** `/days/<county>`'s slugs ("cape-may") → county codes */
+const COUNTY_CODES: Record<string, number> = Object.fromEntries(Object.entries(Counties).map(([cc, cn]) => [normalize(cn), +cc]))
+
 const NORM_LABELS: Record<Norm, string> = {
     count: "Count",
     year: "vs. year",
@@ -42,6 +47,12 @@ const NORM_TIPS: Record<Norm, string> = {
 }
 
 export default function DaysPage() {
+    // Where: statewide, or a county (`/days/<county>`; the rest of the URL kept as it changes)
+    const { county } = useParams()
+    const cc = county ? COUNTY_CODES[county.toLowerCase()] : undefined
+    const cn = cc ? Counties[cc] : undefined
+    const navigate = useNavigate()
+    const { search } = useLocation()
     const { q, hours, setMeasure, setSev, setTypes, setConds, setHours } = useDayQuery()
     const [norm, setNorm] = useUrlState("n", enumParam<Norm>("year", NORMS))
     // The heatmap redraws (~0.3s) after its control shows the change, not before
@@ -85,7 +96,7 @@ export default function DaysPage() {
     const colors = usePlotColors()
 
     // While another file loads (a new count, say), the charts keep the last one's, with the query it was loaded for
-    const file = dayFile(q)
+    const file = county && !cc ? null : dayFile(q, cc)
     const { data: rows, dataUrl, loading, error } = useParquet<DayRow>(file, undefined, { keepPrevious: true })
     const [shownQ, setShownQ] = useState(q)
     if (rows && dataUrl === file && shownQ !== q) setShownQ(q)
@@ -94,11 +105,15 @@ export default function DaysPage() {
 
     return (
         <div className={css.page}>
-            <Head title="Crashes by day of the year — NJ Car Crash Data" description="NJ crashes by day of the year since 2001: a days × years heatmap, the weeks around the DST switches, and Halloween." />
+            <Head
+                title={`Crashes by day of the year${cn ? `, ${cn} County` : ""} — NJ Car Crash Data`}
+                description={`${cn ? `${cn} County, NJ` : "NJ"} crashes by day of the year since 2001: a days × years heatmap, the weeks around the DST switches, and Halloween.`}
+            />
             <p className={css.back}><Link to="/">← NJ Car Crash Data</Link></p>
-            <h1>Crashes by day of the year</h1>
+            <h1>Crashes by day of the year{cn && <>, {cn} County</>}</h1>
+            {county && !cc && <p className={css.note}>No county “{county}”: <Link to={`/days${search}`}>statewide</Link>, or pick one below.</p>}
             <p>
-                Every day since 2001, from NJDOT's crash reports (statewide).
+                Every day since 2001, from NJDOT's crash reports ({cn ? `${cn} County` : "statewide"}).
                 Each row is a year, each column a day of the year; Feb 29 has its own column, empty 3 years in 4.
                 {series && <> {series.y0}–{series.y1}.</>}
             </p>
@@ -108,6 +123,15 @@ export default function DaysPage() {
                 site-wide (Shift+I, or the SpeedDial's "Aa"). A tap on them keeps a tapped day (`data-pltly-keep-pin`);
                 one elsewhere off the chart lets go of it. */}
             <div className={css.controls} data-pltly-keep-pin="">
+                <label className={css.inline}>
+                    <span className={css.name}>Where</span>
+                    <select className={css.select} aria-label="Where" value={cc ?? ""} onChange={e => navigate(`/days${e.target.value ? `/${normalize(Counties[+e.target.value])}` : ""}${search}`)}>
+                        <option value="">New Jersey</option>
+                        <optgroup label="A county">
+                            {Object.entries(Counties).map(([c, name]) => <option key={c} value={c}>{name}</option>)}
+                        </optgroup>
+                    </select>
+                </label>
                 <Toggle legend="Count" value={q.measure} onChange={setMeasure} options={[
                     { value: "crashes", label: "Crashes", icon: <CrashIcon />, tip: <>Crashes: {MeasureKindDefs.crashes}</> },
                     { value: "people", label: "People", icon: <PeopleIcon />, tip: <>People: {MeasureKindDefs.people}</> },
@@ -212,7 +236,7 @@ export default function DaysPage() {
                 </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :
                     <>Columns are dates, so a weekday moves one column right each year (two after Feb 29), and weekend patterns run diagonally. </>}
-                Under the grid, a line averages each column over the years, and its band is how far chance alone would move that average (95%). Counting all crashes, a day varies about ±19% from the same weekdays around it, so an effect of a few percent (the Monday after DST ends: about +6%) is lost in one row, but shows in the average of {series ? series.y1 - series.y0 + 1 : 25}.
+                Under the grid, a line averages each column over the years, and its band is how far chance alone would move that average (95%). Counting all crashes statewide, a day varies about ±19% from the same weekdays around it (a county more), so an effect of a few percent (the Monday after DST ends: about +6%) is lost in one row, but shows in the average of {series ? series.y1 - series.y0 + 1 : 25}.
                 Click a year (or drag along them) to pick out its row: the line then averages just the years picked, with all years' dotted. Dragging along the line picks out its columns. On a phone, tap years, or hold one and drag. Escape, or a click or tap beside the chart, lets them go.
                 Above the grid, each holiday stands over its usual column; a click lines the rows up on it (again: back to dates). The eye marks them all on each row: a line either side of each one's day.
                 DST switched on the last Sunday of October and first of April until 2006, and on the first Sunday of November and second of March since 2007.
