@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround, wrapRows, yearRuns } from "./data"
+import { anchorCol, avgRange, baseline, type Cell, cellValue, colIn, columnMeans, dayTicks, ratioTicks, rowsRange, dailySeries, dayRatiosAround, type DayQuery, type DayRow, daysAround, gridCells, monthSpans, monthTicks, numCols, ratiosAround, rowValue, trailingMean, weeksAround, wrapRows, yearRuns } from "./data"
 import { dstEnd, epochDay, fromEpochDay, MOVING_DAYS, thanksgiving } from "./dates"
 
 const ALL = ["d", "o", "p", "b", "u"] as DayQuery["types"]
@@ -159,10 +159,15 @@ describe("anchorCol", () => {
         expect(MOVING_DAYS.map(md => [md.key, anchorCol(md, "day"), anchorCol(md, "week")])).toEqual([
             ["dst-end", 306, 44],
             ["dst-start", 70, 10],
-            ["halloween", 303, 43],
-            ["thanksgiving", 328, 47],
+            ["new-year", 0, 0],
+            ["super-bowl", 35, 5],
+            ["st-patrick", 75, 11],
             ["memorial", 147, 21],
+            ["july-4", 184, 26],
             ["labor", 246, 35],
+            ["halloween", 303, 43],
+            ["thanksgiving-eve", 327, 47],
+            ["thanksgiving", 328, 47],
         ])
     })
     it("in the middle: the half year either side", () => {
@@ -416,5 +421,29 @@ describe("yearRuns", () => {
             "4 years",
             "2001, 2003, 2005, 2007",
         ])
+    })
+})
+
+describe("dayTicks", () => {
+    it("by date: every day as the room allows, the month's name on its 1st and the first in view, no labels overlapping", () => {
+        // Oct 28 – Nov 2 (columns 301–306), 30px a day: "Nov 1", then the first in view whose label fits in the plot ("Oct 28"
+        // would run off it), then the numbers that fit between them
+        expect(dayTicks("date", "day", "usual", 300.5, 306.5, 30)).toEqual([[302, "Oct 29"], [305, "Nov 1"], [306, "2"]])
+        // 5px a day: every 5th day; Oct 30 is too near Nov 1, and so is Nov 5 to its label
+        expect(dayTicks("date", "day", "usual", 299.5, 321.5, 5)).toEqual([[305, "Nov 1"], [314, "10"], [319, "15"]])
+        // Too narrow (4px a day), or weeks: the months' names instead
+        expect(dayTicks("date", "day", "usual", 0, 100, 4)).toBeNull()
+        expect(dayTicks("date", "week", "usual", 0, 10, 40)).toBeNull()
+    })
+    it("out past a row's ends: the next year's dates; a 1st wins over the first in view", () => {
+        expect(dayTicks("date", "day", "usual", 364.5, 367.5, 30)).toEqual([[366, "Jan 1"], [367, "2"]])
+    })
+    it("by weekday: each column's", () => {
+        expect(dayTicks("weekday", "day", "usual", -0.5, 7.5, 16)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(c => [c, "SMTWTFSS"[c]]))
+        expect(dayTicks("weekday", "day", "usual", -0.5, 7.5, 12)).toBeNull()
+        expect(dayTicks("weekday", "day", "usual", 0.5, 2.5, 30)).toEqual([[1, "Mon"], [2, "Tue"]])
+    })
+    it("lined up on a moving day: days from it, its name first", () => {
+        expect(dayTicks("thanksgiving", "day", "usual", 322.5, 333.5, 20)).toEqual([[323, "−5"], [325, "−3"], [328, "Thanksgiving"], [331, "+3"], [333, "+5"]])
     })
 })

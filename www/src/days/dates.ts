@@ -62,16 +62,29 @@ export const memorialDay = (y: number) => nthWeekday(y, 5, 1, -1)
 export const laborDay = (y: number) => nthWeekday(y, 9, 1, 1)
 /** October 31: a date, so its weekday moves. */
 export const halloween = (y: number) => epochDay(y, 10, 31)
+/** The Wednesday before Thanksgiving: a big night out. */
+export const thanksgivingEve = (y: number) => thanksgiving(y) - 1
+/** The Super Bowl: the second Sunday of February since 2022 (a 17-game season), the first in 2002 and 2004–2021, and
+ *  the last Sunday of January in 2000, 2001 and 2003. */
+export const superBowl = (y: number) =>
+    y >= 2022 ? nthWeekday(y, 2, 0, 2) : y >= 2004 || y === 2002 ? nthWeekday(y, 2, 0, 1) : nthWeekday(y, 1, 0, -1)
 
-/** Days marked on each year's row: holidays and DST switches, which move from year to year (Halloween's weekday does). */
-export type MovingDay = { key: string, label: string, date: (y: number) => number }
+/** Days marked on each year's row: holidays and DST switches, which move from year to year. `date`: a fixed date, so
+ *  its weekday moves (otherwise it's always the same weekday). */
+export type MovingDay = { key: string, label: string, date: (y: number) => number, fixed?: true }
+/** The DST switches first (the page's subject), then the year's holidays in order. */
 export const MOVING_DAYS: MovingDay[] = [
     { key: "dst-end", label: "DST ends", date: dstEnd },
     { key: "dst-start", label: "DST begins", date: dstStart },
-    { key: "halloween", label: "Halloween", date: halloween },
-    { key: "thanksgiving", label: "Thanksgiving", date: thanksgiving },
+    { key: "new-year", label: "New Year's", date: y => epochDay(y, 1, 1), fixed: true },
+    { key: "super-bowl", label: "Super Bowl", date: superBowl },
+    { key: "st-patrick", label: "St. Patrick's", date: y => epochDay(y, 3, 17), fixed: true },
     { key: "memorial", label: "Memorial Day", date: memorialDay },
+    { key: "july-4", label: "July 4", date: y => epochDay(y, 7, 4), fixed: true },
     { key: "labor", label: "Labor Day", date: laborDay },
+    { key: "halloween", label: "Halloween", date: halloween, fixed: true },
+    { key: "thanksgiving-eve", label: "Thanksgiving Eve", date: thanksgivingEve },
+    { key: "thanksgiving", label: "Thanksgiving", date: thanksgiving },
 ]
 
 /** "Sun Nov 3, 2019". */

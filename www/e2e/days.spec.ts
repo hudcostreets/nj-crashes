@@ -16,10 +16,12 @@ const click = (page: Page, name: string, part: 'align' | 'label') =>
 /** The eye by the chart's title: marks every holiday on each row, or none */
 const eye = (page: Page) => page.getByRole('button', { name: 'Mark holidays' })
 
-/** Mark lines drawn (shown: not the unmarked legend items' unseen lines) in a color (each mark is two lines, either
- *  side of its day's cell, on each row it's in) */
-const marksIn = (page: Page, color: string) => page.locator('svg.pltly-svg').first().evaluate(
-  (svg, c) => [...svg.querySelectorAll(`g[class*=shapes] [stroke="${c}"]`)].filter(e => !e.closest('[opacity="0"]')).length, color)
+/** Mark lines drawn (shown: not the unmarked legend items' unseen lines) in a color, solid or dotted (each mark is two
+ *  lines, either side of its day's cell, on each row it's in) */
+const marksIn = (page: Page, color: string, dotted = false) => page.locator('svg.pltly-svg').first().evaluate(
+  (svg, [c, dotted]) => [...svg.querySelectorAll(`g[class*=shapes] [stroke="${c}"]`)]
+    .filter(e => !e.closest('[opacity="0"]') && !!e.getAttribute('stroke-dasharray') === dotted).length, [color, dotted] as const)
+/** Thanksgiving's color, solid; Thanksgiving Eve's, dotted */
 const THANKSGIVING_DARK = '#9887ef'
 
 test('holiday legend: items line the rows up on their day; the eye marks them all', async ({ page }) => {
@@ -27,34 +29,44 @@ test('holiday legend: items line the rows up on their day; the eye marks them al
   await page.goto('/days')
   await expect(legend(page)).toBeAttached({ timeout: 30_000 })
   // Items stand over their days' columns, in date order
-  const DAYS = ['DST begins', 'Memorial Day', 'Labor Day', 'Halloween', 'DST ends', 'Thanksgiving']
+  const DAYS = [
+    "New Year's", 'Super Bowl', 'DST begins', "St. Patrick's", 'Memorial Day', 'July 4', 'Labor Day', 'Halloween', 'DST ends',
+    'Thanksgiving Eve', 'Thanksgiving',
+  ]
   const days = (aligned?: string, order = DAYS) => order.map(d => `${d}${d === aligned ? ' (aligned)' : ''}`)
 
   await expect.poll(() => state(page)).toEqual({ items: days(), query: '' })
   expect(await marksIn(page, THANKSGIVING_DARK)).toBe(0)
 
   await click(page, 'Thanksgiving', 'align')
-  // Lined up on Thanksgiving, DST ends' column comes before Halloween's
-  const ON_THANKSGIVING = ['DST begins', 'Memorial Day', 'Labor Day', 'DST ends', 'Halloween', 'Thanksgiving']
+  // Lined up on Thanksgiving, DST ends' column comes before Halloween's, and New Year's is the next year's, at the end
+  const ON_THANKSGIVING = [
+    'Super Bowl', 'DST begins', "St. Patrick's", 'Memorial Day', 'July 4', 'Labor Day', 'DST ends', 'Halloween',
+    'Thanksgiving Eve', 'Thanksgiving', "New Year's",
+  ]
   await expect.poll(() => state(page)).toEqual({ items: days('Thanksgiving', ON_THANKSGIVING), query: '?a=thanksgiving' })
 
   await click(page, 'Thanksgiving', 'label')
   await expect.poll(() => state(page)).toEqual({ items: days(), query: '' })
 
   await click(page, 'Memorial Day', 'label')
-  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day'), query: '?a=memorial' })
+  // (New Year's the next year's again)
+  const ON_MEMORIAL = [...DAYS.slice(1), "New Year's"]
+  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day', ON_MEMORIAL), query: '?a=memorial' })
 
   await eye(page).click()
-  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day'), query: '?a=memorial&mk' })
+  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day', ON_MEMORIAL), query: '?a=memorial&mk' })
   await expect(eye(page)).toHaveAttribute('aria-pressed', 'true')
   // 25 rows, each with that year's Thanksgiving, and again out past the ends of the rows either side (24 each, for
-  // panning on into the year before and after): 73, 2 lines each
+  // panning on into the year before and after): 73, 2 lines each; Thanksgiving Eve's the same, dotted
   await expect.poll(() => marksIn(page, THANKSGIVING_DARK)).toBe(146)
+  expect(await marksIn(page, THANKSGIVING_DARK, true)).toBe(146)
 
   await eye(page).click()
-  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day'), query: '?a=memorial' })
+  await expect.poll(() => state(page)).toEqual({ items: days('Memorial Day', ON_MEMORIAL), query: '?a=memorial' })
   await expect(eye(page)).toHaveAttribute('aria-pressed', 'false')
   expect(await marksIn(page, THANKSGIVING_DARK)).toBe(0)
+  expect(await marksIn(page, THANKSGIVING_DARK, true)).toBe(0)
 })
 
 test('holiday legend tips: say what a click does, and change with it', async ({ page }) => {
@@ -84,8 +96,10 @@ test('holiday legend tips: say what a click does, and change with it', async ({ 
   const pressed = await legend(page).locator('g.pltly-legend-button[data-button="align"]').evaluateAll(gs =>
     gs.map(g => [g.getAttribute('aria-label'), g.getAttribute('aria-pressed')]))
   expect(pressed).toEqual([
-    ['DST begins: line up', 'false'], ['Memorial Day: line up', 'false'], ['Labor Day: line up', 'false'],
-    ['DST ends: line up', 'false'], ['Halloween: line up', 'false'], ['Thanksgiving: line up', 'true'],
+    ['Super Bowl: line up', 'false'], ['DST begins: line up', 'false'], ["St. Patrick's: line up", 'false'],
+    ['Memorial Day: line up', 'false'], ['July 4: line up', 'false'], ['Labor Day: line up', 'false'],
+    ['DST ends: line up', 'false'], ['Halloween: line up', 'false'], ['Thanksgiving Eve: line up', 'false'],
+    ['Thanksgiving: line up', 'true'], ["New Year's: line up", 'false'],
   ])
 })
 
@@ -292,35 +306,36 @@ test.describe('on a phone', () => {
       return text?.match(/^\w{3} (\w{3}) \d{1,2}, (\d{4})/)?.slice(1)
     }
     const box = (await svg.locator('.pltly-heatmap').boundingBox())!
-    /** The month names under the grid */
+    /** The months named under the grid: zoomed in, the days are, with the month on each 1st and the first in view
+     *  ("Jun 12, 15, 20, 25, Jul 1, 5, …") */
     const months = () => svg.evaluate(svg => {
       const bottom = svg.querySelector('.pltly-heatmap')!.getBoundingClientRect().bottom
-      return [...svg.querySelectorAll('text')].filter(t => t.getBoundingClientRect().top > bottom - 2
-        && /^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(t.textContent ?? ''))
-        .map(t => t.textContent)
+      return [...new Set([...svg.querySelectorAll('text')].filter(t => t.getBoundingClientRect().top > bottom - 2)
+        .map(t => t.textContent?.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+$/)?.[1]).filter(Boolean))]
     })
-    // Pinched 6× open: 2 months in view, named in full
+    // Pinched 6× open: 2 months in view
     await gesture([[-20, 0], [20, 0]], [[-120, 0], [120, 0]])
-    await expect.poll(months).toEqual(['June', 'July'])
+    await expect.poll(months).toEqual(['Jun', 'Jul'])
     // One finger dragged sideways scrubs; the days stay put
     await gesture([[-100, 0]], [[100, 0]])
-    await expect.poll(months).toEqual(['June', 'July'])
+    await expect.poll(months).toEqual(['Jun', 'Jul'])
     // Two fingers dragged right (each ~45 days), far past January and on through the year before: stops at its Jan 1
     for (let i = 0; i < 16; i++) await gesture([[-160, 0], [-120, 0]], [[120, 0], [160, 0]])
-    await expect.poll(months).toEqual(['January', 'February'])
+    // (Jan 1 – Mar 3 or so: Mar 1's label fits at the right edge)
+    await expect.poll(months).toEqual(['Jan', 'Feb', 'Mar'])
     expect(await tapped()).toEqual(['Jan', '2012'])
     // Two fingers dragged left, far past December and on through the year after: stops at its Dec 31
     for (let i = 0; i < 28; i++) await gesture([[120, 0], [160, 0]], [[-160, 0], [-120, 0]])
-    await expect.poll(months).toEqual(['November', 'December'])
+    await expect.poll(months).toEqual(['Nov', 'Dec'])
     expect(await tapped()).toEqual(['Nov', '2014'])
-    // One finger on the month names, dragged right, far past January and the year before: stops at its Jan 1
+    // One finger on the days' labels, dragged right, far past January and the year before: stops at its Jan 1
     const dy = await svg.evaluate(svg => {
-      const r = [...svg.querySelectorAll('text')].filter(t => t.textContent === 'November')
+      const r = [...svg.querySelectorAll('text')].filter(t => t.textContent === 'Dec 1')
         .map(t => t.getBoundingClientRect()).find(r => r.x > 0 && r.x < innerWidth)!
       return r.y + r.height / 2
     }) - (box.y + box.height / 2)
     for (let i = 0; i < 30; i++) await gesture([[-140, dy]], [[140, dy]])
-    await expect.poll(months).toEqual(['January', 'February'])
+    await expect.poll(months).toEqual(['Jan', 'Feb', 'Mar'])
     expect(await tapped()).toEqual(['Jan', '2012'])
   })
 

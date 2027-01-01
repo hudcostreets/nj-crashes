@@ -207,7 +207,7 @@ export default function DaysPage() {
                 {anchor ? <>
                     Each row is lined up on that year's {anchor.label}
                     {hc === "usual" ? <>, in the column where it usually falls, so rows still run about Jan–Dec, each starting a few days before or after Jan 1.</> : <>, and spans {HALF_WEEKS} weeks either side of it, into the years before and after.</>}
-                    {anchor.key === "halloween" ? " Halloween is a date, so its weekday moves and weekdays don't line up (the Halloween chart below compares it with the same weekday)." : " It's always the same weekday, so weekdays line up too."}
+                    {anchor.fixed ? ` ${anchor.label} is a date, so its weekday moves and weekdays don't line up${anchor.key === "halloween" ? " (the Halloween chart below compares it with the same weekday)" : ""}.` : " It's always the same weekday, so weekdays line up too."}
                     {axis === "months" ? " Month names sit where their middles fall in a typical year; under the grid, a bracket spans the columns where each month starts (a different one on each row). " : " A line every 4 weeks. "}
                 </> :
                     align === "weekday" ? <>Weekdays are lined up: each column is one day of the week (the first a Sunday), so weekends run straight down; under the grid, a bracket spans the week of columns where each month starts. </> :

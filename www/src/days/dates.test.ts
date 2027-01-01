@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
-    dateCol, dstEnd, dstStart, epochDay, fmtDay, fmtSpan, fromEpochDay, laborDay, memorialDay, thanksgiving, weekCol,
-    weekday,
+    dateCol, dstEnd, dstStart, epochDay, fmtDay, fmtSpan, fromEpochDay, laborDay, memorialDay, superBowl, thanksgiving,
+    thanksgivingEve, weekCol, weekday,
 } from "./dates"
 
 const iso = (e: number) => {
@@ -47,6 +47,19 @@ describe("dates", () => {
         ])
     })
 
+    it("finds the Super Bowl, always a Sunday", () => {
+        const years = Array.from({ length: 28 }, (_, i) => 2000 + i)
+        expect(years.map(y => iso(superBowl(y)))).toEqual([
+            "2000-01-30", "2001-01-28", "2002-02-03", "2003-01-26", "2004-02-01", "2005-02-06", "2006-02-05",
+            "2007-02-04", "2008-02-03", "2009-02-01", "2010-02-07", "2011-02-06", "2012-02-05", "2013-02-03",
+            "2014-02-02", "2015-02-01", "2016-02-07", "2017-02-05", "2018-02-04", "2019-02-03", "2020-02-02",
+            "2021-02-07", "2022-02-13", "2023-02-12", "2024-02-11", "2025-02-09", "2026-02-08", "2027-02-14",
+        ])
+        expect(new Set(years.map(y => weekday(superBowl(y))))).toEqual(new Set([0]))
+    })
+    it("finds Thanksgiving Eve, a Wednesday", () => {
+        expect([2019, 2024].map(y => [iso(thanksgivingEve(y)), weekday(thanksgivingEve(y))])).toEqual([["2019-11-27", 3], ["2024-11-27", 3]])
+    })
     it("formats days and spans", () => {
         expect(fmtDay(epochDay(2019, 11, 3))).toBe("Sun Nov 3, 2019")
         expect([

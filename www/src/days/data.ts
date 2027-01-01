@@ -1,7 +1,7 @@
 /** NJDOT crashes by day and hour (the cube's statewide `d.parquet` files, `njdot cube build`), summed into daily series,
  *  baselines and the cells of a days × years grid (`specs/day-of-year-views.md`). */
 import { type Condition, type MeasureKind, type Severity, type VictimType, VictimTypes } from "@/src/njdot/data"
-import { dateCol, epochDay, fromEpochDay, isLeap, MONTHS, MOVING_DAYS, type MovingDay, weekCol, weekday } from "./dates"
+import { dateCol, epochDay, fromEpochDay, isLeap, MONTH_STARTS, MONTHS, MOVING_DAYS, type MovingDay, weekCol, weekday, WEEKDAYS } from "./dates"
 
 const { ceil, floor, log2, max, min, round, sqrt } = Math
 
@@ -216,6 +216,75 @@ export function monthSpans(years: number[], align: Align, bin: Bin, hc: HolidayC
         }
     }
     return spans.sort((a, b) => a[0] - b[0])
+}
+
+/** About how wide a tick label is, px (10–11px digits and letters), with room either side. */
+const labelPx = (text: string) => 6.5 * text.length + 8
+
+/**
+ * Zoomed in on days, ticks at them for columns `c0`–`c1` (out past a row's ends too), `[column, label]`:
+ * - by date: every day, 2nd or 5th day of the month (as the room allows), with the month's name on each 1st and on the
+ *   first tick in view ("Nov 5", 10, 15, …);
+ * - by weekday: each column's weekday, "S" or "Sun";
+ * - lined up on a moving day: days from it ("−2", "−1", "Thanksgiving", "+1", …).
+ *
+ * Months' 1sts and the moving day are placed first, then the first tick in view, then the rest, each left out where its
+ * label would overlap one placed before it, or run off the plot. `null` where the days are too narrow for ticks of their own (or are
+ * weeks): the months' names serve.
+ */
+export function dayTicks(align: Align, bin: Bin, hc: HolidayCol, c0: number, c1: number, cellPx: number): [number, string][] | null {
+    if (bin !== "day") return null
+    const ncols = numCols(align, bin, hc)
+    const md = alignedOn(align)
+    const wrap = (c: number) => ((c % ncols) + ncols) % ncols
+    // `[column, label, rank]`: rank 0 placed first (a month's 1st, the moving day), then 1 (the first in view), then 2
+    const cands: [number, string, number][] = []
+    const [lo, hi] = [Math.ceil(c0) + 0, Math.floor(c1)]
+    /** A label centered on column `c` is within the plot (its text, not the room around it) */
+    const fits = (c: number, text: string) => {
+        const half = labelPx(text) / 2 - 4
+        return (c - c0) * cellPx >= half && (c1 - c) * cellPx >= half
+    }
+    if (md) {
+        if (cellPx < 18) return null
+        const ac = anchorCol(md, bin, hc)
+        for (let c = lo; c <= hi; c++) {
+            const off = wrap(c) - ac
+            cands.push(off === 0 ? [c, md.label, 0] : [c, off > 0 ? `+${off}` : `−${-off}`, 2])
+        }
+    } else if (align === "weekday") {
+        if (cellPx < 15) return null
+        for (let c = lo; c <= hi; c++) {
+            const wd = WEEKDAYS[wrap(c) % 7]
+            cands.push([c, cellPx >= 30 ? wd : wd[0], 2])
+        }
+    } else {
+        const k = [1, 2, 5].find(k => k * cellPx >= 22)
+        if (!k) return null
+        let first = true
+        for (let c = lo; c <= hi; c++) {
+            const col = wrap(c)
+            const m = MONTH_STARTS.findIndex(s => s > col) - 1
+            const d = col - MONTH_STARTS[m] + 1, len = MONTH_STARTS[m + 1] - MONTH_STARTS[m]
+            // Every kth day, but not one so near the month's end that the next 1st crowds it
+            if (d !== 1 && (d % k || len - d + 1 < Math.ceil(k * 0.6))) continue
+            const cand: [number, string, number] = d === 1 ? [c, `${MONTHS[m]} 1`, 0] : first ? [c, `${MONTHS[m]} ${d}`, 1] : [c, `${d}`, 2]
+            // (The month's name goes on the first that fits)
+            if (!fits(c, cand[1])) continue
+            cands.push(cand)
+            first = false
+        }
+    }
+    // By rank, each where its label doesn't overlap one placed before it
+    const placed: [number, number][] = []
+    const out: [number, string][] = []
+    for (const [c, text] of [...cands].sort((a, b) => a[2] - b[2])) {
+        const half = labelPx(text) / 2, x = c * cellPx
+        if (!fits(c, text) || placed.some(([l, r]) => x + half > l && x - half < r)) continue
+        placed.push([x - half, x + half])
+        out.push([c, text])
+    }
+    return out.sort((a, b) => a[0] - b[0])
 }
 
 /** Year `y`'s row: its days and their columns. */
