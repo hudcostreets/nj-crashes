@@ -9,6 +9,9 @@ config:
   nj-crashes-batch:env:
     AWS_ENDPOINT_URL_S3: https://2363642879f18d37d52dca114059937e.r2.cloudflarestorage.com
     NJC_S3: s3://crashes/.batch-scratch
+    # HCCS Cloudflare account, for wrangler (`data/cells/promote.dvc`'s D1
+    # import + queries; token: `CLOUDFLARE_API_TOKEN` below).
+    CLOUDFLARE_ACCOUNT_ID: 2363642879f18d37d52dca114059937e
   # Pulumi creates these empty; values are set out of band (never in state):
   #   batch/infra/put-secrets
   nj-crashes-batch:secrets:
@@ -18,13 +21,19 @@ config:
       name: nj-crashes/r2-access-key-id
     AWS_SECRET_ACCESS_KEY:
       name: nj-crashes/r2-secret-access-key
+    CLOUDFLARE_API_TOKEN:
+      name: nj-crashes/cf-api-token
+  # `main`-branch workflows here may push images to the ECR repo (OIDC role;
+  # `.github/workflows/batch-image.yml`), so no image is ever built locally.
+  nj-crashes-batch:gha_image_repo: hudcostreets/nj-crashes
   # One Batch job definition per entry (`batch/submit -d <name>`). This file is
-  # the live state: to run at a new commit, push it to GitHub, bump `ref` here,
-  # commit, and `pulumi up --stack hccs` (which builds + pushes the image).
+  # the live state: to run at a new commit, push it to GitHub, build its image
+  # remotely (`gh workflow run batch-image.yml -r main -f ref=<sha>`), bump `ref`
+  # here, commit, and `pulumi up --stack hccs` (which looks the image up in ECR).
   nj-crashes-batch:jobdefs:
     # DAG reproc / targeted rebuilds, with push-back to `reproc-results/*`.
     nj-crashes-reproc:
       arch: ARM64
-      ref: db9a2fe9690a9751134db72773a3b306dc4f0976
+      ref: d4ca680ab53dd0fff2ed7847208c5e5bdf1608f2
       secrets: true
 encryptionsalt: v1:rpjZN+paDWQ=:v1:RHHHDa5nXKjyKcVl:flPS60rJuBrIAaLbufwGcBJIP7CQ+w==

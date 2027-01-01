@@ -11,8 +11,8 @@ config:
     FARGATE_GITHUB_RW_TOKEN:
       arn: arn:aws:secretsmanager:us-east-1:006196295121:secret:nj-crashes/fargate-github-rw-token-jVJlSc
   # One Batch job definition per entry (`batch/submit -d <name>`). This file is
-  # the live state: to run a reproc at a new commit, push it to GitHub, bump
-  # `ref` here, commit, and `pulumi up` (which builds + pushes the image).
+  # the live state. Legacy RAC stack: its jobdefs use prebuilt `image`s (`ref`
+  # lookups need a `batch-image.yml` build, which pushes to HCCS ECR only).
   nj-crashes-batch:jobdefs:
     # Reproducibility audit (x86 vs arm64 arch-invariance); prebuilt image.
     nj-crashes:
