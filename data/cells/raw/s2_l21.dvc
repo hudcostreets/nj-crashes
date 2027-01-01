@@ -9,7 +9,7 @@ meta:
     cmd: cd ../../.. && njdot compute cells raw -f
     deps:
       /njdot/data/crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njdot/data/aashto_supplemented_crashes.parquet: 372d541848b2252a1552a339c234c45a
+      /njdot/data/aashto_supplemented_crashes.parquet: fbe229a8ca28272e517585056439784c
       # `load_crashes_with_aashto` merges this sidecar when it exists (fatals
       # recovered via NJSP `LOCATION` parsing, #78). Undeclared, it forked
       # local builds (sidecar present, +616 rows) from CI builds (absent).
@@ -18,7 +18,7 @@ meta:
       # remove crash points (`geocode_src` `recovered` / `corrected`).
       /njdot/data/crash_recovered_points.parquet: ea22b94c6b3bcead04d2e7f8639b7a5d
     git_deps:
-      /njdot/cli/cells.py: 4642e91adefe12ff2381dce6ab53481fa3998e5f
-      /njdot/s2.py: 18b3290b93befcb93f8edcffeb141a8782ccfe7d
+      /njdot/cli/cells.py: 6724a67e77cfeb1b2ca1c05e225b1699a60d0a95
+      /njdot/s2.py: 080b71045c9c627edabc1c2aef346cc8567a1f14
       /njdot/load.py: c07ec1c009aeb3be394fd4ca235860a05bcf8f35
-      /njdot/map_base.py: 371e69ed2263c20baf6615d8463e4075c562e683
+      /njdot/map_base.py: 443bd2b5139ee26ce75db03691645fa5881b3e71

@@ -8,8 +8,8 @@ meta:
     cmd: njdot backfill_geocodes
     deps:
       crashes.parquet: 1211e215284ecc253b64b51dd211dd2c
-      /njsp/data/njsp_njdot_match.parquet: 2f1c95c6f812cbb87ba10d4d6a880a7f
-      /njsp/data/crash-log.parquet: f11425099e8e4a8f8d1650242edd50e7
+      /njsp/data/njsp_njdot_match.parquet: 0597540d58b013718c90d3dbd9ac8272
+      /njsp/data/crash-log.parquet: 64c34434dcb4e8a836925dbf0d7b29c3
       nj_mp_tenths.parquet: 7f409f4625279b8ce87791748d28017c
     git_deps:
       /njdot/cli/backfill_geocodes.py: 9cc630d3f519b91da4b86392a076954c67c3008c
