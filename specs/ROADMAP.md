@@ -155,7 +155,6 @@ normalization pipeline; no UI deps.
 - `njdot-db-2024-25.md` (2024–25 crash records are in the DBs and D1; v2, 2023 from AASHTO plus NJSP fatals and dedup, is on branch `njdot-db-v2`, its D1 load waiting for review)
 - `electeds.md` (step 1 on main; step 4, regions, on branch `road-data`; steps 2, 3 and 5 open)
 - `section-dogi.md` (the `map` card, via Browser Rendering, and a per-capita card parameter)
-- `adopt-pltly-plot-notes.md` (plot notes from pltly's notes API instead of `src/annotations`)
 - Delete the `crashes` / `crashes-dev` Pages projects (`done/workers-assets-and-map-ogi.md` step 5; unused since the Workers cutover; waits on a go)
 - `crash-log-fsck.md`
 - `dot-table-vehicle-stats.md`

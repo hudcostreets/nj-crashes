@@ -3,7 +3,7 @@ import { isPhoneWidth } from "@/src/lib/phone"
 import { useResetSolo } from "@/src/lib/ResetSoloContext"
 import { EndYear, StartYear } from "@/src/constants"
 import type { Layout, StackTotalsLayout, Trace } from "pltly/svg"
-import { lightenColor } from "pltly/plotly"
+import { lightenColor, noteLayers } from "pltly/plotly"
 import { contrastText } from "@/src/lib/contrast"
 import { useTheme } from "pltly/react/svg"
 import PlotWrapper from "@/src/lib/plot-wrapper"
@@ -37,8 +37,7 @@ import { ControlsGear } from "@/src/components/ControlsGear"
 import css from "./controls.module.css"
 import { describeChart } from "./describe"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
-import { toPlotLayers, yearInAnyRange } from "@/src/annotations/plot"
-import { AnnotationTrigger, AnnotationBody, useAnnotationOpenState } from "@/src/annotations/AnnotationDetails"
+import { NotesBody, NotesTrigger, toNotes, usePageNotes } from "@/src/annotations/notes"
 import { usePageFilters } from "@/src/PageFiltersContext"
 
 // Local alias: place facet tooltips ABOVE the control so the popup
@@ -169,31 +168,9 @@ export default function CrashPlot({
     const isSingleCounty = counties.length === 1
     const annotationCc = isSingleCounty ? counties[0] : null
     const plotAnnotations = useAnnotations({ page: 'njdot-crash-plot', cc: annotationCc, mc })
-    const [barHovered, setBarHovered] = useState(false)
-    const annOpen = useAnnotationOpenState(barHovered)
-    // Debounce unhover — when the cursor crosses between stacked bar segments,
-    // Plotly fires unhover then hover back-to-back, which would otherwise cause
-    // the annotation body to flicker closed-then-open.
-    const unhoverTimerRef = useRef<number | null>(null)
-
-    const handleHover = useCallback((ev: { points?: Array<{ x: number | string }> }) => {
-        if (unhoverTimerRef.current !== null) {
-            clearTimeout(unhoverTimerRef.current)
-            unhoverTimerRef.current = null
-        }
-        if (!plotAnnotations.length) return
-        const x = ev.points?.[0]?.x
-        const year = typeof x === 'number' ? x : typeof x === 'string' ? parseInt(x) : NaN
-        if (isFinite(year)) setBarHovered(yearInAnyRange(plotAnnotations, year))
-    }, [plotAnnotations])
-
-    const handleUnhover = useCallback(() => {
-        if (unhoverTimerRef.current !== null) clearTimeout(unhoverTimerRef.current)
-        unhoverTimerRef.current = window.setTimeout(() => {
-            setBarHovered(false)
-            unhoverTimerRef.current = null
-        }, 150)
-    }, [])
+    // Hovering a bar in a note's years, or its glyph, opens its text below the plot; clicking the glyph pins it
+    const notes = useMemo(() => toNotes(plotAnnotations), [plotAnnotations])
+    const notesState = usePageNotes(notes)
 
     // Municipality multi-select for county-level pages
     const mc2mn = isSingleCounty && cc2mc2mn?.[counties[0]]?.mc2mn || null
@@ -816,8 +793,12 @@ export default function CrashPlot({
             }
         }
 
-        // Inject page-annotation shapes/icons (e.g. shade years with known data gaps)
-        const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
+        // Notes' bands (e.g. years with known data gaps) and glyphs
+        const { shapes: annShapes, annotations: annTextEls } = noteLayers(notes, {
+            period: timeGranularity,
+            dark: isDark,
+            xRange: timeGranularity === 'year' ? [yearLo - 0.5, yearHi + 0.5] : undefined,
+        })
         const annotations: Layout['annotations'] = [...annTextEls]
         // Totals only when there are few enough bars to label, and not 100%-stacked. One trace shown (filtered to one
         // value, or one solo'd, others `visible: 'legendonly'`; `barTraces` is the drawn set) counts as stacked.
@@ -933,7 +914,7 @@ export default function CrashPlot({
         }
 
         return { traces, layout, computeMs: performance.now() - t0 }
-    }, [data, effectiveStackBy, severities, conditions, effectiveVictimTypes, damages, departures, activeVehicleFacet, makeMode, makeSet, measure, counties, mc, selectedMunis, timeGranularity, stackPercent, show12moAvg, height, needsCountyData, activeTrace, plotColors, isDark, cc2mc2mn, plotAnnotations, yearLo, yearHi])
+    }, [data, effectiveStackBy, severities, conditions, effectiveVictimTypes, damages, departures, activeVehicleFacet, makeMode, makeSet, measure, counties, mc, selectedMunis, timeGranularity, stackPercent, show12moAvg, height, needsCountyData, activeTrace, plotColors, isDark, cc2mc2mn, notes, yearLo, yearHi])
 
     // Check if we're waiting for county data (need ymccs but have yms)
     const waitingForCountyData = needsCountyData && data && data.length > 0 && !('cc' in data[0])
@@ -1053,11 +1034,7 @@ export default function CrashPlot({
                         onActiveTrace={setActiveTrace}
                         soloTrace={pinned}
                         onSoloTrace={setPinned}
-                        onHover={handleHover}
-                        onUnhover={handleUnhover}
-                        onClickAnnotation={() => annOpen.setPinned(!annOpen.pinned)}
-                        onHoverAnnotation={() => annOpen.setHovered(true)}
-                        onUnhoverAnnotation={() => annOpen.setHovered(false)}
+                        {...notesState.handlers}
                         // We own visibility entirely from the useMemo above: pltly's own fade and solo are off.
                         disableFade
                         disableSolo
@@ -1071,7 +1048,7 @@ export default function CrashPlot({
                     end={tableButtons}
                     contentClassName={css.controlsContent}
                     inlineWithLegend
-                    extra={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
+                    extra={<NotesTrigger state={notesState} />}
                 >
                     {/* pltly unpins on a click outside the chart (on mouseup, before the click lands). These controls
                         handle a pin themselves (a checklist or Stack By turns it into a filter), so they keep it. */}
@@ -1201,7 +1178,7 @@ export default function CrashPlot({
             )}
             {!showControls && tableButtons && <div style={{ display: 'flex' }}>{tableButtons}</div>}
             {!emptySelection && dataTable.panel}
-            <AnnotationBody annotations={plotAnnotations} state={annOpen} />
+            <NotesBody state={notesState} />
             <div className={css.plotInfo}>
                 {traces.length > 0 && timing && (
                     <>{traces.length} trace{traces.length === 1 ? '' : 's'} computed in {computeMs.toFixed(0)}ms (from {data?.length.toLocaleString()} rows, fetched in {timing.totalMs.toFixed(0)}ms / {(timing.bytes / 1024).toFixed(1)} KB)</>

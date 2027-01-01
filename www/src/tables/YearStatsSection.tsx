@@ -6,7 +6,8 @@ import { fold } from "fp-ts/Either"
 import { o2a } from "@rdub/base/objs"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
 import type { Annotation } from "@/src/annotations/types"
-import { AnnotationBody, AnnotationTrigger, useAnnotationOpenState } from "@/src/annotations/AnnotationDetails"
+import { NotesBody, NotesTrigger, toNotes, usePageNotes } from "@/src/annotations/notes"
+import { notesAt } from "pltly/core"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import css from "./year-stats.module.scss"
 
@@ -51,34 +52,11 @@ const columns: { label: string, value: (d: YearStatsDict) => number, tooltip?: s
     { label: "Other Reported Injuries", value: d => d.pi, tooltip: ColTitles["Other Reported Injuries"] },
 ]
 
-function annotationForYear(anns: Annotation[], year: number): Annotation | null {
-    for (const a of anns) {
-        const yr = a.applies_to.year_range
-        if (!yr) continue
-        if (year >= yr[0] && year <= yr[1]) return a
-    }
-    return null
-}
-
 function YearStatsTable({ ysds, annotations }: { ysds: YearStatsDicts; annotations: Annotation[] }) {
-    const [rowHovered, setRowHovered] = useState(false)
-    const annOpen = useAnnotationOpenState(rowHovered)
-    const rowUnhoverTimer = useRef<number | null>(null)
-    const setRowHoveredDebounced = useCallback((v: boolean) => {
-        if (v) {
-            if (rowUnhoverTimer.current !== null) {
-                clearTimeout(rowUnhoverTimer.current)
-                rowUnhoverTimer.current = null
-            }
-            setRowHovered(true)
-        } else {
-            if (rowUnhoverTimer.current !== null) clearTimeout(rowUnhoverTimer.current)
-            rowUnhoverTimer.current = window.setTimeout(() => {
-                setRowHovered(false)
-                rowUnhoverTimer.current = null
-            }, 150)
-        }
-    }, [])
+    // Hovering a row in a note's years opens its text below the table
+    const notes = useMemo(() => toNotes(annotations), [annotations])
+    const notesState = usePageNotes(notes)
+    const { preview, endPreview } = notesState
     const allRows = useMemo(() => buildRows(ysds), [ysds])
     const dataRows = useMemo(() => allRows.filter(r => r.key !== 'totals'), [allRows])
 
@@ -176,10 +154,10 @@ function YearStatsTable({ ysds, annotations }: { ysds: YearStatsDicts; annotatio
                     {dataRows.map((row, idx) => {
                         const selected = selectedKeys.has(row.key)
                         const yearNum = typeof row.year === 'number' ? row.year : parseInt(String(row.year))
-                        const warnAnn = isFinite(yearNum) ? annotationForYear(annotations, yearNum) : null
+                        const rowNotes = isFinite(yearNum) ? notesAt(notes, yearNum).map(n => n.id) : []
                         const rowClasses = [
                             selected ? css.selected : '',
-                            warnAnn ? css.warningRow : '',
+                            rowNotes.length ? css.warningRow : '',
                         ].filter(Boolean).join(' ')
                         return (
                             <tr
@@ -187,8 +165,8 @@ function YearStatsTable({ ysds, annotations }: { ysds: YearStatsDicts; annotatio
                                 className={rowClasses}
                                 onMouseDown={handleRowMouseDown}
                                 onClick={e => handleRowClick(e, idx)}
-                                onMouseEnter={warnAnn ? () => setRowHoveredDebounced(true) : undefined}
-                                onMouseLeave={warnAnn ? () => setRowHoveredDebounced(false) : undefined}
+                                onMouseEnter={rowNotes.length ? () => preview(rowNotes) : undefined}
+                                onMouseLeave={rowNotes.length ? endPreview : undefined}
                             >
                                 <td className={css.yearCol}>
                                     {row.year}
@@ -203,12 +181,12 @@ function YearStatsTable({ ysds, annotations }: { ysds: YearStatsDicts; annotatio
                     })}
                 </tbody>
             </table>
-            {annotations.length > 0 && (
+            {notes.length > 0 && (
                 <div className={css.annotationFooter}>
-                    <AnnotationTrigger annotations={annotations} state={annOpen} />
+                    <NotesTrigger state={notesState} />
                 </div>
             )}
-            <AnnotationBody annotations={annotations} state={annOpen} />
+            <NotesBody state={notesState} />
         </div>
     )
 }

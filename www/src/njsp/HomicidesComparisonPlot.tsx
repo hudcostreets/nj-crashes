@@ -5,7 +5,8 @@ import { useDb, useQuery } from "@/src/lib/DuckDbContext"
 import { useRegisteredParquetDb } from "@/src/tableData"
 import { CrashHomicideParquet, MonthlyParquet, YtcParquet } from "@/src/paths"
 import { VICTIM_LABEL_SINGULAR, VICTIM_TYPES, victimTypeTitlePhrase, type VictimType } from "./victim-types"
-import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin } from "pltly/react/svg"
+import { useAlignedDualAxes, LegendRow, LegendItem, useLegendPin, useTheme } from "pltly/react/svg"
+import { noteLayers } from "pltly/plotly"
 import PlotWrapper from "@/src/lib/plot-wrapper"
 import { useDataTable } from "pltly/react/datatable"
 import { PlotInfo, DataSource } from "@/src/icons"
@@ -15,8 +16,7 @@ import { usePlotColors } from "@/src/hooks/usePlotColors"
 import { useElementWidth } from "@/src/hooks/useElementWidth"
 import { useSessionStorage } from "@/src/lib/useSessionStorage"
 import { useAnnotations } from "@/src/annotations/useAnnotations"
-import { toPlotLayers } from "@/src/annotations/plot"
-import { AnnotationTrigger, AnnotationBody, useAnnotationOpenState } from "@/src/annotations/AnnotationDetails"
+import { NotesBody, NotesTrigger, toNotes, usePageNotes } from "@/src/annotations/notes"
 import type { Annotation } from "@/src/annotations/types"
 import { usePageFilters } from "@/src/PageFiltersContext"
 import css from "./plot.module.scss"
@@ -142,7 +142,6 @@ function reportGaps(
     }
     return runs.map(run => {
         const [y0, y1] = [run[0].year, run[run.length - 1].year]
-        const span = y0 === y1 ? `${y0}` : `${y0}–${y1}`
         const none = run.filter(r => r.homicides_months === 0).length
         const lines = run.map(r => {
             const months = r.homicides_months!
@@ -158,7 +157,7 @@ function reportGaps(
         })
         return {
             id: `homicide-reports-${y0}-${y1}`,
-            title: `${span}: ${none === run.length ? 'no homicide reports' : none ? 'homicide reports missing or partial' : 'homicide reports cover part of the year'}`,
+            title: none === run.length ? 'No homicide reports' : none ? 'Homicide reports missing or partial' : 'Homicide reports cover part of the year',
             body: lines.join(' '),
             applies_to: { geo: { cc, mc }, pages: ['homicides-comparison'], year_range: [y0, y1] },
             severity: none ? 'warning' : 'caveat',
@@ -264,7 +263,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
     const db = useDb()
     const plotColors = usePlotColors()
     const authoredAnnotations = useAnnotations({ page: 'homicides-comparison', cc, mc })
-    const annOpen = useAnnotationOpenState()
+    const { isDark } = useTheme()
 
     // Page-level victim-type filter (NJSP-only — NJDOT doesn't share our
     // categorization). When the user narrows via `nst`, force the crash
@@ -364,6 +363,9 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         const preliminary = new Set(rows.filter(r => r.homicides_source === 'fbi').map(r => r.year))
         return [...authoredAnnotations, ...reportGaps(rows, cc, mc, townName, patrolled ? county ?? null : null, preliminary)]
     }, [authoredAnnotations, rows, cc, mc, patrolled, townName, county])
+    // Hovering a year a note covers, or its glyph, opens its text below the plot; clicking the glyph pins it
+    const notes = useMemo(() => toNotes(plotAnnotations), [plotAnnotations])
+    const notesState = usePageNotes(notes)
 
     // Pin/hover state for the custom legend (`pltly`'s `useLegendPin`),
     // matching `FatalitiesPerYearPlot`.
@@ -575,8 +577,8 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
             ? { year: latest.year, ratio: latest.traffic_deaths / latest.homicides }
             : null
 
-        // Inject annotation shapes/icons (e.g. shaded year ranges for known data issues)
-        const { shapes: annShapes, annotations: annTextEls } = toPlotLayers(plotAnnotations)
+        // Notes' bands (e.g. years with known data issues) and glyphs
+        const { shapes: annShapes, annotations: annTextEls } = noteLayers(notes, { period: 'year', dark: isDark })
         if (annShapes.length) {
             layout.shapes = [...(layout.shapes || []), ...annShapes]
         }
@@ -585,7 +587,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
         }
 
         return { data: traces, layout, highlightRow, avgRatio }
-    }, [rows, legend.activeItem, plotColors, axisAlignment, smallCounts, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, plotAnnotations])
+    }, [rows, legend.activeItem, plotColors, axisAlignment, smallCounts, ratioValues, ratioAxisValues, ratios, ratioPoints, hasBand, ratioYears, ratioWindows, avgYears, notes, isDark])
 
     const region = regionLabel ?? (county ? `${county} County` : 'NJ')
     // Title-cased phrase (e.g. `"Pedestrian"`, `"Pedestrian + Cyclist"`)
@@ -635,14 +637,12 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                 data={data}
                 layout={layout}
                 onResetSolo={legend.clear}
-                onClickAnnotation={() => annOpen.setPinned(!annOpen.pinned)}
-                onHoverAnnotation={() => annOpen.setHovered(true)}
-                onUnhoverAnnotation={() => annOpen.setHovered(false)}
+                {...notesState.handlers}
             />
             <LegendRow
                 className="phone-bleed"
                 width={containerWidth}
-                left={<AnnotationTrigger annotations={plotAnnotations} state={annOpen} />}
+                left={<NotesTrigger state={notesState} />}
                 // Wide: at the row's right end. Narrow (LegendRow stacks its sides under the legend): after the legend
                 right={containerWidth > 600 && dataTable.buttons}
                 center={<>
@@ -657,7 +657,7 @@ export function HomicidesComparisonPlot({ id = "vs-homicides", county, cc = null
                     {containerWidth <= 600 && dataTable.buttons}
                 </>}
             />
-            <AnnotationBody annotations={plotAnnotations} state={annOpen} />
+            <NotesBody state={notesState} />
             {avgRatio != null && (
                 <p className={css.plotStats}>
                     Over the last{' '}
