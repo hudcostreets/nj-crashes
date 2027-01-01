@@ -141,27 +141,14 @@ jobs:
       - name: Post to Slack
         if: ${{ !inputs.targets }}
         run: $DVX njsp/data/slack_post.dvc
-      # Cells refresh for the map. DVX-gated: the raw S2 index + rollup DB only
-      # rebuild on days the crash data actually changed. `cells-s2.db` (the D1
-      # rollup source behind every all-years `/v1/cells` request) is built
-      # straight from the raw index by duckdb bit-math — no pyramid — so it
-      # stays memory-bounded and feeds the d1-import below. The parquet pyramid
-      # (year-filtered queries) and its R2 push are deferred: the pyramid build
-      # OOMs on the CI runner, and the push needs R2 creds (see 4b).
-      #
-      # These two stages were `raw/h3_r15` + `cells.db` until h3-removal Phase
-      # 3 — i.e. the daily job was refreshing the *dead* grid while the live
-      # one went stale.
-      - name: Rebuild cells raw S2 index
-        if: ${{ !inputs.targets }}
-        run: $DVX data/cells/raw/s2_l21.dvc
-      - name: Rebuild cells rollup DB (D1 source)
-        if: ${{ !inputs.targets }}
-        run: $DVX data/cells/cells-s2.db.dvc
+      # The map's cells (`data/cells/*`: raw S2 index, labels, pyramid, `cells-s2.db`) aren't built here:
+      # `raw/s2_l21` reads `njdot roads build`'s recovered points, and that build and `s2-sld` each want
+      # 16 GB of memory. They run on Batch and publish via `data/cells/promote.dvc`
+      # (`specs/cells-d1-years.md`). No stage below depends on them.
       - name: Install api dependencies
         if: ${{ !inputs.targets }}
         run: cd api && pnpm install
-      - name: Sync crash DBs (NJSP, cmymc, cells) → D1
+      - name: Sync crash DBs (NJSP, cmymc) → D1
         if: ${{ !inputs.targets }}
         run: $DVX api/d1-import.dvc
       - name: Regenerate homepage OG mosaic (→ S3)
