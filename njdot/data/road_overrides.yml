@@ -1,0 +1,37 @@
+# Curated crash → road overrides, applied by `njdot roads build` (`njdot/road_overrides.py`;
+# format in specs/road-model-v5.md § Overrides). Each rule needs an `id`, a `note` with its evidence,
+# a `where` (all conditions must hold) and either `set: {entity: <slug> | null}` (move crashes already
+# on a road) or `recode: {sri / mp / road / cross_street: …}` (rewrite raw fields before recovery).
+# Findings behind each rule: specs/road-anomalies.md.
+
+- id: newark-broadway-cr649
+  note: >
+    In 2001-02 NJDOT coded Newark's Broadway (today CR 667, SRI 07000667__) to SRI 07000649__ ("CR 649"),
+    with no milepost: 448 crashes (221 / 227), 0 coded 07000667__. Their cross streets are Broadway's
+    (Third / Fourth / Seventh Ave, Delavan, Verona, Grafton, Chester, Elwood, Clay, Crittenden, Broad St),
+    the same as CR 667's in 2003+, and CR 649 today is JFK Parkway / South Livingston Ave (Livingston,
+    West Orange), which no Newark street meets. Unrecoded, all 448 were off every road (Broadway: 16 / 15
+    crashes in 2001-02 vs ~180 in 2008-19).
+  where:
+    cc: 7
+    mc: 14
+    years: [2001, 2002]
+    sri: '07000649__'
+  recode:
+    sri: '07000667__'
+
+- id: rockaway-twp-cr513-placeholder-mp
+  note: >
+    In 2003-08 NJDOT coded Rockaway Twp's CR 513 crashes (SRI 00000513__) at MP 42.33-42.38 whatever the
+    cross street: I-80 is at MP 42.33 in those years vs 45.34 in 2001-02 / 2009+, Upper Hibernia Rd 42.34 vs
+    51.77. MP 42.3 is East Blackwell St in Dover, so these crashes (62-83 a year in 2003-07, 19 in 2008;
+    ~1 a year otherwise) made East Blackwell St look busier in 2003-08 and Green Pond Rd quieter. Without
+    the MP, recovery places them by cross street, or leaves them off every road.
+  where:
+    cc: 14
+    mc: 35
+    years: [2003, 2008]
+    sri: '00000513__'
+    mp: [42.30, 42.40]
+  recode:
+    mp: null

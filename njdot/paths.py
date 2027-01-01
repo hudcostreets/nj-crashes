@@ -11,6 +11,14 @@ DOT_DATA_S3 = f'{S3}/njdot/data'
 WWW_DOT = join(PUBLIC_DIR, 'njdot')
 MAP_DIR = join(WWW_DOT, 'map')
 MAP_S3 = f'{S3}/njdot/map'
+ROADS_DIR = join(WWW_DOT, 'roads')
+ROADS_S3 = f'{S3}/njdot/roads'
+# Road-network sources (`njdot roads fetch-network` / `fetch-ng911`): NJDOT's LRS lines (SRI +
+# milepost geometry) and NJOGIS's NG9-1-1 centerlines + alias table (local names).
+ROADWAY_NETWORK = join(DOT_DATA, 'roadway_network.parquet')
+NG911_DIR = join(DOT_DATA, 'ng911')
+NG911_CENTERLINES = join(NG911_DIR, 'centerlines.parquet')
+NG911_ALIASES = join(NG911_DIR, 'aliases.parquet')
 WWW_DATA_DOT = join(PUBLIC_DIR, 'data', 'njdot')
 CNS = f'{WWW_DOT}/with_cns.parquet'
 CRASHES_PQT = f'{DOT_DATA}/crashes.parquet'
@@ -42,6 +50,11 @@ AASHTO_SUPPLEMENTED_VEHICLES = f'{DOT_DATA}/aashto_supplemented_vehicles.parquet
 # `(olat, olon)` and `(sri, mp)`. Sidecar parquet keyed by
 # `(year, cc, mc, case)`; merged in by `load_crashes_with_aashto`.
 CRASHES_GEOCODE_BACKFILL = f'{DOT_DATA}/crashes_geocode_backfill.parquet'
+
+# Map points `njdot roads build`'s location recovery adds / moves / removes (co-output of
+# `roads.dvc`; `njdot.map_base`'s "Recovered points" section). Read by the map-facing exports
+# (`compute cells raw`, `export_map_v2`), never by `roads build` itself.
+CRASH_RECOVERED_POINTS = f'{DOT_DATA}/crash_recovered_points.parquet'
 
 
 def aashto_year_path(year: int, name: str) -> str:
