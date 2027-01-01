@@ -1,6 +1,6 @@
 outs:
-- md5: d4b248b7f564d5e05ee0bd5d40b2f1f9
-  size: 432584
+- md5: e9ee86a27e0b97e5946c73633e7f8545
+  size: 432579
   hash: md5
   path: crashes.parquet
 meta:
@@ -9,4 +9,4 @@ meta:
     git_deps:
       /data/FAUQStats2024.xml: e6ece47084bc6d58e8d8aa5a40d0d85f028c1ac3
       /data/FAUQStats2025.xml: 42223bf3b48feb58d5c62ceb09ef5e8c47ccab7b
-      /data/FAUQStats2026.xml: 4eec7c3eaa5c491ac098074d60e07e0cc47fd404
+      /data/FAUQStats2026.xml: c99f0f80e88c144ecd69179a021bf4c721261134
