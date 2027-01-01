@@ -82,7 +82,7 @@ Heatmap **and** Scatter modes today consume **raw crash points** (`effectiveCras
 ### Recommendation + open decision
 
 1. **Ship the near-term Heatmap-on-cells fix** (small, independent, immediately better; previews the surface look).
-2. **Phase 2 (mixed-level cover):** build the server side (`minimalCover` + `PlanLimits`, per-level serving — see [`pyrmts-geo-adoption.md`](./pyrmts-geo-adoption.md) Step 2), and render it via **(C) value-radius columns** and/or **(A) heatmap surface** so it never leaks the grid.
+2. **Phase 2 (mixed-level cover):** build the server side (`minimalCover` + `PlanLimits`, per-level serving — see [`done/pyrmts-geo-adoption.md`](./done/pyrmts-geo-adoption.md) Step 2), and render it via **(C) value-radius columns** and/or **(A) heatmap surface** so it never leaks the grid.
 
 **Open (visual-identity call for the user):** should the mixed-cover Bins view become **(C) proportional-radius columns** (discrete, pickable, stacked-severity) or lean on **(A) the heatmap surface** (smoothest, hides the grid, not pickable)? Decide after seeing the surface live.
 
@@ -91,7 +91,7 @@ Heatmap **and** Scatter modes today consume **raw crash points** (`effectiveCras
 ## Relationship to the load-speed plan
 
 - **Phase 1 (shipped):** bounded-LRU shard cache + ±1-level prefetch (`www/src/map/useCellsApi.ts`). Client-only; removes the perceived per-transition lag.
-- **Phase 2 (this doc, Part B + `pyrmts-geo-adoption.md` Step 2):** mixed-level cover + `PlanLimits` — the structural wide-zoom payload fix, plus the grid-agnostic rendering above. Also retires the l17+ statewide 503 (resource-limit) class via preflight.
+- **Phase 2 (this doc, Part B + `done/pyrmts-geo-adoption.md` Step 2):** mixed-level cover + `PlanLimits` — the structural wide-zoom payload fix, plus the grid-agnostic rendering above. Also retires the l17+ statewide 503 (resource-limit) class via preflight.
 
 ## Next steps
 

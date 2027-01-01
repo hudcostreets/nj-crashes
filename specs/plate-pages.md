@@ -1,6 +1,6 @@
 # Plate pages: each vehicle's crash record, How's My Driving NY style
 
-Background and measurements: `plate-history.md`. Data: `njdot-portal-snapshots.md`, `njdot-portal-tables.md`.
+Background and measurements: `done/plate-history.md`. Data: `njdot-portal-snapshots.md`, `njdot-portal-tables.md`.
 
 ## Decided (2026-12-13, Crashes Notebook #7)
 

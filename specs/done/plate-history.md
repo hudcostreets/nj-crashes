@@ -1,5 +1,7 @@
 # Plate histories: an NJ "How's My Driving"
 
+**Status (2026-12-31):** background and measurements; the build is `specs/plate-pages.md`, which settles this spec's open questions.
+
 [How's My Driving NY][hmdny] (Brian Howald, 2018; [bot][hmd-gh], [web][hmd-web], [API][hmd-api]) answers "what's this plate's record?" from NYC's [Open Parking and Camera Violations][nyc-ocv] data: parking, speed-camera and red-light-camera tickets, issued to the plate. Clones exist for DC, Chicago, Seattle and Baltimore, each built on a city publishing plate-level tickets. Goal here: the same for NJ, and especially the prior records of vehicles (and, if possible, drivers) in fatal crashes.
 
 ## Decided (2026-12-13)

@@ -110,8 +110,17 @@ The Worker reads the same files the page plots (`env.ASSETS.fetch`, hyparquet), 
 - **Per-crash cards** (`crash-card.ts`): `/og/crash.png?year=&cc=&mc=&case=`, the crash page's key (the page's route is `/crash/:year/:cc/:mc/:case`; the planned `/crash/:id` doesn't exist). Title "Fatal crash · Dec 19, 2023"; subtitle place · day and time · road & cross street. Left: the people, worst hurt first ("Pedestrian, 58F: killed", red when killed). Right: the vehicles (year, make, model), then light, surface, weather and speed limit. Footer: "NJDOT crash report, case …". The page's `og:title` / `og:description` come from the same record ("Fatal crash · Dec 19, 2023 · Jersey City, Hudson County"; "1 killed · NJ 440 & Danforth Ave"). A missing crash, or a failed lookup, falls back to the summary card and the default title.
 - **`njdot-crashes`** (`njdot-crashes-card.ts`): the scope's 8 latest reports from `/njdot/crashes`, as the section's first page. No filters (the section has none, and pages back by date). When the rows share a day (a county's usually do: the data ends Dec 31), the subtitle gives the day and the rows their times; sharing a year, rows give day and time. Outcome is "N killed, M injured" or "Property damage".
 - **Road names**: report text is upper case, title-cased for cards (keeping NJ, US, CR, …; ordinals stay lower case, "12th"), and stripped of the asterisks some reports pad names with.
-- **`crashes.hudcostreets.org`** is already served by the `crashes-www` Worker (checked 2026-12-13: its `og:image` is `/og/summary.png?cc=19`, and that URL returns a PNG), so it gets the same cards with no Pages-middleware change. `www/functions/_middleware.ts` is dead code; it goes with the Pages projects (`workers-assets-and-map-ogi.md` step 5).
-- **Not done**: the `map` card (Browser Rendering, per `workers-assets-and-map-ogi.md` §2).
+- **`crashes.hudcostreets.org`** is already served by the `crashes-www` Worker (checked 2026-12-13: its `og:image` is `/og/summary.png?cc=19`, and that URL returns a PNG), so it gets the same cards with no Pages-middleware change. `www/functions/_middleware.ts` is dead code; it went with `www/functions/` (removed 2026-12-13); the Pages projects themselves wait on a go (`done/workers-assets-and-map-ogi.md` step 5).
+- **Not done**: the `map` card (below) and a per-capita (`pc`) card parameter.
+
+### Map card (from `done/workers-assets-and-map-ogi.md` §2)
+
+- **Route:** `GET /og/map.png?<the map's own query params>` on the W+A Worker. `og:image` for `/map…` pages points at it with the page's (normalized) params.
+- **Render:** Cloudflare **Browser Rendering** (`@cloudflare/puppeteer`, `[browser]` binding) loads the page itself at 1200×630 in a render mode (e.g. `?og=1`: no chrome/toolbox/omnibar, fixed camera, waits for a "map idle" signal from deck.gl/maplibre, as the e2e OG screenshot spec already does), screenshots it, and returns a JPEG.
+- **Cache:** R2 `crashes` under `og/map/<hash(normalized params + data_version + build id)>.jpg`, plus the edge cache. Crawlers hit the same few shared links, so renders are rare. `data_version` (cells manifest) in the key means a data update re-renders instead of serving a stale view.
+- **Normalization:** canonicalize params (sort, drop UI-only ones like debug/toolbox, round `llz`) so near-identical links share one cached image. Unknown or invalid params → the generic mosaic.
+- **Fallback:** if a render fails or times out (crawlers wait ~5s), 302 to the static mosaic and render in the background (`ctx.waitUntil`) so the next fetch is warm.
+- **Cost/limits:** Browser Rendering is metered by browser-seconds on Workers Paid (HCCS is on Paid); cached renders keep it small. Rate-limit per IP to avoid render-farming.
 
 ## Phases
 

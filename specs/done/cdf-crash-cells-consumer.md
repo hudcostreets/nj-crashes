@@ -2,7 +2,7 @@
 
 From the cdf session (`~/c/cdf/www`), 2026-12-23.
 
-**Status (2026-12-25):** asks 1–4 done on the dev tier (`crashes-cells-dev.hccs.dev`, version `945afad9`); the production deploy waits on Ryan's OK, then cdf gets a message. Ask 5 is deferred.
+**Status (2026-12-31): done.** Asks 1–4 are live on `crashes-cells.hccs.dev` (checked 12-31: `/v1/manifest` has `final_through: 2023`, and a `bbox` request without `cells` returns cells from D1); cdf was told on 12-26 and 12-27. Ask 5 (a shared package) is deferred until cdf wants it.
 1. **500s:** `loadManifest` cached its promise per isolate, failures included, so one failed R2 read of `manifest.json` failed every later `/v1/manifest` and `/v1/cells` on that isolate, retries included, until it was recycled. That matches the report. It now drops a failed read; `src/manifest.test.ts` reproduced it first. Cloudflare's analytics show 35 such 500s from 2026-12-23 to 12-25, in bursts (25 in the 17:00 UTC hour on 12-23). The R2 errors themselves weren't logged anywhere, so the cells API now keeps Workers Logs for its `console.error`s (invocation logs off), with each request's path.
 2. **Public interface:** "Crash counts for maps" in the README documents the parameters, fields, levels, years, caching and terms, and `src/index.ts`'s header points at it.
 3. **`bbox=w,s,e,n`**, and `cells` defaults to the manifest's `shard_cells`. On dev, cdf's request as `bbox` without `cells` returns the same 5,378 cells as its `polygon` form.

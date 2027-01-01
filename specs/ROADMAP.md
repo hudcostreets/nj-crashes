@@ -10,10 +10,10 @@ gating the other today.
 
 ### Backend (`e`)
 
-1. **`dvx-external-https-deps.md`** — *in progress*. Adopt
-   `dvx import-url --git` for NJSP XML / PDF fetching. Internal
-   plumbing; user-invisible but cleans up custom Python fetch
-   logic in `refresh_data` / `refresh_summaries`.
+1. **`dvx-external-https-deps.md`** — phase 1 done (the NJSP XMLs
+   are `dvx import-url --git` imports, `data/*.xml.dvc`). The rest
+   (`dvx update` replacing `refresh_data`; the PDFs) waits on dvx
+   changes, incl. a download timeout.
 2. ~~**`done/njsp-njdot-fatal-harmonization.md`**~~ — done (leftovers under "Other queued work"). Multi-pass matcher
    between NJSP and NJDOT fatal crashes (currently ~93%
    coverage). Foundational for crash-detail enrichment +
@@ -48,8 +48,10 @@ gating the other today.
    NJSP + NJDOT + news links + Bluesky thread embed + Slack
    `#crash-bot` backfill. Builds on the harmonization
    matcher (BE #2 above), so partial implementation possible
-   today against the existing matched-pair parquet. Phase 1
-   (route + API endpoint) landed in `f26188d125e`.
+   today against the existing matched-pair parquet. Steps 1–5
+   (route, API, page) landed; steps 6–10 (NJSP cross-reference,
+   `/crash/njsp/:id`, news / Bluesky / Slack references) are open.
+   The news index (`crash_refs.csv`) is on branch `articles`.
 5. **`crashplot-facet-by-police-dept.md`** — adds
    `Police Department` as a `CrashPlot` `stackBy` option;
    link target for the Alpine '13-'18 annotation tooltip. Needs
@@ -147,13 +149,18 @@ normalization pipeline; no UI deps.
 
 ## Other open specs (not yet ranked)
 
-- `njdot-portal-snapshots.md` (private archive of portal exports — storage done, push blocked on a `crashes-private` R2 key; scheduled fetch; freshness page)
+- `njdot-portal-snapshots.md` (private archive of portal exports: storage, the 2019–24 backfill and the `/njdot/portal` freshness page done; the scheduled fetch waits on NJ DOT's OK for scripted downloads)
 - `data-cube.md` (long-format marginal cubes: any geo × time × crash × victim × vehicle slice; make/model as dims)
-- `plate-history.md` (NJ "How's My Driving": per-crash plates, plate histories, driver-linkage findings)
+- `plate-pages.md` (per-plate crash records, NJ "How's My Driving"; built on branch `data-cube`, waiting for review; background in `done/plate-history.md`)
+- `njdot-db-2024-25.md` (2024–25 crash records are in the DBs and D1; v2, 2023 from AASHTO plus NJSP fatals and dedup, is on branch `njdot-db-v2`, its D1 load waiting for review)
+- `electeds.md` (step 1 on main; step 4, regions, on branch `road-data`; steps 2, 3 and 5 open)
+- `section-dogi.md` (the `map` card, via Browser Rendering, and a per-capita card parameter)
+- `adopt-pltly-plot-notes.md` (plot notes from pltly's notes API instead of `src/annotations`)
+- Delete the `crashes` / `crashes-dev` Pages projects (`done/workers-assets-and-map-ogi.md` step 5; unused since the Workers cutover; waits on a go)
 - `crash-log-fsck.md`
 - `dot-table-vehicle-stats.md`
-- `page-weight-and-api-perf.md` (hex-sld lazy-load, v2-manifest slim,
-  `api.ts` → TanStack Query, D1 date index)
+- `page-weight-and-api-perf.md` (a smaller bbox file instead of the full
+  v2 manifest; `api.ts` → TanStack Query)
 - `keyboard-nav-and-speed-dial.md` (omnibar and SpeedDial done; the hotkeys, most of the spec, still open)
 
 ## Known bugs / cleanups (not specced)

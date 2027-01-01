@@ -1,5 +1,7 @@
 # FE on Workers + Assets; dynamic OG images for map views
 
+**Status (2026-12-31): done, except step 5.** Both tiers serve from the `crashes-www` Workers and `www/deploy.dvc` runs `./deploy-worker.sh prod`. Step 5, deleting the `crashes` / `crashes-dev` Pages projects, waits on a go (`specs/ROADMAP.md`). §2 (map OG images) moved to `specs/section-dogi.md`.
+
 ## Status quo
 
 - The FE is a **Pages** project per tier (`crashes` → `crashes.hccs.dev` + `crashes.hudcostreets.org`; `crashes-dev` → `dev.crashes.hccs.dev`), direct-uploaded by `www/deploy.sh [prod|dev]`.
@@ -72,12 +74,7 @@
 
 ## 2. Map OG images
 
-- **Route:** `GET /og/map.png?<the map's own query params>` on the W+A Worker. `og:image` for `/map…` pages points at it with the page's (normalized) params.
-- **Render:** Cloudflare **Browser Rendering** (`@cloudflare/puppeteer`, `[browser]` binding) loads the page itself at 1200×630 in a render mode (e.g. `?og=1`: no chrome/toolbox/omnibar, fixed camera, waits for a "map idle" signal from deck.gl/maplibre, as the e2e OG screenshot spec already does), screenshots it, and returns a JPEG.
-- **Cache:** R2 `crashes` under `og/map/<hash(normalized params + data_version + build id)>.jpg`, plus the edge cache. Crawlers hit the same few shared links, so renders are rare. `data_version` (cells manifest) in the key means a data update re-renders instead of serving a stale view.
-- **Normalization:** canonicalize params (sort, drop UI-only ones like debug/toolbox, round `llz`) so near-identical links share one cached image. Unknown or invalid params → the generic mosaic.
-- **Fallback:** if a render fails or times out (crawlers wait ~5s), 302 to the static mosaic and render in the background (`ctx.waitUntil`) so the next fetch is warm.
-- **Cost/limits:** Browser Rendering is metered by browser-seconds on Workers Paid (HCCS is on Paid); cached renders keep it small. Rate-limit per IP to avoid render-farming.
+Moved to `specs/section-dogi.md` ("Map card"), where it is that spec's phase 4 `map` card.
 
 ## Open questions
 

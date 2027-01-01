@@ -5,6 +5,10 @@
 Design note, no implementation. Use-case-gated — defer until one of the
 listed scenarios actually lands.
 
+Filed under `done/` (2026-12-31) as a decision record: nothing to build until a
+scenario below arrives. Written when the cells were H3; the API is S2 now
+(`cells-api`), so re-read the grid parts in those terms before reviving it.
+
 ## Motivation
 
 ctbk (Citi Bike GBFS) recently shipped a 2D rollup grid: `(agg × cons)`,

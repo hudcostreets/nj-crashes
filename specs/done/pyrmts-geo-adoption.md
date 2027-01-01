@@ -10,7 +10,7 @@ crashes has been a design-target consumer of pyrmts since day one (pyrmts `SPEC.
 - crashes `cells-api/src/s2-range.ts` (bigint range math for pruning): 2026-07-09 — five weeks later, unaware of the package (this session's transcript has 88 `pyrmts` mentions and zero `pyrmts-geo`).
 - crashes h3-removal Phase 2 ("the worker speaks only S2"): 2026-08-23 — which dissolved the one adoption blocker pyrmts-geo's README used to name ("adopting `pyrmts-geo` would mean moving to S2").
 
-The convergence question crashes itself asked in `specs/cells-temporal-axis.md` ("is there a shared library hiding here?") had the right instinct on the wrong axis: the shared library is the geo layer, not the temporal grid.
+The convergence question crashes itself asked in `specs/done/cells-temporal-axis.md` ("is there a shared library hiding here?") had the right instinct on the wrong axis: the shared library is the geo layer, not the temporal grid.
 
 ## What pyrmts already did (2026-08-27)
 
@@ -66,3 +66,4 @@ Serving a mixed-level cover against the current per-level D1 tables / parquet co
 - **Bundle finding (pyrmts-side, 1-line, please land before pushing):** the barrel import pulled `s2js` into the worker bundle (856 KB) because `pyrmts-geo/package.json` lacks `"sideEffects": false`. Validated the fix in the linked worktree (left uncommitted there for this session to commit): with it, `s2js` refs drop to 0 and the bundle is **390 KB**. A `"./s2-range"` subpath export would also work; `sideEffects` is the general fix.
 - **pyrmts: `sideEffects` landed + pushed + dist built (2026-08-28).** `01fb5e9` declares it on all four packages (`false`; `pyrmts-react` gets `["*.css"]` so `styles.css` imports survive tree-shaking). `main` = `01fb5e9` on `r/main`; `build-dist.yml` green (run 33193211997). **Dist SHA for the durable re-pin: `3bf5109f04535c4fadfb605c6c29d0d66e170393`** — `"pyrmts-geo": "https://github.com/runsascoded/pyrmts#3bf5109&path:/js/packages/pyrmts-geo"` (+ `pyrmts` at the same SHA if needed).
 - **Step 1 COMPLETE (2026-08-28).** crashes re-pinned durable (`pds gh` → `pyrmts` + `pyrmts-geo` @ `3bf5109`), validated against the dist artifacts (tsc, 53/53, `s2js`-free 390 KB bundle), committed `de02dd7ed4c`, deployed the worker via `cells-api/deploy.dvc` (18:13Z), and spot-checked the pruning path live: `/v1/cells?cells=89d&res=15&years=2016-2020` → 200, `source: pyramid`, 71,505 cells. Next: step 5's deferred deletion of the conformance copy of `s2-range.test.ts`, then step 2 (the `minimalCover` / `PlanLimits` evaluation).
+- **Step 1 closed (2026-12-31):** `cells-api/src/s2-range.test.ts` deleted; the same properties run upstream against `s2js`. Step 2 continues as Phase 2 of `specs/map-viewport-stats-and-rendering.md`; step 3 waits on it.
