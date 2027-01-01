@@ -6,4 +6,4 @@ meta:
       /www/public/njsp/crashes.db: d9e3cedeb0d0fa81df4d0368ba11f458
       /www/public/njdot/cmymc.db: edbf05b517b799352fa35feaac602975
     git_deps:
-      scripts/d1-import.sh: 4a1ea1ffeade2daf1f4316319a77ee4cb0cf0d56
+      scripts/d1-import.sh: 803eec07e570bb1a661213689d8a747f4ccd4871
