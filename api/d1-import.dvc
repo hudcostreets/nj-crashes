@@ -3,7 +3,7 @@ meta:
     cmd: bash scripts/d1-import.sh --inplace njsp-crashes cmymc
     side_effect: true
     deps:
-      /www/public/njsp/crashes.db: d9e3cedeb0d0fa81df4d0368ba11f458
+      /www/public/njsp/crashes.db: a71a343bebb34988749318d1fa542bd8
       /www/public/njdot/cmymc.db: edbf05b517b799352fa35feaac602975
     git_deps:
       scripts/d1-import.sh: 803eec07e570bb1a661213689d8a747f4ccd4871
