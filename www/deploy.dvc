@@ -5,9 +5,9 @@ meta:
     cmd: ./deploy-worker.sh prod
     side_effect: true
     git_deps:
-      deploy-worker.sh: 9cc9696fa0e4e73c777c20b202f1dba2a141a44d
+      deploy-worker.sh: 17f8d31a4aa4cfb280e0e03a3963afb4561c1a15
       wrangler.toml: 4fcfaa364bfa92d8d04e459d43b7dc3b189bc970
       worker: 39d7547a050b82c5543a65ce4ba17cdabdcbfe78
       src: cb7129dba403eb1e83a9ae0851548e0f6557a999
-      public: ead2035ea22063704b0f2894ab06d47526e24011
+      public: e4664f4411fc33360658dbdf642ce971cd5bdf0d
       package.json: 61869df695f6a4c58ef93a6989dd8350929cceb7
